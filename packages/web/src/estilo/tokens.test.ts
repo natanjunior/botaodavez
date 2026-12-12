@@ -27,6 +27,7 @@ const PARES = [
   ["--tecla-tinta", "--tecla", 4.5],
   ["--acento-tinta", "--acento", 4.5],
   ["--segmento", "--display", 4.5],
+  ["--display-tinta", "--display", 4.5],
   ["--botao-tinta-escura", "--amarelo", 3],
   ["--botao-tinta-escura", "--verde", 3],
   ["--botao-tinta-escura", "--dourado", 3],

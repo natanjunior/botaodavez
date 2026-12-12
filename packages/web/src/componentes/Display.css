@@ -39,10 +39,10 @@
   justify-self: end;
 }
 .display-fantasma {
-  color: rgb(255 122 46 / 0.09);
+  color: color-mix(in srgb, var(--segmento) 9%, transparent);
 }
 .display-valor {
-  text-shadow: 0 0 10px rgb(255 122 46 / 0.45);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
 }
 .display-rotulo {
   align-self: stretch;
@@ -51,7 +51,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #b8bcc2;
+  color: var(--display-tinta);
   text-align: right;
 }
 .display-codigo-caixa {
@@ -62,5 +62,5 @@
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.3em;
-  color: #b8bcc2;
+  color: var(--display-tinta);
 }
