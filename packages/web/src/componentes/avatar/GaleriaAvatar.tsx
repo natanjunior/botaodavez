@@ -1,3 +1,4 @@
+import { Tecla } from "../Tecla";
 import { Avatar } from "./Avatar";
 import { CREDITOS, type DadosAvatar, ESTILOS_AVATAR, estiloValido, NOME_ESTILO } from "./estilos";
 import "./GaleriaAvatar.css";
@@ -43,13 +44,12 @@ export function GaleriaAvatar({
           );
         })}
       </div>
-      <button
-        type="button"
+      <Tecla
         className="galeria-sortear"
         onClick={() => onMudar({ estilo: atual, semente: sortear() })}
       >
         Sortear outro
-      </button>
+      </Tecla>
       <p className="galeria-credito">
         Adaptado de{" "}
         <a href={credito.urlObra} target="_blank" rel="noreferrer noopener">

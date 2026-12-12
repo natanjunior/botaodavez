@@ -240,20 +240,33 @@ html {
   gap: 0.5rem;
 }
 
+/* Só o contorno do aparelho: os módulos parafusados é que são as placas. */
 .vt-celular {
   display: grid;
-  gap: 1.25rem;
+  gap: 0.5rem;
   width: min(100%, 360px);
   margin-inline: auto;
-  padding: 1rem 0.75rem;
-  border: 1px solid var(--linha);
-  border-radius: 1.5rem;
-  background: linear-gradient(180deg, var(--corpo-alto), var(--corpo-baixo));
-  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 0.45);
+  padding: 0.5rem;
+  border: 2px solid var(--linha);
+  border-radius: 1.375rem;
 }
-/* Aqui 78vw tem que valer a largura deste celular de 360 px, e não a da janela. */
+.vt-celular > * {
+  min-width: 0;
+}
+/* Respiros menores para os quatro módulos caberem em 390 × 844. */
+.vt-celular .modulo {
+  padding-block: 1rem;
+}
+.vt-celular .modulo-cabeca {
+  min-height: 0;
+}
+.vt-principal {
+  display: grid;
+  gap: 1rem;
+}
+/* Aqui o botão segue a largura do módulo, e não a da janela. */
 .vt-celular .botao-rodada-caixa {
-  width: min(78vw, 281px);
+  width: min(100%, 281px);
 }
 .vt-celular .botao-rodada {
   font-size: clamp(24px, 8vw, 28.8px);
@@ -261,7 +274,6 @@ html {
 .vt-rivais {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.5rem 1rem;
   font-weight: 600;
 }
@@ -274,10 +286,8 @@ html {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--linha);
 }
-.vt-voce p {
+.vt-voce strong {
   flex: 1;
 }
 

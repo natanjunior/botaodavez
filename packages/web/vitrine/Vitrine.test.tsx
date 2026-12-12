@@ -25,6 +25,16 @@ function escrever(texto: string) {
   fireEvent.change(nota, { target: { value: texto } });
 }
 
+test("no celular montado, cada papel fica num módulo próprio", () => {
+  const { container } = render(<Vitrine />);
+  const rack = container.querySelector(".vt-celular");
+  const titulos = [...(rack?.querySelectorAll(":scope > .modulo") ?? [])].map(
+    (modulo) => modulo.querySelector(".modulo-titulo")?.textContent,
+  );
+  expect(titulos).toEqual(["Tempo", "Rodada", "Rivais", "Você"]);
+  expect(rack?.querySelectorAll(".modulo .modulo")).toHaveLength(0);
+});
+
 /** db vazio em que o teste decide como cada gravação termina. */
 function ligarDb(gravar: () => Promise<void>) {
   window.claude = {

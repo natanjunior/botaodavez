@@ -114,6 +114,71 @@ test("botão da rodada inteiro em 320 px", async ({ page }) => {
   }
 });
 
+test("celular montado cabe em 390 × 844", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await abrir(page);
+  const caixa = await page.locator(".vt-celular").boundingBox();
+  expect(caixa?.height).toBeLessThanOrEqual(844);
+  // No mais estreito, o botão encolhe com o módulo em vez de passar da margem.
+  await page.setViewportSize({ width: 320, height: 640 });
+  expect(await cabe(page.locator(".vt-principal"))).toBe(true);
+});
+
+test("nome do estilo de avatar tem folga no quadro", async ({ page }) => {
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page);
+    // Escolhido fica em negrito, o caso mais largo.
+    const opcao = page.locator(".galeria-opcao", { hasText: "Aventureiros" });
+    await opcao.click();
+    const folga = await opcao.evaluate((quadro) => {
+      const nome = quadro.querySelector(".galeria-nome");
+      if (!nome) return Number.NaN;
+      const fora = quadro.getBoundingClientRect();
+      const dentro = nome.getBoundingClientRect();
+      return Math.min(dentro.left - fora.left, fora.right - dentro.right);
+    });
+    expect(folga, `${width} px`).toBeGreaterThanOrEqual(8);
+  }
+});
+
+test("título da placa alinha com o conteúdo e não toca os parafusos", async ({ page }) => {
+  await abrir(page);
+  const placas = await page.locator(".modulo").evaluateAll((els) =>
+    els.map((el) => {
+      const medir = (seletor: string) => el.querySelector(seletor)?.getBoundingClientRect();
+      const titulo = medir(".modulo-titulo");
+      const corpo = medir(".modulo-corpo");
+      const acao = medir(".modulo-acao");
+      const a = medir(".modulo-parafuso-a");
+      const b = medir(".modulo-parafuso-b");
+      if (!titulo || !corpo || !a || !b) throw new Error("placa incompleta");
+      return {
+        desvio: Math.abs(titulo.left - corpo.left),
+        folga: Math.min(titulo.left - a.right, b.left - (acao ?? titulo).right),
+      };
+    }),
+  );
+  expect(placas.length).toBeGreaterThan(0);
+  for (const placa of placas) {
+    expect(placa.desvio).toBeLessThan(1);
+    expect(placa.folga).toBeGreaterThanOrEqual(4);
+  }
+});
+
+test("anel do amarelo fecha em traços inteiros, com a emenda num vão", async ({ page }) => {
+  await abrir(page);
+  const anel = await page.locator('[data-estado="amarelo"] circle').evaluate((el) => {
+    const { strokeDasharray, strokeDashoffset } = getComputedStyle(el);
+    const [traco = 0, vao = 0] = strokeDasharray.split(",").map(Number.parseFloat);
+    const volta = Number(el.getAttribute("pathLength"));
+    return { traco, vao, volta, inicio: -Number.parseFloat(strokeDashoffset) };
+  });
+  expect(anel.volta % (anel.traco + anel.vao)).toBe(0);
+  expect(anel.inicio).toBeGreaterThan(0);
+  expect(anel.inicio).toBeLessThan(anel.vao);
+});
+
 test("CEN-59 · claro e escuro", async ({ page }) => {
   const CLARO = "rgb(228, 229, 231)";
   const ESCURO = "rgb(21, 22, 23)";

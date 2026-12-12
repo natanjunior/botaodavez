@@ -25,7 +25,9 @@ test("sortear mantém o estilo", async () => {
       sortear={() => "x1"}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Sortear outro" }));
+  const sortear = screen.getByRole("button", { name: "Sortear outro" });
+  expect(sortear.classList.contains("tecla")).toBe(true);
+  await userEvent.click(sortear);
   expect(aoMudar).toHaveBeenCalledWith({ estilo: "bottts", semente: "x1" });
 });
 

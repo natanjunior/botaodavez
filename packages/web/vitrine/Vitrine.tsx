@@ -188,26 +188,34 @@ function CelularMontado() {
   const ledRival: EstadoLed = estado === "espera" ? "online" : correndo ? "aguardando" : "apertou";
   return (
     <div className="vt-celular">
-      <DisplayNumero valor={emSegundos(tempoMs)} casas={4} rotulo="Seu tempo" />
-      <BotaoRodada estado={estado} onApertar={apertar} />
-      <ul className="vt-rivais" aria-label="Rivais">
-        {RIVAIS.map((nome) => (
-          <li key={nome}>
-            <Led estado={ledRival} />
-            {nome}
-          </li>
-        ))}
-      </ul>
-      <div className="vt-voce">
-        <Avatar dados={{ estilo: "bottts", semente: "ana" }} tamanho={40} />
-        <p>
-          Você: <strong>Ana</strong>
-        </p>
-        <Led estado="online" />
-      </div>
-      <Tecla variante="principal" onClick={jogar}>
-        Jogar
-      </Tecla>
+      <Modulo titulo="Tempo">
+        <DisplayNumero valor={emSegundos(tempoMs)} casas={4} rotulo="Segundos" />
+      </Modulo>
+      <Modulo titulo="Rodada">
+        <div className="vt-principal">
+          <BotaoRodada estado={estado} onApertar={apertar} />
+          <Tecla variante="principal" onClick={jogar}>
+            Jogar
+          </Tecla>
+        </div>
+      </Modulo>
+      <Modulo titulo="Rivais">
+        <ul className="vt-rivais">
+          {RIVAIS.map((nome) => (
+            <li key={nome}>
+              <Led estado={ledRival} />
+              {nome}
+            </li>
+          ))}
+        </ul>
+      </Modulo>
+      <Modulo titulo="Você">
+        <div className="vt-voce">
+          <Avatar dados={{ estilo: "bottts", semente: "ana" }} tamanho={40} />
+          <strong>Ana</strong>
+          <Led estado="online" />
+        </div>
+      </Modulo>
     </div>
   );
 }

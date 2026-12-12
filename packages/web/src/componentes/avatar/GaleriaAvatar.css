@@ -6,7 +6,7 @@
 }
 .galeria-opcoes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
   gap: 0.5rem;
 }
 .galeria-opcao {
@@ -15,7 +15,7 @@
   justify-items: center;
   gap: 0.375rem;
   min-height: 2.75rem;
-  padding: 0.5rem 0.25rem;
+  padding: 0.5rem;
   border: 2px solid var(--linha);
   border-radius: 0.5rem;
   background: var(--corpo);
@@ -24,7 +24,7 @@
   cursor: pointer;
 }
 .galeria-opcao[aria-pressed="true"] {
-  border-color: var(--acento);
+  border-color: var(--tinta);
   background: var(--corpo-alto);
   font-weight: 700;
 }
@@ -39,25 +39,15 @@
   right: 0.25rem;
   padding: 0.125rem;
   border-radius: 999px;
-  background: var(--acento);
+  background: var(--tinta);
   fill: none;
-  stroke: var(--acento-tinta);
+  stroke: var(--corpo);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .galeria-sortear {
   justify-self: start;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 2px solid var(--linha);
-  border-radius: 0.5rem;
-  background: var(--corpo);
-  color: var(--tinta);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 .galeria-credito {
   margin: 0;
@@ -70,7 +60,6 @@
   text-decoration: underline;
 }
 .galeria-opcao:focus-visible,
-.galeria-sortear:focus-visible,
 .galeria-credito a:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;

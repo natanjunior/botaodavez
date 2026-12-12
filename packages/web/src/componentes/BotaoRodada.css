@@ -135,7 +135,9 @@
 }
 .botao-rodada-anel-tracejado {
   stroke-width: 2.5;
+  /* 12 traços iguais nos 120 do pathLength; a emenda do círculo cai no meio de um vão. */
   stroke-dasharray: 6 4;
+  stroke-dashoffset: -2;
   animation: botao-rodada-pulso 1s ease-in-out infinite;
 }
 .botao-rodada-anel-cheio {
