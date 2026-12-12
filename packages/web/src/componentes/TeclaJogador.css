@@ -1,0 +1,56 @@
+.tecla.tecla-jogador {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  letter-spacing: normal;
+  text-transform: none;
+}
+/* Em 320 px a tecla tem ~145 px: avatar e LED na primeira linha, o nome com a largura toda. */
+.tj-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tj-nome {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.tj-escalado {
+  padding: 0 0.375rem;
+  border-radius: 0.25rem;
+  background: var(--acento);
+  color: var(--acento-tinta);
+  font-size: 0.875rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-align: center;
+}
+/* Escalado: tecla afundada, com a barra laranja na lateral. */
+.tecla.tecla-jogador-escalado {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  box-shadow:
+    inset 6px 0 0 var(--acento),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+.tecla.tecla-jogador-escalado:active:not(:disabled) {
+  box-shadow:
+    inset 6px 0 0 var(--acento),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+}

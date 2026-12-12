@@ -8,7 +8,7 @@ export type EstadoLed =
   | "apertou"
   | "aguardando";
 
-const TEXTO: Record<EstadoLed, string> = {
+export const TEXTO_LED: Record<EstadoLed, string> = {
   online: "Online",
   segundoPlano: "Tela apagada",
   reconectando: "Reconectando",
@@ -51,7 +51,7 @@ function Forma({ estado }: { estado: EstadoLed }) {
 }
 
 export function Led({ estado, mostrarTexto }: { estado: EstadoLed; mostrarTexto?: boolean }) {
-  const texto = TEXTO[estado];
+  const texto = TEXTO_LED[estado];
   const simbolo = (
     <svg
       className="led-simbolo"
