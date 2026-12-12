@@ -1,0 +1,167 @@
+.botao-rodada-caixa {
+  position: relative;
+  width: min(78vw, 60svh, 420px);
+  margin-inline: auto;
+  /* Espaço da lateral do botão, que é desenhada com sombra. */
+  padding-bottom: 10px;
+}
+.botao-rodada {
+  --luz: var(--neutro-brilho);
+  --cor: var(--neutro);
+  --borda: color-mix(in srgb, var(--neutro) 70%, black);
+  --lateral: color-mix(in srgb, var(--neutro) 50%, black);
+  --reflexo: rgb(255 255 255 / 0.25);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4%;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--luz), var(--cor) 58%, var(--borda));
+  color: var(--botao-tinta-clara);
+  box-shadow:
+    0 10px 0 var(--lateral),
+    0 18px 28px -6px rgb(0 0 0 / 0.5),
+    inset 0 2px 0 var(--reflexo);
+  font-family: var(--fonte-rotulo);
+  /* O svh acompanha o tamanho do botão quando a altura da tela é que manda. */
+  font-size: clamp(24px, min(8vw, 6.15svh), 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  cursor: default;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+.botao-rodada:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 13px;
+}
+
+.botao-rodada-amarelo {
+  --luz: color-mix(in srgb, var(--amarelo) 55%, white);
+  --cor: var(--amarelo);
+  --borda: var(--amarelo-sombra);
+  --lateral: color-mix(in srgb, var(--amarelo-sombra) 75%, black);
+  --reflexo: rgb(255 255 255 / 0.5);
+  color: var(--botao-tinta-escura);
+  cursor: pointer;
+}
+.botao-rodada-verde,
+.botao-rodada-apertou {
+  --luz: color-mix(in srgb, var(--verde) 45%, white);
+  --cor: var(--verde);
+  --borda: var(--verde-sombra);
+  --lateral: color-mix(in srgb, var(--verde-sombra) 75%, black);
+  --reflexo: rgb(255 255 255 / 0.5);
+  color: var(--botao-tinta-escura);
+}
+.botao-rodada-verde {
+  box-shadow:
+    0 10px 0 var(--lateral),
+    0 0 50px 10px color-mix(in srgb, var(--verde) 55%, transparent),
+    inset 0 2px 0 var(--reflexo);
+  cursor: pointer;
+  /* O verde aparece inteiro no primeiro quadro: é ele que dispara o relógio. */
+  transition: none;
+}
+.botao-rodada-queimou {
+  --luz: var(--vermelho-brilho);
+  --cor: var(--vermelho);
+  --borda: color-mix(in srgb, var(--vermelho) 75%, black);
+  --lateral: color-mix(in srgb, var(--vermelho) 55%, black);
+}
+.botao-rodada-venceu {
+  --luz: color-mix(in srgb, var(--dourado) 40%, white);
+  --cor: var(--dourado);
+  --borda: var(--dourado-sombra);
+  --lateral: color-mix(in srgb, var(--dourado-sombra) 70%, black);
+  --reflexo: rgb(255 255 255 / 0.5);
+  color: var(--botao-tinta-escura);
+  box-shadow:
+    0 10px 0 var(--lateral),
+    0 0 60px 12px color-mix(in srgb, var(--dourado) 55%, transparent),
+    inset 0 2px 0 var(--reflexo);
+}
+
+/* Afundado: o botão desce e sobra pouca lateral. */
+.botao-rodada-apertou,
+.botao-rodada-queimou,
+.botao-rodada-amarelo:active,
+.botao-rodada-verde:active {
+  transform: translateY(6px);
+  box-shadow:
+    0 4px 0 var(--lateral),
+    0 8px 14px -6px rgb(0 0 0 / 0.5),
+    inset 0 3px 8px rgb(0 0 0 / 0.4);
+}
+
+.botao-rodada-simbolo {
+  flex: none;
+  width: 29%;
+  height: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.botao-rodada-texto {
+  max-width: 76%;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.botao-rodada-anel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  pointer-events: none;
+}
+.botao-rodada-anel-tracejado {
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  animation: botao-rodada-pulso 1s ease-in-out infinite;
+}
+.botao-rodada-anel-cheio {
+  stroke-width: 5;
+}
+@keyframes botao-rodada-pulso {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.97);
+  }
+}
+
+.botao-rodada-aviso {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .botao-rodada {
+    transition: none;
+  }
+  .botao-rodada-anel-tracejado {
+    animation: none;
+  }
+}
