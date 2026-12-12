@@ -8,8 +8,8 @@ html {
   scroll-padding-block: 7rem 1rem;
 }
 ::selection {
-  background: var(--acento);
-  color: var(--acento-tinta);
+  background: var(--tinta);
+  color: var(--fundo);
 }
 
 .vt-filtros {

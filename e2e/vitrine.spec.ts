@@ -78,11 +78,11 @@ test("joga uma rodada", async ({ page }) => {
     await lugar.getByRole("button", { name: "JÁ!" }).click();
     await expect(lugar.getByRole("button", { name: "VOCÊ GANHOU!" })).toBeVisible();
     const rotulo = await lugar.locator(".display-janela").getAttribute("aria-label");
-    // Se o timeStamp do toque não fosse da base do performance.now(), o valor estouraria.
+    // Com o timeStamp em outra base, o valor estouraria para cima ou seria cortado em zero.
     const tempo = /: (\d,\d{3})$/.exec(rotulo ?? "")?.[1];
     expect(tempo, `o display mostrou "${rotulo}"`).toBeDefined();
     const segundos = Number(tempo?.replace(",", "."));
-    expect(segundos).toBeGreaterThanOrEqual(0);
+    expect(segundos).toBeGreaterThan(0);
     expect(segundos).toBeLessThan(10);
   }
 });

@@ -18,6 +18,8 @@ declare global {
 }
 
 export const CHAVE_LOCAL = "bdv-revisao-e1";
+/** Blocos mudados que o db ainda não confirmou; sobrevivem a fechar a página. */
+export const CHAVE_PENDENTES = "bdv-revisao-e1-pendentes";
 const COLECAO = "revisaoE1";
 const PAUSA_NOTA_MS = 400;
 
@@ -39,55 +41,113 @@ function lerMarcas(pares: [string, unknown][]): Map<string, Marca> {
   return marcas;
 }
 
-function lerLocal(): Map<string, Marca> {
+function lerLocal(): { marcas: Map<string, Marca>; pendentes: Set<string> } {
   try {
     const guardado: unknown = JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? "{}");
-    return lerMarcas(Object.entries(guardado ?? {}));
+    const marcas = lerMarcas(Object.entries(guardado ?? {}));
+    const lista: unknown = JSON.parse(localStorage.getItem(CHAVE_PENDENTES) ?? "[]");
+    const blocos = Array.isArray(lista) ? lista.filter((bloco) => marcas.has(bloco)) : [];
+    return { marcas, pendentes: new Set(blocos) };
   } catch {
-    return new Map();
+    return { marcas: new Map(), pendentes: new Set() };
   }
 }
 
-/** Devolve false quando o navegador bloqueia o armazenamento. */
-function gravarLocal(marcas: Map<string, Marca>): boolean {
-  try {
-    localStorage.setItem(CHAVE_LOCAL, JSON.stringify(Object.fromEntries(marcas)));
-    return true;
-  } catch {
-    return false;
-  }
-}
+type Pausa = {
+  timer?: ReturnType<typeof setTimeout>;
+  liberar: () => void;
+  gravacao: Promise<void>;
+};
 
-export function abrirRevisao(aoMudar: (r: Revisao) => void): {
+/**
+ * `aoFalhar` avisa que marcas feitas antes de o db responder não subiram. Depois disso, quem
+ * chama `salvar` fica sabendo pela própria promessa, que só se cumpre quando nada falhou.
+ */
+export function abrirRevisao(
+  aoMudar: (r: Revisao) => void,
+  aoFalhar?: () => void,
+): {
   salvar(bloco: string, marca: Marca): Promise<void>;
   fechar(): void;
 } {
-  let marcas = lerLocal();
+  const local = lerLocal();
+  let marcas = local.marcas;
+  const pendentes = local.pendentes;
   /** Só recebe valor depois que a primeira leitura respondeu: antes disso nada é gravado nele. */
   let db: Db | null = null;
   let fechada = false;
-  const mudadosNestaVisita = new Set<string>();
   const noDb = new Map<string, string>();
   const filas = new Map<string, Promise<void>>();
+  const falhas = new Map<string, unknown>();
+  const pausas = new Map<string, Pausa>();
 
   function avisar(compartilhada: boolean) {
     if (!fechada) aoMudar({ marcas: Object.fromEntries(marcas), compartilhada });
   }
 
+  /** Devolve false quando o navegador bloqueia o armazenamento. */
+  function gravarLocal(): boolean {
+    try {
+      localStorage.setItem(CHAVE_LOCAL, JSON.stringify(Object.fromEntries(marcas)));
+      localStorage.setItem(CHAVE_PENDENTES, JSON.stringify([...pendentes]));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function gravar(bloco: string, destino: Db) {
+    const marca = marcas.get(bloco);
+    // Fechada, outra abertura pode ser a dona do navegador: o bloco segue pendente para ela.
+    if (!marca || fechada) return;
+    const texto = JSON.stringify(marca);
+    try {
+      if (noDb.get(bloco) !== texto) await destino.doc(`${COLECAO}/${bloco}`).set(marca);
+    } catch (erro) {
+      falhas.set(bloco, erro);
+      return;
+    }
+    noDb.set(bloco, texto);
+    falhas.delete(bloco);
+    // Se mudou durante a gravação, o valor novo continua pendente.
+    if (!fechada && JSON.stringify(marcas.get(bloco)) === texto) {
+      pendentes.delete(bloco);
+      gravarLocal();
+    }
+  }
+
   /** Uma gravação por vez em cada documento, sempre com o valor mais novo e só se ele mudou. */
   function enviar(bloco: string, destino: Db): Promise<void> {
-    const anterior = filas.get(bloco) ?? Promise.resolve();
-    const atual = anterior
-      .catch(() => {})
-      .then(async () => {
-        const marca = marcas.get(bloco);
-        const texto = JSON.stringify(marca);
-        if (!marca || noDb.get(bloco) === texto) return;
-        await destino.doc(`${COLECAO}/${bloco}`).set(marca);
-        noDb.set(bloco, texto);
-      });
+    const atual = (filas.get(bloco) ?? Promise.resolve()).then(() => gravar(bloco, destino));
     filas.set(bloco, atual);
     return atual;
+  }
+
+  /** Sobe tudo o que está pendente, menos a nota que ainda está sendo digitada. */
+  async function enviarPendentes(destino: Db): Promise<void> {
+    const blocos = [...pendentes].filter((bloco) => !pausas.has(bloco));
+    await Promise.all(blocos.map((bloco) => enviar(bloco, destino)));
+    for (const erro of falhas.values()) throw erro;
+  }
+
+  /** Cada letra reinicia a contagem; todas esperam a mesma gravação. */
+  function gravarDepoisDaPausa(bloco: string, destino: Db): Promise<void> {
+    let pausa = pausas.get(bloco);
+    if (pausa) {
+      clearTimeout(pausa.timer);
+    } else {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      pausa = {
+        liberar: () => {
+          pausas.delete(bloco);
+          resolve();
+        },
+        gravacao: promise.then(() => enviarPendentes(destino)),
+      };
+      pausas.set(bloco, pausa);
+    }
+    pausa.timer = setTimeout(pausa.liberar, PAUSA_NOTA_MS);
+    return pausa.gravacao;
   }
 
   async function conectar() {
@@ -99,19 +159,21 @@ export function abrirRevisao(aoMudar: (r: Revisao) => void): {
     const doDb = lerMarcas(leitura.docs.filter((d) => d.exists).map((d) => [d.id, d.data()]));
     for (const [bloco, marca] of doDb) noDb.set(bloco, JSON.stringify(marca));
 
+    // Vale o db, menos no que ele ainda não recebeu. Documento que sumiu de lá some daqui
+    // também, a não ser que a leitura tenha vindo do cache, que pode estar incompleto.
     const locais = marcas;
-    marcas = new Map([...locais, ...doDb]);
-    for (const bloco of mudadosNestaVisita) {
-      const local = locais.get(bloco);
-      if (local) marcas.set(bloco, local);
+    marcas = new Map(leitura.metadata.fromCache ? [...locais, ...doDb] : doDb);
+    for (const bloco of pendentes) {
+      const marca = locais.get(bloco);
+      if (marca) marcas.set(bloco, marca);
     }
-    gravarLocal(marcas);
+    gravarLocal();
     db = aberto;
     avisar(true);
-
-    // Leitura vinda do cache pode estar incompleta: aí só sobe o que mudou nesta visita.
-    const subir = leitura.metadata.fromCache ? mudadosNestaVisita : marcas.keys();
-    await Promise.all([...subir].map((bloco) => enviar(bloco, aberto)));
+    // Falhar aqui não desfaz a conexão: o que faltou sobe no próximo salvamento.
+    enviarPendentes(aberto).catch(() => {
+      if (!fechada) aoFalhar?.();
+    });
   }
 
   avisar(false);
@@ -119,16 +181,29 @@ export function abrirRevisao(aoMudar: (r: Revisao) => void): {
 
   return {
     async salvar(bloco, marca) {
-      const notaMudou = marca.nota !== (marcas.get(bloco)?.nota ?? "");
+      const antes = marcas.get(bloco);
+      const soNota =
+        marca.nota !== (antes?.nota ?? "") &&
+        marca.v === (antes?.v ?? "") &&
+        JSON.stringify(marca.escolha) === JSON.stringify(antes?.escolha ?? []);
       marcas.set(bloco, marca);
-      mudadosNestaVisita.add(bloco);
-      const guardou = gravarLocal(marcas);
-      if (db && notaMudou) await new Promise((seguir) => setTimeout(seguir, PAUSA_NOTA_MS));
-      if (db) return enviar(bloco, db);
-      if (!guardou) throw new Error("O navegador não deixou salvar.");
+      pendentes.add(bloco);
+      const guardou = gravarLocal();
+      if (!db) {
+        if (!guardou) throw new Error("O navegador não deixou salvar.");
+        return;
+      }
+      if (soNota) return gravarDepoisDaPausa(bloco, db);
+      const pausa = pausas.get(bloco);
+      if (!pausa) return enviarPendentes(db);
+      clearTimeout(pausa.timer);
+      pausa.liberar();
+      return pausa.gravacao;
     },
     fechar() {
       fechada = true;
+      // A nota em pausa já está no navegador como pendente: sobe na próxima abertura.
+      for (const pausa of pausas.values()) clearTimeout(pausa.timer);
     },
   };
 }

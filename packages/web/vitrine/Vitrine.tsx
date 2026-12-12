@@ -277,27 +277,38 @@ function useTema() {
   return [tema, mudar] as const;
 }
 
+const CONECTANDO = "Conectando…";
 const SO_NAVEGADOR = "Salvando só neste navegador.";
+const NAO_SALVOU = "Não consegui salvar. Use Copiar revisão, no fim da página.";
+const FALTOU_PARTE =
+  "Uma parte não foi salva. Tento de novo quando você mudar algo, ou use Copiar revisão.";
 const ESPERA_AVISO_MS = 10_000;
 
 function useRevisao() {
   const [marcas, setMarcas] = useState<Record<string, Marca>>({});
-  const [aviso, setAviso] = useState(() => (window.claude ? "Conectando…" : SO_NAVEGADOR));
+  const [aviso, setAviso] = useState(() => (window.claude ? CONECTANDO : SO_NAVEGADOR));
   const compartilhada = useRef(false);
+  const emAndamento = useRef(0);
   const revisao = useRef<ReturnType<typeof abrirRevisao>>(undefined);
 
   useEffect(() => {
     let primeira = true;
-    const demora = setTimeout(() => setAviso(SO_NAVEGADOR), ESPERA_AVISO_MS);
-    const aberta = abrirRevisao((r) => {
-      setMarcas(r.marcas);
-      compartilhada.current = r.compartilhada;
-      if (!primeira) {
-        clearTimeout(demora);
-        setAviso(r.compartilhada ? "Revisão salva automaticamente." : SO_NAVEGADOR);
-      }
-      primeira = false;
-    });
+    // Só troca o "Conectando": um aviso de falha que já esteja na tela continua valendo.
+    const avisarLocal = () => setAviso((atual) => (atual === CONECTANDO ? SO_NAVEGADOR : atual));
+    const demora = setTimeout(avisarLocal, ESPERA_AVISO_MS);
+    const aberta = abrirRevisao(
+      (r) => {
+        setMarcas(r.marcas);
+        compartilhada.current = r.compartilhada;
+        if (!primeira) {
+          clearTimeout(demora);
+          if (r.compartilhada) setAviso("Salvamento automático ligado.");
+          else avisarLocal();
+        }
+        primeira = false;
+      },
+      () => setAviso(FALTOU_PARTE),
+    );
     revisao.current = aberta;
     return () => {
       clearTimeout(demora);
@@ -309,12 +320,19 @@ function useRevisao() {
     const marca = { ...(marcas[bloco] ?? MARCA_VAZIA), ...mudanca };
     setMarcas((atuais) => ({ ...atuais, [bloco]: marca }));
     if (compartilhada.current) setAviso("Salvando…");
-    revisao.current?.salvar(bloco, marca).then(
-      () => {
-        if (compartilhada.current) setAviso("Revisão salva.");
-      },
-      () => setAviso("Não consegui salvar. Use Copiar revisão, no fim da página."),
-    );
+    emAndamento.current += 1;
+    revisao.current
+      ?.salvar(bloco, marca)
+      .then(
+        () => true,
+        () => false,
+      )
+      .then((salvou) => {
+        emAndamento.current -= 1;
+        if (!salvou) setAviso(compartilhada.current ? FALTOU_PARTE : NAO_SALVOU);
+        // Com outro salvamento em andamento, ainda há texto mais novo que não subiu.
+        else if (compartilhada.current && emAndamento.current === 0) setAviso("Revisão salva.");
+      });
   }
 
   return { marcas, aviso, marcar };
