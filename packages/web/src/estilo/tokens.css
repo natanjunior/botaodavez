@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* O padrão do Tailwind só olha o sistema; aqui o data-theme também vale. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  --fundo: light-dark(#e4e5e7, #151617);
+  --corpo: light-dark(#eeeff1, #1f2022);
+  --corpo-alto: light-dark(#f4f4f5, #2a2c2f);
+  --corpo-baixo: light-dark(#d9dadd, #1b1c1e);
+  --linha: light-dark(#c9cbcf, #34363a);
+  --tinta: light-dark(#141414, #ebebeb);
+  --tinta-suave: light-dark(#4a4d52, #a3a6ab);
+  --tecla: light-dark(#2a2b2e, #0f1011);
+  --tecla-tinta: #f2f2f2;
+  --acento: #ff4f00;
+  --acento-tinta: #141414;
+  --display: #0c0c0d;
+  --segmento: #ff7a2e;
+  --amarelo: #ffc21a;
+  --verde: #2fd45a;
+  --vermelho: #d92b20;
+  --dourado: #f4c430;
+  --neutro: #55575b;
+  --vermelho-brilho: #f0483c;
+  --neutro-brilho: #8a8c90;
+  --amarelo-sombra: #c99300;
+  --verde-sombra: #14903a;
+  --dourado-sombra: #b8860b;
+  --foco: light-dark(#c23c00, #ff4f00);
+  --botao-tinta-escura: #141414;
+  --botao-tinta-clara: #ffffff;
+  --led-online: #2fd45a;
+  --led-ambar: #ffb000;
+  --led-apagado: #444444;
+  --led-soquete: #0c0c0d;
+  --led-contorno: #8a8c90;
+
+  --fonte-rotulo: "Geist Variable", system-ui, sans-serif;
+  --fonte-numero: "DSEG7 Classic";
+  --fonte-codigo: "DSEG14 Classic";
+}
+
+@theme inline {
+  --color-background: var(--fundo);
+  --color-foreground: var(--tinta);
+  --color-primary: var(--acento);
+  --color-primary-foreground: var(--acento-tinta);
+  --color-border: var(--linha);
+  --color-input: var(--linha);
+  --color-ring: var(--foco);
+}

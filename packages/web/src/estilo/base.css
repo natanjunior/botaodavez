@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource/dseg7-classic/700.css";
+@import "@fontsource/dseg14-classic/700.css";
+/* A vitrine tem outra raiz no Vite: sem isto as classes de src/ não são geradas. */
+@source "..";
+
+html {
+  font-size: 16px;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--fonte-rotulo);
+}
