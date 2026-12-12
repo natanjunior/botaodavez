@@ -1,0 +1,60 @@
+.tecla {
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: var(--tecla);
+  color: var(--tecla-tinta);
+  font-family: var(--fonte-rotulo);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  /* A borda de baixo é o corpo da tecla: 4px de relevo. */
+  border-bottom: 4px solid rgb(0 0 0 / 0.85);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 6px 8px -4px rgb(0 0 0 / 0.4);
+  transition:
+    transform 80ms ease-out,
+    border-bottom-width 80ms ease-out,
+    box-shadow 80ms ease-out;
+}
+.tecla-principal {
+  background: var(--acento);
+  color: var(--acento-tinta);
+  border-bottom-color: color-mix(in srgb, var(--acento) 55%, black);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 6px 8px -4px rgb(0 0 0 / 0.4);
+}
+.tecla:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+.tecla:disabled {
+  cursor: not-allowed;
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--tecla) 35%, var(--corpo));
+  color: color-mix(in srgb, var(--tecla-tinta) 20%, var(--tinta-suave));
+  border-bottom-color: color-mix(in srgb, var(--tecla) 55%, var(--corpo));
+}
+.tecla-principal:disabled {
+  background: color-mix(in srgb, var(--acento) 35%, var(--corpo));
+  color: var(--tinta-suave);
+  border-bottom-color: color-mix(in srgb, var(--acento) 45%, var(--corpo));
+}
+.tecla:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tecla {
+    transition: none;
+  }
+}
