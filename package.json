@@ -1,0 +1,24 @@
+{
+  "name": "botaodavez",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @bdv/web dev",
+    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.66.0",
+    "@types/node": "^24.0.0",
+    "typescript": "7.0.2"
+  }
+}
