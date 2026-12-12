@@ -26,7 +26,7 @@ export function DisplayNumero({
     <div className="display">
       <span className="display-janela" role="img" aria-label={`${rotulo}: ${valor}`}>
         <span className="display-segmentos display-numero" aria-hidden="true">
-          <span className="display-fantasma">{fantasmaNumerico(valor, casas)}</span>
+          <span className="display-fantasma" data-segmentos={fantasmaNumerico(valor, casas)} />
           <span className="display-valor">{valor.replace(",", ".")}</span>
         </span>
       </span>
@@ -46,7 +46,7 @@ export function DisplayCodigo({ codigo }: { codigo: string }) {
         aria-label={`Código do jogo: ${[...codigo].join(" ")}`}
       >
         <span className="display-segmentos display-codigo" aria-hidden="true">
-          <span className="display-fantasma">{"~".repeat(codigo.length)}</span>
+          <span className="display-fantasma" data-segmentos={"~".repeat(codigo.length)} />
           <span className="display-valor">{codigo}</span>
         </span>
       </span>

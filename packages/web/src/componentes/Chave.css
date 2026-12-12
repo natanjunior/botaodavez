@@ -54,14 +54,14 @@
   border-radius: 50%;
   background: var(--tinta-suave);
   box-shadow: 0 2px 3px rgb(0 0 0 / 0.35);
-  /* O Tailwind move o thumb pela propriedade translate; aqui só vale o transform. */
-  translate: none;
-  transform: translateX(0);
-  transition: transform 140ms ease-out;
+  /* A mesma propriedade que o Tailwind usa: com transform, as duas somavam no CSS do build
+     (o minificador descarta um "translate: none" junto de transform). */
+  translate: 0;
+  transition: translate 140ms ease-out;
 }
 .chave .chave-trilho[data-state="checked"] > span {
   background: var(--corpo-alto);
-  transform: translateX(1.5rem);
+  translate: 1.5rem;
 }
 .chave .chave-trilho:focus-visible {
   outline-style: solid;

@@ -8,7 +8,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "vitrine": "vite --config vite.vitrine.config.ts",
+    "build:vitrine": "vite build --config vite.vitrine.config.ts",
+    "preview:vitrine": "vite preview --config vite.vitrine.config.ts"
   },
   "dependencies": {
     "@bdv/domain": "workspace:*",
@@ -37,6 +40,7 @@
     "jsdom": "^31.2.0",
     "typescript": "7.0.2",
     "vite": "^8.4.2",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "5.1.2"
   }
 }

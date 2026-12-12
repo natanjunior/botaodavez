@@ -3,6 +3,7 @@ node_modules/
 
 # saídas de build e testes
 dist/
+dist-vitrine/
 coverage/
 playwright-report/
 test-results/

@@ -41,6 +41,10 @@
 .display-fantasma {
   color: color-mix(in srgb, var(--segmento) 9%, transparent);
 }
+/* Segmento apagado é desenho, não texto: fica fora do HTML e da regra de contraste. */
+.display-fantasma::before {
+  content: attr(data-segmentos);
+}
 .display-valor {
   text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
 }

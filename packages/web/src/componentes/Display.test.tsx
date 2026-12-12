@@ -11,13 +11,15 @@ test("a DSEG7 não tem vírgula: desenha ponto sobre o fantasma 8.888", () => {
   const { container } = render(
     <DisplayNumero valor="0,312" casas={4} rotulo="Tempo em segundos" />,
   );
-  expect(container.querySelector(".display-fantasma")?.textContent).toBe("8.888");
+  expect(container.querySelector<HTMLElement>(".display-fantasma")?.dataset.segmentos).toBe(
+    "8.888",
+  );
   expect(container.querySelector(".display-valor")?.textContent).toBe("0.312");
 });
 
 test("o fantasma tem sempre a quantidade de dígitos pedida", () => {
   const { container } = render(<DisplayNumero valor="12" casas={3} rotulo="Rodada" />);
-  expect(container.querySelector(".display-fantasma")?.textContent).toBe("888");
+  expect(container.querySelector<HTMLElement>(".display-fantasma")?.dataset.segmentos).toBe("888");
 });
 
 test("código aparece também em letra comum", () => {
@@ -28,5 +30,7 @@ test("código aparece também em letra comum", () => {
 
 test("o fantasma do código acende todos os segmentos com til", () => {
   const { container } = render(<DisplayCodigo codigo="K7M4Q" />);
-  expect(container.querySelector(".display-fantasma")?.textContent).toBe("~~~~~");
+  expect(container.querySelector<HTMLElement>(".display-fantasma")?.dataset.segmentos).toBe(
+    "~~~~~",
+  );
 });
