@@ -9,9 +9,9 @@
     "cssVariables": true
   },
   "aliases": {
-    "components": "@/componentes",
+    "components": "@/components",
     "utils": "@/lib/utils",
-    "ui": "@/componentes/ui",
+    "ui": "@/components/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
   }
