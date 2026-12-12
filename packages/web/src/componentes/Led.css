@@ -1,0 +1,64 @@
+.led {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  vertical-align: middle;
+}
+.led-simbolo {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+.led-soquete {
+  fill: var(--led-soquete);
+  stroke: var(--led-contorno);
+  stroke-width: 1.5;
+}
+.led-verde {
+  --cor: var(--led-online);
+}
+.led-ambar {
+  --cor: var(--led-ambar);
+}
+.led-luz {
+  fill: var(--cor);
+  filter: drop-shadow(0 0 3px var(--cor));
+}
+.led-anel {
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 2px var(--cor));
+}
+.led-apagado {
+  fill: var(--led-apagado);
+  stroke: var(--led-contorno);
+  stroke-width: 1.25;
+}
+.led-visto {
+  fill: none;
+  stroke: var(--botao-tinta-escura);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.led-pisca {
+  stroke-dasharray: 3.6 2.6;
+  animation: led-pisca 1s steps(1, end) infinite;
+}
+@keyframes led-pisca {
+  50% {
+    opacity: 0.15;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .led-pisca {
+    animation: none;
+  }
+}
+.led-texto {
+  font-family: var(--fonte-rotulo);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--tinta);
+}
