@@ -298,3 +298,10 @@ test("a revisão continua depois de recarregar", async ({ page }) => {
   await expect(chakra).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("1 de 11 revisados")).toBeVisible();
 });
+
+test("o arquivo não tem caractere que o publicador recusa", async ({ request }) => {
+  const resposta = await request.get(VITRINE);
+  const html = await resposta.text();
+  expect(html).not.toContain("�");
+  expect(html).not.toContain("\u0000");
+});
