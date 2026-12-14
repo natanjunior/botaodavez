@@ -67,7 +67,7 @@ test("sem window.claude salva no navegador", async () => {
   expect(aoMudar).toHaveBeenCalledTimes(1);
 });
 
-test("com db salva em revisaoE1/<bloco>", async () => {
+test("com db salva em revisaoE1v2/<bloco>", async () => {
   const db = dbFalso();
   window.claude = { use: async () => db };
   const aoMudar = vi.fn<(r: Revisao) => void>();
@@ -75,11 +75,11 @@ test("com db salva em revisaoE1/<bloco>", async () => {
   await vi.advanceTimersByTimeAsync(0);
   expect(aoMudar).toHaveBeenLastCalledWith({ marcas: {}, compartilhada: true });
   await revisao.salvar("botao", OK);
-  expect(db.gravacoes).toEqual([["revisaoE1/botao", OK]]);
+  expect(db.gravacoes).toEqual([["revisaoE1v2/botao", OK]]);
 });
 
 test("db que responde depois de 60 s recebe as marcas feitas na espera", async () => {
-  const db = dbFalso({ "revisaoE1/botao": OK, "revisaoE1/leds": AJUSTAR });
+  const db = dbFalso({ "revisaoE1v2/botao": OK, "revisaoE1v2/leds": AJUSTAR });
   guardarLocal({ leds: OK, botao: OK });
   window.claude = { use: () => new Promise((resolver) => setTimeout(() => resolver(db), 65_000)) };
   const aoMudar = vi.fn<(r: Revisao) => void>();
@@ -89,7 +89,7 @@ test("db que responde depois de 60 s recebe as marcas feitas na espera", async (
   expect(db.gravacoes).toEqual([]);
 
   await vi.advanceTimersByTimeAsync(40_000);
-  expect(db.gravacoes).toEqual([["revisaoE1/botao", AJUSTAR]]);
+  expect(db.gravacoes).toEqual([["revisaoE1v2/botao", AJUSTAR]]);
   expect(aoMudar).toHaveBeenLastCalledWith({
     marcas: { botao: AJUSTAR, leds: AJUSTAR },
     compartilhada: true,
@@ -123,7 +123,7 @@ test("digitar devagar grava uma vez só, 400 ms depois da última letra", async 
   expect(db.gravacoes).toEqual([]);
   await vi.advanceTimersByTimeAsync(1);
   await Promise.all(pendentes);
-  expect(db.gravacoes).toEqual([["revisaoE1/leds", { ...OK, v: "", nota: texto }]]);
+  expect(db.gravacoes).toEqual([["revisaoE1v2/leds", { ...OK, v: "", nota: texto }]]);
 });
 
 test("aprovar no meio da digitação grava tudo na hora, uma vez", async () => {
@@ -134,7 +134,7 @@ test("aprovar no meio da digitação grava tudo na hora, uma vez", async () => {
   const nota = revisao.salvar("leds", { v: "", nota: "bom", escolha: [] });
   const marca = revisao.salvar("leds", { v: "ok", nota: "bom", escolha: [] });
   await vi.advanceTimersByTimeAsync(0);
-  const esperado = [["revisaoE1/leds", { v: "ok", nota: "bom", escolha: [] }]];
+  const esperado = [["revisaoE1v2/leds", { v: "ok", nota: "bom", escolha: [] }]];
   expect(db.gravacoes).toEqual(esperado);
   await Promise.all([nota, marca]);
   await vi.advanceTimersByTimeAsync(1000);
@@ -142,7 +142,7 @@ test("aprovar no meio da digitação grava tudo na hora, uma vez", async () => {
 });
 
 test("fechar durante a pausa não perde a nota: ela sobe na próxima visita", async () => {
-  const db = dbFalso({ "revisaoE1/leds": OK });
+  const db = dbFalso({ "revisaoE1v2/leds": OK });
   window.claude = { use: async () => db };
   const revisao = abrirRevisao(() => {});
   await vi.advanceTimersByTimeAsync(0);
@@ -154,7 +154,7 @@ test("fechar durante a pausa não perde a nota: ela sobe na próxima visita", as
   const aoMudar = vi.fn<(r: Revisao) => void>();
   abrirRevisao(aoMudar);
   await vi.advanceTimersByTimeAsync(0);
-  expect(db.docs.get("revisaoE1/leds")).toEqual(AJUSTAR_NOTA);
+  expect(db.docs.get("revisaoE1v2/leds")).toEqual(AJUSTAR_NOTA);
   expect(aoMudar).toHaveBeenLastCalledWith({
     marcas: { leds: AJUSTAR_NOTA },
     compartilhada: true,
@@ -162,7 +162,7 @@ test("fechar durante a pausa não perde a nota: ela sobe na próxima visita", as
 });
 
 test("marca feita na espera do db, com a página fechada antes, sobe na próxima visita", async () => {
-  const db = dbFalso({ "revisaoE1/botao": OK });
+  const db = dbFalso({ "revisaoE1v2/botao": OK });
   window.claude = { use: () => new Promise(() => {}) };
   const primeira = abrirRevisao(() => {});
   await primeira.salvar("botao", AJUSTAR);
@@ -178,14 +178,14 @@ test("marca feita na espera do db, com a página fechada antes, sobe na próxima
     compartilhada: true,
   });
   expect(db.gravacoes).toEqual([
-    ["revisaoE1/botao", AJUSTAR],
-    ["revisaoE1/leds", OK],
+    ["revisaoE1v2/botao", AJUSTAR],
+    ["revisaoE1v2/leds", OK],
   ]);
   segunda.fechar();
 
   // Já subiu: deixou de ser pendente, e agora quem vale é o db.
-  db.docs.set("revisaoE1/botao", OK);
-  db.docs.delete("revisaoE1/leds");
+  db.docs.set("revisaoE1v2/botao", OK);
+  db.docs.delete("revisaoE1v2/leds");
   abrirRevisao(aoMudar);
   await vi.advanceTimersByTimeAsync(0);
   expect(aoMudar).toHaveBeenLastCalledWith({ marcas: { botao: OK }, compartilhada: true });
@@ -193,24 +193,24 @@ test("marca feita na espera do db, com a página fechada antes, sobe na próxima
 });
 
 test("gravação que falhou sobe na próxima visita", async () => {
-  const db = dbFalso({ "revisaoE1/leds": OK });
+  const db = dbFalso({ "revisaoE1v2/leds": OK });
   window.claude = { use: async () => db };
   const primeira = abrirRevisao(() => {});
   await vi.advanceTimersByTimeAsync(0);
-  db.recusar.add("revisaoE1/leds");
+  db.recusar.add("revisaoE1v2/leds");
   await expect(primeira.salvar("leds", { ...OK, v: "adj" })).rejects.toThrow("recusado");
   primeira.fechar();
 
   db.recusar.clear();
   abrirRevisao(() => {});
   await vi.advanceTimersByTimeAsync(0);
-  expect(db.docs.get("revisaoE1/leds")).toEqual({ ...OK, v: "adj" });
+  expect(db.docs.get("revisaoE1v2/leds")).toEqual({ ...OK, v: "adj" });
 });
 
 test("falha ao subir na conexão avisa, continua conectado e tenta de novo ao salvar", async () => {
   const db = dbFalso();
   window.claude = { use: async () => db };
-  db.recusar.add("revisaoE1/botao");
+  db.recusar.add("revisaoE1v2/botao");
   const aoMudar = vi.fn<(r: Revisao) => void>();
   const aoFalhar = vi.fn<() => void>();
   const revisao = abrirRevisao(aoMudar, aoFalhar);
@@ -221,11 +221,11 @@ test("falha ao subir na conexão avisa, continua conectado e tenta de novo ao sa
 
   // Enquanto houver algo sem salvar, nenhum salvamento diz que deu certo.
   await expect(revisao.salvar("leds", OK)).rejects.toThrow();
-  expect(db.docs.get("revisaoE1/leds")).toEqual(OK);
+  expect(db.docs.get("revisaoE1v2/leds")).toEqual(OK);
 
   db.recusar.clear();
   await revisao.salvar("chave", OK);
-  expect(db.docs.get("revisaoE1/botao")).toEqual(AJUSTAR);
+  expect(db.docs.get("revisaoE1v2/botao")).toEqual(AJUSTAR);
 });
 
 test("valor novo durante uma gravação continua pendente até subir", async () => {
@@ -246,7 +246,7 @@ test("valor novo durante uma gravação continua pendente até subir", async () 
   await primeira;
   abrirRevisao(() => {});
   await vi.advanceTimersByTimeAsync(0);
-  expect(db.docs.get("revisaoE1/leds")).toEqual({ ...OK, nota: "x" });
+  expect(db.docs.get("revisaoE1v2/leds")).toEqual({ ...OK, nota: "x" });
 });
 
 test("falha de leitura não grava nada e deixa salvando só no navegador", async () => {
@@ -288,7 +288,7 @@ test("localStorage bloqueado não quebra a abertura e avisa ao salvar", async ()
 test("dado fora do formato é ignorado", async () => {
   guardarLocal({ leds: { v: "<b>" }, chave: OK });
   localStorage.setItem(CHAVE_PENDENTES, '{"x":1}');
-  const db = dbFalso({ "revisaoE1/botao": { v: "ok", nota: 3, escolha: [] } });
+  const db = dbFalso({ "revisaoE1v2/botao": { v: "ok", nota: 3, escolha: [] } });
   window.claude = { use: async () => db };
   const aoMudar = vi.fn<(r: Revisao) => void>();
   abrirRevisao(aoMudar);

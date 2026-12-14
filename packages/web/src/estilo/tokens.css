@@ -20,21 +20,97 @@
   }
 }
 
+/* Um bloco com tom fixo leva data-corpo e data-bege juntos, em qualquer tema da página. */
+[data-corpo="claro"],
+[data-corpo="amarelado"] {
+  color-scheme: light;
+}
+[data-corpo="chumbo"] {
+  color-scheme: dark;
+}
+
+/* Material. O "claro" explícito impede que um bloco claro herde o amarelado da página. */
+:root,
+[data-bege="claro"] {
+  --bege-fundo: #cfc7b9;
+  --bege-corpo: #ddd6ca;
+  --bege-linha: #8a8172;
+  --bege-rebaixo: #efeae1;
+  --bege-rebaixo-borda: #7a7266;
+  --bege-tinta: #1f1d1a;
+  --bege-tinta-suave: #4a453d;
+  --bege-foco: #a83300;
+  --bege-erro: #a3160c;
+}
+[data-bege="amarelado"] {
+  --bege-fundo: #bfaa88;
+  --bege-corpo: #cdb999;
+  --bege-linha: #7d6f57;
+  --bege-rebaixo: #e9dcc4;
+  --bege-rebaixo-borda: #6b5f4b;
+  --bege-tinta: #1f1d1a;
+  --bege-tinta-suave: #423a2e;
+  --bege-foco: #8f2b00;
+  --bege-erro: #8f1108;
+}
 :root {
-  --fundo: light-dark(#e4e5e7, #151617);
-  --corpo: light-dark(#eeeff1, #1f2022);
-  --corpo-alto: light-dark(#f4f4f5, #2a2c2f);
-  --corpo-baixo: light-dark(#d9dadd, #1b1c1e);
-  --linha: light-dark(#c9cbcf, #34363a);
-  --tinta: light-dark(#141414, #ebebeb);
-  --tinta-suave: light-dark(#4a4d52, #a3a6ab);
-  --tecla: light-dark(#2a2b2e, #0f1011);
-  --tecla-tinta: #f2f2f2;
-  --acento: #ff4f00;
-  --acento-tinta: #141414;
+  --chumbo-fundo: #2c2e32;
+  --chumbo-corpo: #3a3d41;
+  --chumbo-linha: #7d8186;
+  --chumbo-rebaixo: #4f5358;
+  --chumbo-rebaixo-borda: #a3a7ac;
+  --chumbo-tinta: #f0eee9;
+  --chumbo-tinta-suave: #c9cbce;
+  --chumbo-foco: #ff8a4d;
+  --chumbo-erro: #ffb0a8;
+}
+
+/*
+ * Função: é o que as peças usam. Repete em [data-bege] porque var() se resolve onde é
+ * declarada: só na raiz, um data-bege aninhado não mudaria nada.
+ */
+:root,
+[data-bege] {
+  --fundo: light-dark(var(--bege-fundo), var(--chumbo-fundo));
+  --corpo: light-dark(var(--bege-corpo), var(--chumbo-corpo));
+  /* Só decorativa: não tem contraste para ser borda de controle. */
+  --linha: light-dark(var(--bege-linha), var(--chumbo-linha));
+  --rebaixo: light-dark(var(--bege-rebaixo), var(--chumbo-rebaixo));
+  --rebaixo-borda: light-dark(var(--bege-rebaixo-borda), var(--chumbo-rebaixo-borda));
+  --tinta: light-dark(var(--bege-tinta), var(--chumbo-tinta));
+  --tinta-suave: light-dark(var(--bege-tinta-suave), var(--chumbo-tinta-suave));
+  --foco: light-dark(var(--bege-foco), var(--chumbo-foco));
+  /* Só sobre --corpo: no fundo amarelado não chega a 4,5:1. */
+  --erro: light-dark(var(--bege-erro), var(--chumbo-erro));
+}
+
+/* Iguais nos três corpos. */
+:root {
+  --tecla-laranja: #ff4f00;
+  --tecla-laranja-tinta: #141414;
+  --tecla-preta: #232427;
+  --tecla-preta-tinta: #f2f2f2;
+  --tecla-cinza-escura: #55585c;
+  --tecla-cinza-escura-tinta: #ffffff;
+  --tecla-cinza-clara: #c4c2bd;
+  --tecla-cinza-clara-tinta: #1f1d1a;
+  --tecla-branca: #f4f1ea;
+  --tecla-branca-tinta: #1f1d1a;
+  --recorte: #0c0c0d;
+
   --display: #0c0c0d;
+  --display-tinta: #f2f2f2;
+  --display-tinta-suave: #b8bcc2;
   --segmento: #ff7a2e;
-  --display-tinta: #b8bcc2;
+
+  --sinal-verde: #2fd45a;
+  --sinal-ambar: #ffb000;
+  --sinal-vermelho: #ff6b5e;
+  --sinal-azul: #5cb8ff;
+  /* Sozinho tem 2:1 sobre o display: todo sinal apagado leva também o contorno. */
+  --sinal-apagado: #444444;
+  --sinal-contorno: #8a8c90;
+
   --amarelo: #ffc21a;
   --verde: #2fd45a;
   --vermelho: #d92b20;
@@ -45,25 +121,33 @@
   --amarelo-sombra: #c99300;
   --verde-sombra: #14903a;
   --dourado-sombra: #b8860b;
-  --foco: light-dark(#c23c00, #ff4f00);
   --botao-tinta-escura: #141414;
   --botao-tinta-clara: #ffffff;
+
+  --fonte-rotulo: "Barlow Semi Condensed", system-ui, sans-serif;
+  --fonte-numero: "DSEG7 Classic";
+  --fonte-codigo: "DSEG14 Classic";
+}
+
+/* Da v1: cada um sai quando a peça que ainda o usa (Tecla, Led, Avatar) for refeita. */
+:root {
+  --corpo-alto: light-dark(#f4f4f5, #2a2c2f);
+  --tecla: light-dark(#2a2b2e, #0f1011);
+  --tecla-tinta: #f2f2f2;
+  --acento: #ff4f00;
+  --acento-tinta: #141414;
   --led-online: #2fd45a;
   --led-ambar: #ffb000;
   --led-apagado: #444444;
   --led-soquete: #0c0c0d;
   --led-contorno: #8a8c90;
-
-  --fonte-rotulo: "Geist Variable", system-ui, sans-serif;
-  --fonte-numero: "DSEG7 Classic";
-  --fonte-codigo: "DSEG14 Classic";
 }
 
 @theme inline {
   --color-background: var(--fundo);
   --color-foreground: var(--tinta);
-  --color-primary: var(--acento);
-  --color-primary-foreground: var(--acento-tinta);
+  --color-primary: var(--tecla-laranja);
+  --color-primary-foreground: var(--tecla-laranja-tinta);
   --color-border: var(--linha);
   --color-input: var(--linha);
   --color-ring: var(--foco);

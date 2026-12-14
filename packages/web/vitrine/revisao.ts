@@ -17,10 +17,10 @@ declare global {
   }
 }
 
-export const CHAVE_LOCAL = "bdv-revisao-e1";
+export const CHAVE_LOCAL = "bdv-revisao-e1v2";
 /** Blocos mudados que o db ainda não confirmou; sobrevivem a fechar a página. */
-export const CHAVE_PENDENTES = "bdv-revisao-e1-pendentes";
-const COLECAO = "revisaoE1";
+export const CHAVE_PENDENTES = "bdv-revisao-e1v2-pendentes";
+const COLECAO = "revisaoE1v2";
 const PAUSA_NOTA_MS = 400;
 
 /** O que vem do navegador ou do db não é confiável: fora do formato, é como se não existisse. */

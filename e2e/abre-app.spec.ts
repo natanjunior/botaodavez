@@ -7,8 +7,8 @@ test("abre o app e mostra a versão", async ({ page }) => {
 
 // O build do app traduz light-dark() para navegador antigo; a vitrine usa a versão nativa.
 test("CEN-59 · claro e escuro no app", async ({ page }) => {
-  const CLARO = "rgb(228, 229, 231)";
-  const ESCURO = "rgb(21, 22, 23)";
+  const CLARO = "rgb(207, 199, 185)";
+  const ESCURO = "rgb(44, 46, 50)";
   const body = page.locator("body");
   const tema = (valor: string) =>
     page.evaluate((v) => document.documentElement.setAttribute("data-theme", v), valor);

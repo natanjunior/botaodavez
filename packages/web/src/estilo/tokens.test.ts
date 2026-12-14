@@ -2,32 +2,60 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { contraste } from "./contraste.ts";
 
-type Tema = "claro" | "escuro";
+type Corpo = "claro" | "amarelado" | "chumbo";
+const CORPOS: readonly Corpo[] = ["claro", "amarelado", "chumbo"];
 
 const css = readFileSync("src/estilo/tokens.css", "utf8");
+const BLOCO_AMARELADO = /\[data-bege="amarelado"\]\s*\{[^}]*\}/;
+const amarelado = BLOCO_AMARELADO.exec(css)?.[0] ?? "";
+const comum = css.replace(BLOCO_AMARELADO, "");
 
-function cor(token: string, tema: Tema): string {
-  const escapado = token.replace(/[-]/g, "\\-");
-  const casa = new RegExp(`${escapado}:\\s*([^;]+);`).exec(css);
-  const valor = casa?.[1]?.trim();
+function declarado(token: string, bloco: string): string | undefined {
+  return new RegExp(`(?<![\\w-])${token}:\\s*([^;]+);`).exec(bloco)?.[1]?.trim();
+}
+
+/** Segue light-dark() e var() até chegar ao #rrggbb que vale naquele corpo. */
+function cor(token: string, corpo: Corpo): string {
+  let valor =
+    (corpo === "amarelado" ? declarado(token, amarelado) : undefined) ?? declarado(token, comum);
   if (!valor) throw new Error(`Token ausente em tokens.css: ${token}`);
-  const dupla = /^light-dark\(\s*(#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{6})\s*\)$/.exec(valor);
-  const escolhida = dupla ? dupla[tema === "claro" ? 1 : 2] : valor;
-  if (!escolhida || !/^#[0-9a-fA-F]{6}$/.test(escolhida)) {
+  const dupla = /^light-dark\(\s*([^,]+?)\s*,\s*([^,]+?)\s*\)$/.exec(valor);
+  if (dupla) valor = dupla[corpo === "chumbo" ? 2 : 1] ?? "";
+  const outro = /^var\((--[\w-]+)\)$/.exec(valor)?.[1];
+  if (outro) return cor(outro, corpo);
+  if (!/^#[0-9a-fA-F]{6}$/.test(valor)) {
     throw new Error(`Valor não é cor #rrggbb em ${token}: ${valor}`);
   }
-  return escolhida;
+  return valor;
 }
 
 const PARES = [
-  ["--tinta", "--corpo-baixo", 4.5],
-  ["--tinta", "--corpo-alto", 4.5],
-  ["--tinta-suave", "--corpo-baixo", 4.5],
-  ["--tinta-suave", "--corpo-alto", 4.5],
-  ["--tecla-tinta", "--tecla", 4.5],
-  ["--acento-tinta", "--acento", 4.5],
-  ["--segmento", "--display", 4.5],
+  ["--tinta", "--corpo", 4.5],
+  ["--tinta", "--fundo", 4.5],
+  ["--tinta", "--rebaixo", 4.5],
+  ["--tinta-suave", "--corpo", 4.5],
+  ["--tinta-suave", "--fundo", 4.5],
+  ["--tinta-suave", "--rebaixo", 4.5],
+  ["--erro", "--corpo", 4.5],
+  ["--rebaixo-borda", "--corpo", 3],
+  ["--rebaixo-borda", "--rebaixo", 3],
+  ["--foco", "--corpo", 3],
+  ["--foco", "--fundo", 3],
+  ["--foco", "--rebaixo", 3],
+  ["--tecla-laranja-tinta", "--tecla-laranja", 4.5],
+  ["--tecla-preta-tinta", "--tecla-preta", 4.5],
+  ["--tecla-cinza-escura-tinta", "--tecla-cinza-escura", 4.5],
+  ["--tecla-cinza-clara-tinta", "--tecla-cinza-clara", 4.5],
+  ["--tecla-branca-tinta", "--tecla-branca", 4.5],
   ["--display-tinta", "--display", 4.5],
+  ["--display-tinta-suave", "--display", 4.5],
+  ["--segmento", "--display", 4.5],
+  ["--display", "--segmento", 4.5],
+  ["--sinal-verde", "--display", 3],
+  ["--sinal-ambar", "--display", 3],
+  ["--sinal-vermelho", "--display", 3],
+  ["--sinal-azul", "--display", 3],
+  ["--sinal-contorno", "--display", 3],
   ["--botao-tinta-escura", "--amarelo", 3],
   ["--botao-tinta-escura", "--verde", 3],
   ["--botao-tinta-escura", "--dourado", 3],
@@ -38,15 +66,16 @@ const PARES = [
   ["--botao-tinta-escura", "--amarelo-sombra", 3],
   ["--botao-tinta-escura", "--verde-sombra", 3],
   ["--botao-tinta-escura", "--dourado-sombra", 3],
-  ["--foco", "--fundo", 3],
-  ["--foco", "--corpo-alto", 3],
-  ["--foco", "--corpo-baixo", 3],
-  ["--led-online", "--led-soquete", 3],
-  ["--led-ambar", "--led-soquete", 3],
-  ["--led-contorno", "--led-soquete", 3],
 ] as const;
 
 test.each(PARES)("CEN-59 · contraste %s sobre %s ≥ %d", (frente, fundo, minimo) => {
-  for (const tema of ["claro", "escuro"] as const)
-    expect(contraste(cor(frente, tema), cor(fundo, tema))).toBeGreaterThanOrEqual(minimo);
+  for (const corpo of CORPOS)
+    expect(contraste(cor(frente, corpo), cor(fundo, corpo)), corpo).toBeGreaterThanOrEqual(minimo);
+});
+
+test("o bege amarelado muda o bege e não o chumbo", () => {
+  for (const token of ["--fundo", "--corpo", "--rebaixo"]) {
+    expect(cor(token, "amarelado"), token).not.toBe(cor(token, "claro"));
+  }
+  expect(amarelado).not.toContain("--chumbo-");
 });
