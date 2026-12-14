@@ -4,6 +4,7 @@ import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
 import { type IdSecao, SECOES, Secao } from "./Secao";
 import { Material } from "./secoes/Material";
+import { Teclas } from "./secoes/Teclas";
 import "./Vitrine.css";
 
 const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
@@ -11,6 +12,7 @@ const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
 /** O que cada seção mostra: uma linha nova em SECOES não compila sem a sua aqui. */
 const CONTEUDO: Record<IdSecao, ComponentType> = {
   material: Material,
+  teclas: Teclas,
 };
 
 type Tema = "sistema" | "light" | "dark";
@@ -131,7 +133,7 @@ function CopiarRevisao({ texto }: { texto: string }) {
   }
   return (
     <div className="vt-copiar">
-      <Tecla variante="principal" onClick={copiar}>
+      <Tecla cor="laranja" onClick={copiar}>
         Copiar revisão
       </Tecla>
       <span role="status">

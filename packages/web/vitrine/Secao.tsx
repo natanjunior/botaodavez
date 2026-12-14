@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icone } from "@/componentes/Icone";
 import { Tecla } from "@/componentes/Tecla";
 import type { Marca } from "./revisao";
 
@@ -9,37 +10,38 @@ export const SECOES = [
     "Material",
     "O mesmo plástico em dois tons de bege, para o tema claro, e em chumbo, para o escuro.",
   ],
+  [
+    "teclas",
+    "Teclas",
+    "Plástico com recorte preto em volta. Aperte cada uma: a tampa afunda e o recorte fica parado.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 
-/** Tecla de marcar: a marcada fica afundada, colorida e com um visto. */
+/** Tecla de marcar: a marcada fica afundada e troca o círculo vazio pelo ícone. */
 export function TeclaMarcar({
   marcada,
-  cor = "verde",
+  icone = "certo",
   rotulo,
   children,
   onMarcar,
 }: {
   marcada: boolean;
-  cor?: "verde" | "amarelo";
+  icone?: "certo" | "alerta";
   rotulo?: string;
   children: ReactNode;
   onMarcar: () => void;
 }) {
   return (
     <Tecla
-      className={`vt-marcar${marcada ? ` vt-marcada vt-marcada-${cor}` : ""}`}
+      altura="p"
+      cor="branca"
+      pressionada={marcada}
       aria-pressed={marcada}
       aria-label={rotulo}
       onClick={onMarcar}
     >
-      {marcada ? (
-        <svg className="vt-visto" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        </svg>
-      ) : (
-        <span className="vt-soquete" aria-hidden="true" />
-      )}
+      {marcada ? <Icone nome={icone} /> : <span className="vt-soquete" aria-hidden="true" />}
       {children}
     </Tecla>
   );
@@ -69,7 +71,7 @@ export function Secao({
         </TeclaMarcar>
         <TeclaMarcar
           marcada={marca.v === "adj"}
-          cor="amarelo"
+          icone="alerta"
           onMarcar={() => onMarca({ v: "adj" })}
         >
           Ajustar

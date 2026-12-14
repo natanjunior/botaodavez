@@ -129,13 +129,9 @@
   --fonte-codigo: "DSEG14 Classic";
 }
 
-/* Da v1: cada um sai quando a peça que ainda o usa (Tecla, Led, Avatar) for refeita. */
+/* Da v1: cada um sai quando a peça que ainda o usa (Led, Avatar) for refeita. */
 :root {
   --corpo-alto: light-dark(#f4f4f5, #2a2c2f);
-  --tecla: light-dark(#2a2b2e, #0f1011);
-  --tecla-tinta: #f2f2f2;
-  --acento: #ff4f00;
-  --acento-tinta: #141414;
   --led-online: #2fd45a;
   --led-ambar: #ffb000;
   --led-apagado: #444444;

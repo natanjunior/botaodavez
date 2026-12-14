@@ -1,0 +1,10 @@
+/* Todas as opções na mesma casa da grade: a maior define o tamanho. */
+.texto-fixo {
+  display: inline-grid;
+}
+.texto-fixo > * {
+  grid-area: 1 / 1;
+}
+.texto-fixo > [aria-hidden="true"] {
+  visibility: hidden;
+}

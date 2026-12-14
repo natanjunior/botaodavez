@@ -41,7 +41,7 @@ test("sem erro de acessibilidade nos dois temas e nos dois beges", async ({ page
       await page.emulateMedia({ colorScheme });
       await abrir(page);
       await page.getByRole("combobox", { name: "Bege" }).selectOption(bege);
-      // As teclas marcadas têm cores próprias: entram na conferência.
+      // As teclas marcadas ficam pressionadas e com ícone: entram na conferência.
       await page.getByRole("button", { name: "Aprovo" }).first().click();
       await page.getByRole("button", { name: "Ajustar" }).last().click();
       const { violations } = await new AxeBuilder({ page })

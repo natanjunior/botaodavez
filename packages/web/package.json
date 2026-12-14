@@ -21,6 +21,7 @@
     "@fontsource/dseg14-classic": "^5.3.1",
     "@fontsource/dseg7-classic": "^5.3.1",
     "@tailwindcss/vite": "4.3.5",
+    "lucide-react": "^1.91.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
