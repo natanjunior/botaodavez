@@ -73,7 +73,9 @@ export function Tecla({
 
   function aoClicar(evento: MouseEvent<HTMLButtonElement>) {
     // O Safari não foca botão ao tocar, e uma janela aberta aqui não saberia para onde voltar.
-    evento.currentTarget.focus({ preventScroll: true });
+    // Só clique de ponteiro: o Enter num campo também clica na tecla de envio (detail 0), e o
+    // cursor tem de continuar no campo.
+    if (evento.detail > 0) evento.currentTarget.focus({ preventScroll: true });
     if (travada) {
       // Também segura o envio do formulário e o clique de quem está em volta.
       evento.preventDefault();

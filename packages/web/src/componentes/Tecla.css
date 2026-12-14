@@ -119,6 +119,14 @@
   background: color-mix(in srgb, var(--tecla-cor) 16%, var(--corpo));
   box-shadow: none;
 }
+/* Escolhida e travada: continua afundada, só esmaecida. */
+.tecla.tecla-pressionada:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])
+  .tecla-tampa {
+  transform: translateY(var(--tecla-curso));
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    inset 2px 4px 5px rgb(0 0 0 / 0.3);
+}
 .tecla-motivo {
   display: block;
   /* Numa fileira que quebra, o motivo desce para a linha de baixo. */

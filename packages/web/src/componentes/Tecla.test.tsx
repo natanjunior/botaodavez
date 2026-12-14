@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Tecla } from "./Tecla";
@@ -36,8 +36,8 @@ test("o clique põe o foco na tecla antes de avisar, sem rolar a página", () =>
     </Tecla>,
   );
   const tecla = screen.getByRole("button", { name: "SAIR" });
-  // click() do DOM não foca, como o toque no Safari.
-  tecla.click();
+  // O evento avulso não foca sozinho, como o toque no Safari.
+  fireEvent.click(tecla, { detail: 1 });
   expect(emFoco).toBe(tecla);
   expect(focar).toHaveBeenCalledWith({ preventScroll: true });
   focar.mockRestore();
@@ -116,6 +116,30 @@ test.each([
   rerender(formulario({}));
   await userEvent.click(screen.getByRole("button", { name: "ENTRAR" }));
   expect(aoEnviar).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ["livre", {}, 1],
+  ["travada", { motivo: "Falta o e-mail" }, 0],
+])("Enter no campo não tira o foco dele, com a tecla %s", (_nome, props, envios) => {
+  const aoEnviar = vi.fn((evento: { preventDefault: () => void }) => evento.preventDefault());
+  render(
+    <form onSubmit={aoEnviar}>
+      <input aria-label="E-mail" />
+      <Tecla type="submit" {...props}>
+        ENTRAR
+      </Tecla>
+    </form>,
+  );
+  const campo = screen.getByRole("textbox");
+  const tecla = screen.getByRole("button", { name: "ENTRAR" });
+  campo.focus();
+  // No Enter, o navegador clica na tecla de envio com detail 0.
+  fireEvent.click(tecla, { detail: 0 });
+  expect(document.activeElement).toBe(campo);
+  expect(aoEnviar).toHaveBeenCalledTimes(envios);
+  fireEvent.click(tecla, { detail: 1 });
+  expect(document.activeElement).toBe(tecla);
 });
 
 test("carregando: aria-busy, mantém o nome e não dispara", async () => {

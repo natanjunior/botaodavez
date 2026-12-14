@@ -72,3 +72,60 @@ test("tecla: travada não afunda, e o motivo fica abaixo dela", async ({ page })
   const botao = await caixa(travada);
   expect(motivo.y).toBeGreaterThanOrEqual(botao.y + botao.height);
 });
+
+test("tecla: pressionada continua afundada quando está travada", async ({ page }) => {
+  await abrir(page);
+  const descida = (nome: string) =>
+    page
+      .locator("#teclas")
+      .getByRole("button", { name: nome, exact: true })
+      .evaluate((el) => {
+        const tampa = el.querySelector(".tecla-tampa");
+        if (!tampa) throw new Error("sem tampa");
+        return tampa.getBoundingClientRect().y - el.getBoundingClientRect().y;
+      });
+  const solta = await descida("JOGAR AGORA");
+  expect(await descida("SOM")).toBeGreaterThan(solta + 1);
+  expect(await descida("MÚSICA")).toBeCloseTo(await descida("SOM"), 1);
+});
+
+test("tecla: Enter no campo não tira o foco dele, e o toque foca a tecla", async ({
+  page,
+  hasTouch,
+}) => {
+  await abrir(page);
+  // A vitrine não tem formulário: liga as teclas de verdade a um, pelo atributo form.
+  await page.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      '<form id="livre"><input aria-label="Campo livre"></form>' +
+        '<form id="travado"><input aria-label="Campo travado"></form>',
+    );
+    for (const form of document.querySelectorAll("form")) {
+      form.addEventListener("submit", (evento) => {
+        evento.preventDefault();
+        form.dataset.enviado = "sim";
+      });
+    }
+  });
+  const teclas = page.locator("#teclas");
+  for (const [form, tecla, enviado] of [
+    ["livre", teclas.getByRole("button", { name: "SAIR" }).first(), "sim"],
+    ["travado", teclas.getByRole("button", { name: "JOGAR AGORA" }), null],
+  ] as const) {
+    await tecla.evaluate((el, id) => {
+      el.setAttribute("type", "submit");
+      el.setAttribute("form", id);
+    }, form);
+    const campo = page.getByRole("textbox", { name: `Campo ${form}` });
+    await campo.focus();
+    await campo.press("Enter");
+    await expect(campo).toBeFocused();
+    expect(await page.locator(`#${form}`).getAttribute("data-enviado")).toBe(enviado);
+    // Sem force, o Playwright esperaria a tecla com aria-disabled destravar.
+    const force = enviado === null;
+    if (hasTouch) await tecla.tap({ force });
+    else await tecla.click({ force });
+    await expect(tecla).toBeFocused();
+  }
+});

@@ -122,6 +122,11 @@ export function Teclas() {
           <Estado nome="Desabilitada">
             <Tecla disabled>EDITAR</Tecla>
           </Estado>
+          <Estado nome="Pressionada e desabilitada">
+            <Tecla pressionada aria-pressed disabled>
+              MÚSICA
+            </Tecla>
+          </Estado>
           <Estado nome="Travada, com o motivo">
             <Tecla cor="laranja" motivo="Escale pelo menos 2 jogadores.">
               JOGAR AGORA
