@@ -1,4 +1,4 @@
-import { type CSSProperties, useId } from "react";
+import type { CSSProperties } from "react";
 import { Avatar } from "./avatar/Avatar";
 import type { DadosAvatar } from "./avatar/estilos";
 import { type LugarRotulo, Moldura } from "./Display";
@@ -44,7 +44,11 @@ export function ConteudoItem({ item }: { item: ItemLista }) {
       {(sinal || detalhe) && (
         <span className="lista-apoio">
           {sinal && <Sinal tipo={sinal} comTexto />}
-          {detalhe && <span className="lista-detalhe">{detalhe}</span>}
+          {detalhe && (
+            <span className="lista-detalhe" title={detalhe}>
+              {detalhe}
+            </span>
+          )}
         </span>
       )}
       {valor && (
@@ -61,7 +65,7 @@ function ConteudoCompacto({ item }: { item: ItemLista }) {
   const { nome, avatar, sinal } = item;
   return (
     <>
-      <span className="lista-figura" aria-hidden="true">
+      <span className="lista-figura" title={nome} aria-hidden="true">
         {avatar ? (
           <Avatar dados={avatar} tamanho={AVATAR_PEQUENO} />
         ) : (
@@ -71,17 +75,6 @@ function ConteudoCompacto({ item }: { item: ItemLista }) {
       </span>
       <span className="sr-only">{sinal ? `${nome}, ${TEXTO_SINAL[sinal]}` : nome}</span>
     </>
-  );
-}
-
-function Carregando() {
-  return (
-    <div className="lista-carregando">
-      {["a", "b"].map((linha) => (
-        <span key={linha} className="lista-fantasma" aria-hidden="true" />
-      ))}
-      <p className="lista-frase">Carregando…</p>
-    </div>
   );
 }
 
@@ -100,36 +93,51 @@ export function DisplayLista({
   carregando?: boolean;
   lugarRotulo?: LugarRotulo;
 }) {
-  const idRotulo = useId();
   const compacto = modo === "compacto";
+  const temItens = itens.length > 0;
   const tamanho = itens.length > POUCOS ? "lista-muitos" : "lista-poucos";
+  const detalhe = itens.some((item) => item.detalhe) ? " lista-com-detalhe" : "";
   // Em colunas a ordem desce e depois passa para a coluna ao lado, como num placar.
   const linhas = {
     "--linhas-em-2": Math.ceil(itens.length / 2),
     "--linhas-em-3": Math.ceil(itens.length / 3),
   } as CSSProperties;
+  // Com itens, o nome da lista já diz o rótulo: impresso, ele seria lido de novo.
+  const rotuloImpresso = <span aria-hidden={temItens || undefined}>{rotulo}</span>;
   return (
-    <Moldura largo lugarRotulo={lugarRotulo} faixa={<span id={idRotulo}>{rotulo}</span>}>
-      <div className="lista-caixa" aria-busy={carregando}>
-        {itens.length > 0 && (
-          <ul
-            className={compacto ? "lista lista-compacta" : `lista lista-linhas ${tamanho}`}
-            style={compacto ? undefined : linhas}
-            aria-labelledby={idRotulo}
-          >
-            {itens.map((item) => (
-              <li
-                key={item.id}
-                className={classes(compacto ? "lista-ponto" : "lista-linha", item)}
-                title={compacto ? item.nome : undefined}
-              >
-                {compacto ? <ConteudoCompacto item={item} /> : <ConteudoItem item={item} />}
-              </li>
-            ))}
-          </ul>
-        )}
-        {carregando && <Carregando />}
-        {!carregando && itens.length === 0 && <p className="lista-frase">{vazio}</p>}
+    <Moldura largo lugarRotulo={lugarRotulo} faixa={rotuloImpresso}>
+      <div className="lista-caixa">
+        <div aria-busy={carregando}>
+          {temItens && (
+            <ul
+              className={
+                compacto ? "lista lista-compacta" : `lista lista-linhas ${tamanho}${detalhe}`
+              }
+              style={compacto ? undefined : linhas}
+              aria-label={rotulo}
+            >
+              {itens.map((item) => (
+                <li
+                  key={item.id}
+                  className={classes(compacto ? "lista-ponto" : "lista-linha", item)}
+                >
+                  {compacto ? <ConteudoCompacto item={item} /> : <ConteudoItem item={item} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          {carregando && (
+            <>
+              <span className="lista-fantasma" aria-hidden="true" />
+              <span className="lista-fantasma" aria-hidden="true" />
+            </>
+          )}
+          {!carregando && !temItens && <p className="lista-frase">{vazio}</p>}
+        </div>
+        {/* Sempre na tela e fora do aria-busy: só assim a troca do texto é anunciada. */}
+        <p role="status" className={carregando ? "lista-frase" : undefined}>
+          {carregando && "Carregando…"}
+        </p>
       </div>
     </Moldura>
   );

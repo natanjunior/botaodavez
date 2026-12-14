@@ -101,6 +101,35 @@ test("lista: colunas alinhadas entre linhas", async ({ page }) => {
   }
 });
 
+test("lista: linhas de mesma altura, 56 ou 72 px, com e sem detalhe", async ({ page }) => {
+  await abrir(page);
+  const listas = page.locator("#leitura .lista-linhas");
+  for (const largura of LARGURAS) {
+    await page.setViewportSize({ width: largura, height: 900 });
+    const medidas = await listas.evaluateAll((els) =>
+      els.map((lista) => ({
+        detalhe: lista.querySelector(".lista-detalhe") !== null,
+        alturas: [...lista.querySelectorAll(".lista-linha")].map(
+          (linha) => linha.getBoundingClientRect().height,
+        ),
+      })),
+    );
+    expect(new Set(medidas.map(({ detalhe }) => detalhe)).size).toBe(2);
+    for (const { detalhe, alturas } of medidas) {
+      // No vidro estreito, só o detalhe leva a 72. Em 1440 px, a largura de cada vidro decide.
+      const alta = largura === 1440 ? (alturas[0] ?? 0) > 64 : detalhe;
+      const px = alta ? 72 : 56;
+      for (const altura of alturas) {
+        expect(Math.abs(altura - px), `${largura} px: ${alturas}`).toBeLessThanOrEqual(0.5);
+      }
+    }
+    const cortado = await page
+      .locator("#leitura .lista-detalhe")
+      .evaluateAll((els) => els.filter((el) => el.scrollWidth > el.clientWidth).length);
+    expect(cortado, `${largura} px`).toBe(0);
+  }
+});
+
 test("lista: reconectando só anima sem movimento reduzido", async ({ page }) => {
   const animados = () =>
     page

@@ -41,7 +41,7 @@
 .sinal-texto {
   font-size: 0.875rem;
   font-weight: 500;
-  line-height: 1.375rem;
+  line-height: 1.25rem;
   color: var(--display-tinta);
 }
 .sinal-apagado + .sinal-texto {

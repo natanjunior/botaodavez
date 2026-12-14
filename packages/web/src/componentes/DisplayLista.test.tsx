@@ -59,7 +59,10 @@ test("carregando avisa e não mostra vazio", () => {
     <DisplayLista rotulo="Escalados" itens={[]} vazio={VAZIO} carregando />,
   );
   expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
-  expect(screen.getByText("Carregando…")).toBeDefined();
+  const aviso = screen.getByRole("status");
+  expect(aviso.textContent).toBe("Carregando…");
+  // Dentro de aria-busy, o leitor poderia segurar o anúncio até o fim.
+  expect(aviso.closest('[aria-busy="true"]')).toBeNull();
   expect(screen.queryByText(VAZIO)).toBeNull();
 });
 
@@ -81,4 +84,27 @@ test("nome inteiro fica no title, e o detalhe aparece", () => {
   );
   expect(screen.getByText(nome).title).toBe(nome);
   expect(screen.getByText("visto por último às 21:40")).toBeDefined();
+});
+
+test("a região do aviso já existe antes de carregar, para o leitor anunciar", () => {
+  const { rerender } = render(<DisplayLista rotulo="Escalados" itens={[ANA]} vazio={VAZIO} />);
+  const regiao = screen.getByRole("status");
+  expect(regiao.textContent).toBe("");
+  rerender(<DisplayLista rotulo="Escalados" itens={[ANA]} vazio={VAZIO} carregando />);
+  expect(screen.getByRole("status")).toBe(regiao);
+  expect(regiao.textContent).toBe("Carregando…");
+});
+
+test("o rótulo é lido uma vez: como nome da lista ou, sem lista, como texto", () => {
+  const { rerender } = render(<DisplayLista rotulo="Escalados" itens={[ANA]} vazio={VAZIO} />);
+  expect(screen.getByRole("list", { name: "Escalados" })).toBeDefined();
+  expect(screen.getByText("Escalados").closest('[aria-hidden="true"]')).not.toBeNull();
+  rerender(<DisplayLista rotulo="Escalados" itens={[]} vazio={VAZIO} />);
+  expect(screen.getByText("Escalados").closest('[aria-hidden="true"]')).toBeNull();
+});
+
+test("compacto: o title com o nome fica fora do leitor de tela", () => {
+  render(<DisplayLista rotulo="Rivais" itens={[ANA]} modo="compacto" vazio={VAZIO} />);
+  expect(screen.getByRole("listitem").hasAttribute("title")).toBe(false);
+  expect(screen.getByTitle("Ana").getAttribute("aria-hidden")).toBe("true");
 });
