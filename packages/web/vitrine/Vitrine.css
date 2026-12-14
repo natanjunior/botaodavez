@@ -229,6 +229,19 @@ html {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1.5rem;
 }
+.vt-junto {
+  gap: 1rem;
+}
+/* Estados de peças mais largas que uma tecla. */
+.vt-largos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+}
+.vt-campo-curto {
+  flex: 0 1 12rem;
+}
+.vt-codigo-curto {
+  flex: 0 1 19rem;
+}
 /* Só duas: três deixariam a quarta peça sozinha na linha de baixo. */
 .vt-dupla {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));

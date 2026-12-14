@@ -27,6 +27,7 @@ test("não chama outro site", async ({ page }) => {
   page.on("request", (pedido) => enderecos.push(pedido.url()));
   await abrir(page);
   await page.getByRole("combobox", { name: "Visão" }).selectOption("protanopia");
+  await page.getByRole("button", { name: "Sortear outro" }).first().click();
   await page.waitForLoadState("networkidle");
   expect(enderecos).toContain(VITRINE);
   const deFora = enderecos.filter((url) => !/^(http:\/\/localhost:4174\/|data:|blob:)/.test(url));
@@ -135,7 +136,7 @@ test("variante dark: do Tailwind segue o sistema e o data-theme", async ({ page 
 test("alvos de toque ≥ 44 px", async ({ page }) => {
   await abrir(page);
   const baixos = await page
-    .locator("button, select, textarea")
+    .locator("button, select, textarea, input")
     .evaluateAll((els) =>
       els
         .filter((el) => el.getBoundingClientRect().height < 44)

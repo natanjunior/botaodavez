@@ -1,0 +1,19 @@
+.ajuste {
+  display: inline-flex;
+  /* O rótulo do display fica acima: pela base, as teclas alinham com o vidro. */
+  align-items: end;
+  gap: min(0.5rem, 2vw);
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: top;
+}
+/* Com a letra do sistema grande, as teclas estreitam antes de o número ser cortado. */
+.ajuste .tecla {
+  min-width: 44px;
+}
+.ajuste .tecla .icone {
+  max-width: 100%;
+}
+.ajuste :is(.display, .display-vidro) {
+  grid-template-columns: minmax(min-content, 1fr);
+}

@@ -1,0 +1,43 @@
+/* Rótulo impresso no plástico, igual ao dos displays, para os dois alinharem lado a lado. */
+.campo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* Esticado ao lado de outro mais alto, o espaço sobra embaixo, e não entre as partes. */
+  align-content: start;
+  min-width: 0;
+}
+.campo-rotulo {
+  display: block;
+  justify-self: start;
+  max-width: 100%;
+  margin-bottom: 0.375rem;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}
+.campo-aviso {
+  display: flex;
+  align-items: start;
+  gap: 0.375rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+}
+.campo-aviso:not(:empty) {
+  margin-top: 0.5rem;
+}
+.campo-aviso-erro {
+  font-weight: 500;
+  color: var(--erro);
+}
+.campo-aviso .icone {
+  flex: none;
+  margin-top: 0.0625rem;
+}

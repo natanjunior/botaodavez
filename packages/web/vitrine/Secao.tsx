@@ -16,6 +16,11 @@ export const SECOES = [
     "Plástico com recorte preto em volta. Aperte cada uma: a tampa afunda e o recorte fica parado.",
   ],
   [
+    "entradas",
+    "Preencher e escolher",
+    "Onde se digita é um rebaixo claro. Teste à vontade: toque, digite, cole e use as setas.",
+  ],
+  [
     "estrutura",
     "Estrutura",
     "Bloco, divisão, aviso e luz: o que organiza as outras peças e diz como estão as coisas.",

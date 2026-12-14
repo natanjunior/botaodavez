@@ -1,0 +1,28 @@
+.opcoes-fileira {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* Com a letra do sistema grande, a palavra comprida quebra em vez de vazar. */
+.opcoes-fileira > .tecla {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* O segundo sinal da escolhida: só afundar seria pouco para quem enxerga mal. */
+.opcao-marca {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+[aria-checked="true"] .opcao-marca::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}

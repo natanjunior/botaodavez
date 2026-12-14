@@ -17,7 +17,7 @@ export type PropsTecla = ComponentProps<"button"> &
   Aparencia & {
     carregando?: boolean;
     /** Trava a tecla e explica por quê, logo abaixo dela. */
-    motivo?: string;
+    motivo?: string | undefined;
   };
 
 const CLASSE_COR: Record<CorTecla, string> = {
