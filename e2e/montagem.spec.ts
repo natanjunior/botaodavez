@@ -19,6 +19,7 @@ const linhas = (page: Page, lista: string) =>
         return {
           display: caixa(display),
           teclas: [...li.querySelectorAll(".tecla")].map(caixa),
+          temDetalhe: li.querySelector(".lista-detalhe") !== null,
           nome: [...li.querySelectorAll(".lista-nome")].map(caixa),
           sinal: [...li.querySelectorAll(".sinal")].map(caixa),
           vazam: [li, ...li.querySelectorAll("*")]
@@ -51,11 +52,13 @@ test("em 1440 px, display e teclas ficam na mesma linha e alinham entre linhas",
       display,
       teclas,
       vazam,
+      temDetalhe,
       nome: [texto],
     } of lidas) {
       expect(vazam).toEqual([]);
       const meio = (display.top + display.bottom) / 2;
-      if (texto) expect(Math.abs((texto.top + texto.bottom) / 2 - meio)).toBeLessThanOrEqual(1);
+      if (texto && !temDetalhe)
+        expect(Math.abs((texto.top + texto.bottom) / 2 - meio)).toBeLessThanOrEqual(1);
       expect(teclas).toHaveLength(2);
       for (const tecla of teclas) {
         expect(iguais([tecla.top, display.top]), nome).toBe(true);
@@ -80,14 +83,81 @@ test("no celular, as teclas descem para baixo do display e nada vaza", async ({ 
       const lidas = await linhas(page, nome);
       for (const { display, teclas, vazam } of lidas) {
         expect(vazam, `${nome} em ${width} px`).toEqual([]);
-        for (const tecla of teclas) expect(tecla.top).toBeGreaterThanOrEqual(display.bottom);
+        // Na linha de pontos o display é curto: em 390 px as teclas cabem ao lado dele.
+        const aoLado = nome === "Pontos" && width === 390;
+        for (const tecla of teclas) {
+          if (aoLado) {
+            expect(Math.abs(tecla.top - display.top)).toBeLessThanOrEqual(0.5);
+            expect(tecla.left).toBeGreaterThan(display.right);
+          } else expect(tecla.top).toBeGreaterThanOrEqual(display.bottom);
+        }
         // Também em 320 px as duas teclas ficam lado a lado, sem sobrar uma sozinha embaixo.
         expect(iguais(teclas.map(({ top }) => top)), `${nome} em ${width} px`).toBe(true);
       }
-      expect(iguais(lidas.map(({ display }) => display.height))).toBe(true);
-      expect([56, 72]).toContain(Math.round(lidas[0]?.display.height ?? 0));
     }
   }
+});
+
+/**
+ * Altura dos vidros de cada lista e o que sai deles, com a lista em cada largura pedida (ou na da
+ * tela). Tudo numa ida ao navegador: no WebKit, cada consulta custa caro.
+ */
+const alturas = (page: Page, larguras: readonly string[]) =>
+  page.locator("#montagem").evaluate((secao, pedidas) => {
+    const listas = [...secao.querySelectorAll<HTMLElement>(".lista-acoes")];
+    return pedidas.flatMap((largura) => {
+      for (const lista of listas) lista.style.width = largura;
+      return listas.map((lista) => {
+        const vidros = [...lista.querySelectorAll(".display-vidro")];
+        const fora = vidros.flatMap((vidro) => {
+          const limite = vidro.getBoundingClientRect();
+          return [...vidro.querySelectorAll(".avatar, .display-item > *, .lista-apoio > *")]
+            .filter((el) => {
+              if (!el.getClientRects().length) return false;
+              const { top, bottom, left, right } = el.getBoundingClientRect();
+              return (
+                top < limite.top - 0.5 ||
+                bottom > limite.bottom + 0.5 ||
+                left < limite.left - 0.5 ||
+                right > limite.right + 0.5
+              );
+            })
+            .map((el) => `${el.className} ${el.textContent}`);
+        });
+        return {
+          largura,
+          nome: lista.querySelector("ul")?.getAttribute("aria-label"),
+          alturas: [...new Set(vidros.map((vidro) => vidro.getBoundingClientRect().height))],
+          fora,
+        };
+      });
+    });
+  }, larguras);
+
+test("todas as linhas com 72 px onde o detalhe empilha, e com 56 px no resto", async ({ page }) => {
+  await abrir(page);
+  // Só a lista de jogadores tem detalhe ("visto por último…").
+  const esperadas = (largura: string, jogadores: number) =>
+    LISTAS.map((nome) => ({
+      largura,
+      nome,
+      alturas: [nome === "Jogadores" ? jogadores : 56],
+      fora: [],
+    }));
+  for (const [width, altura] of [
+    [320, 72],
+    [390, 72],
+    [820, 56],
+    [1440, 56],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await alturas(page, [""]), `tela de ${width} px`).toEqual(esperadas("", altura));
+  }
+  // Pela largura da lista: o detalhe desempilha em 30rem, e as teclas sobem para o lado em 40rem.
+  const larguras = [29, 30, 35, 39.5, 40, 45, 50, 55].map((rem) => `${rem}rem`);
+  expect(await alturas(page, larguras)).toEqual(
+    larguras.flatMap((largura) => esperadas(largura, largura === "29rem" ? 72 : 56)),
+  );
 });
 
 test("a janela cabe em 320×640, com o campo e as duas teclas", async ({ page }) => {
@@ -105,6 +175,16 @@ test("a janela cabe em 320×640, com o campo e as duas teclas", async ({ page })
   expect(medida.right).toBeLessThanOrEqual(320);
   expect(medida.bottom).toBeLessThanOrEqual(640);
   expect(medida.sobra).toBeLessThanOrEqual(0);
+  for (const name of ["CANCELAR", "APAGAR"]) {
+    await expect(janela.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+  }
+  // Enter com a confirmação travada: nada acontece, e o cursor continua no campo.
+  const campo = janela.getByRole("textbox");
+  await campo.fill("Natal 2025");
+  await campo.press("Enter");
+  await expect(janela).toBeVisible();
+  await expect(campo).toBeFocused();
+  await expect(campo).toHaveValue("Natal 2025");
   // Fora da janela não fecha: só CANCELAR, Esc ou confirmar.
   await page.mouse.click(160, 4);
   await expect(janela).toBeVisible();
@@ -169,7 +249,8 @@ test("CEN-19 · remover tira a linha, e o foco continua na lista", async ({ page
   await lista.getByRole("button", { name: "Remover Zeca do jogo" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "REMOVER" }).click();
   await expect(lista.getByRole("listitem")).toHaveCount(antes - 1);
-  await expect(lista.locator(":focus")).toHaveCount(1);
+  // A primeira tecla da lista que sobrou.
+  await expect(lista.getByRole("button", { name: "REMOVER Pedro", exact: true })).toBeFocused();
 });
 
 test("sem erro de acessibilidade com a janela aberta", async ({ page }) => {

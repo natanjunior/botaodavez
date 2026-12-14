@@ -84,14 +84,34 @@ function caminhoDe(elemento: Element | null): HTMLElement[] {
   return caminho;
 }
 
-/** Se a ação apagou a linha de quem abriu, o foco fica na tecla mais próxima que sobrou. */
-function devolverFoco([origem, ...emVolta]: readonly HTMLElement[]) {
+const primeiraTecla = (el: HTMLElement | undefined) =>
+  el?.isConnected ? el.querySelector<HTMLElement>("button:not(:disabled)") : null;
+
+/**
+ * Se a ação apagou a linha de quem abriu, o foco fica na lista. Sem tecla nela, vai para o título
+ * do bloco: outra tecla qualquer não teria a ver com o que a pessoa fazia.
+ */
+function devolverFoco(caminho: readonly HTMLElement[]) {
+  const [origem] = caminho;
   if (origem?.isConnected) {
     origem.focus();
     return;
   }
-  for (const el of emVolta) {
-    const tecla = el.isConnected && el.querySelector<HTMLElement>("button:not(:disabled)");
+  const naLista = primeiraTecla(caminho.find((el) => el.matches("ul, ol")));
+  if (naLista) {
+    naLista.focus();
+    return;
+  }
+  const bloco = caminho.find((el) => el.matches(".bloco"));
+  const titulo = bloco?.isConnected && bloco.querySelector<HTMLElement>(".bloco-titulo");
+  if (titulo) {
+    titulo.tabIndex = -1;
+    titulo.focus();
+    return;
+  }
+  // Nem o bloco sobrou: a tecla mais próxima do lugar dele.
+  for (const el of caminho) {
+    const tecla = primeiraTecla(el);
     if (tecla) {
       tecla.focus();
       return;

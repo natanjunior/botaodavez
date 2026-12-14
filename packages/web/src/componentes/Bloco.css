@@ -27,3 +27,9 @@
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
+/* Recebe o foco quando a lista do bloco fica vazia (ver Confirmacao). */
+.bloco-titulo:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}

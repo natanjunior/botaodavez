@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
+import { Bloco } from "./Bloco";
 import { Confirmacao } from "./Confirmacao";
 
 const JOGO = { rotulo: "Nome ou código do jogo", aceitos: ["Natal 2026", "K7M4Q"] };
@@ -111,21 +112,25 @@ test("o foco volta a quem abriu", async () => {
   await waitFor(() => expect(document.activeElement).toBe(tecla("ABRIR")));
 });
 
-function Lista() {
-  const [nomes, setNomes] = useState(["Ana", "Zeca"]);
+function Lista({ nomes: iniciais, semLista }: { nomes: string[]; semLista?: "some" }) {
+  const [nomes, setNomes] = useState(iniciais);
   const [alvo, setAlvo] = useState<string>();
   return (
     <>
       <button type="button">TOPO</button>
-      <ul>
-        {nomes.map((nome) => (
-          <li key={nome}>
-            <button type="button" onClick={() => setAlvo(nome)}>
-              {nome}
-            </button>
-          </li>
-        ))}
-      </ul>
+      <Bloco titulo="Jogadores" topo={<button type="button">AJUDA</button>}>
+        {(nomes.length > 0 || !semLista) && (
+          <ul>
+            {nomes.map((nome) => (
+              <li key={nome}>
+                <button type="button" onClick={() => setAlvo(nome)}>
+                  {nome}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Bloco>
       <Confirmacao
         aberta={alvo !== undefined}
         onFechar={() => setAlvo(undefined)}
@@ -139,8 +144,21 @@ function Lista() {
 }
 
 test("se a linha de quem abriu sumiu, o foco fica na mesma lista", async () => {
-  render(<Lista />);
+  render(<Lista nomes={["Ana", "Zeca"]} />);
   await userEvent.click(tecla("Zeca"));
   await userEvent.click(tecla("REMOVER"));
   await waitFor(() => expect(document.activeElement).toBe(tecla("Ana")));
+});
+
+test.each([
+  ["ficou vazia", {}],
+  ["sumiu", { semLista: "some" }],
+] as const)("se a lista %s, o foco vai para o título do bloco", async (_, resto) => {
+  render(<Lista nomes={["Zeca"]} {...resto} />);
+  const titulo = screen.getByRole("heading", { name: "Jogadores" });
+  expect(titulo.hasAttribute("tabindex")).toBe(false);
+  await userEvent.click(tecla("Zeca"));
+  await userEvent.click(tecla("REMOVER"));
+  await waitFor(() => expect(document.activeElement).toBe(titulo));
+  expect(titulo.getAttribute("tabindex")).toBe("-1");
 });

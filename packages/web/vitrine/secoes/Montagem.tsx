@@ -20,7 +20,7 @@ const JOGADORES: readonly ItemLista[] = [
   jogador("Pedro", { sinal: "online" }),
   jogador("Vó Maria 👵🏽🎉", { sinal: "segundoPlano" }),
   jogador("W".repeat(20), { sinal: "reconectando" }),
-  jogador("Zeca", { sinal: "offline", apagado: true }),
+  jogador("Zeca", { sinal: "offline", detalhe: "visto por último às 21:40", apagado: true }),
 ];
 
 function Jogadores() {

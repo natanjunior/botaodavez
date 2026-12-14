@@ -113,6 +113,25 @@
   }
 }
 
+/*
+ * O vidro de uma informação é curto: vidro, rótulo e teclas dividem a mesma linha enquanto
+ * couberem. Faltando espaço, descem primeiro as teclas e depois o rótulo.
+ */
+@container (max-width: 39.99rem) {
+  .linha-acao:has(> .linha-numero) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.625rem;
+  }
+  .linha-acao > .linha-numero {
+    display: contents;
+  }
+  .linha-numero > .linha-rotulo {
+    flex-basis: 5rem;
+  }
+}
+
 @container (min-width: 40rem) {
   .acoes-grade {
     grid-template-columns: var(--colunas-item) repeat(var(--teclas), auto);
