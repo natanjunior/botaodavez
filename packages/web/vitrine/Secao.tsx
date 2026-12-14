@@ -35,6 +35,11 @@ export const SECOES = [
     "Listas e mensagens",
     "Displays maiores, também só para ler. Cada informação tem seu lugar e acende com ícone e texto.",
   ],
+  [
+    "montagem",
+    "Linha com ação e confirmação",
+    "As peças montadas: o display diz quem é, e as teclas no fim da linha agem sobre ele. Toque na lixeira e em Apagar jogo para ver as janelas.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 

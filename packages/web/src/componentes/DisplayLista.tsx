@@ -23,7 +23,8 @@ const AVATAR_PEQUENO = 32;
 /** Até aqui, a tela larga aumenta as linhas; acima, divide em colunas. */
 const POUCOS = 6;
 
-function classes(base: string, { destaque, apagado }: ItemLista): string {
+/** Destaque e apagado valem em qualquer vidro com um item dentro. */
+export function classesItem(base: string, { destaque, apagado }: ItemLista): string {
   return `${base}${destaque ? " lista-destaque" : ""}${apagado ? " lista-apagada" : ""}`;
 }
 
@@ -119,7 +120,7 @@ export function DisplayLista({
               {itens.map((item) => (
                 <li
                   key={item.id}
-                  className={classes(compacto ? "lista-ponto" : "lista-linha", item)}
+                  className={classesItem(compacto ? "lista-ponto" : "lista-linha", item)}
                 >
                   {compacto ? <ConteudoCompacto item={item} /> : <ConteudoItem item={item} />}
                 </li>

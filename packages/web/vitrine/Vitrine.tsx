@@ -8,6 +8,7 @@ import { Entradas } from "./secoes/Entradas";
 import { Estrutura } from "./secoes/Estrutura";
 import { Leitura } from "./secoes/Leitura";
 import { Material } from "./secoes/Material";
+import { Montagem } from "./secoes/Montagem";
 import { Teclas } from "./secoes/Teclas";
 import "./Vitrine.css";
 
@@ -21,6 +22,7 @@ const CONTEUDO: Record<IdSecao, ComponentType> = {
   estrutura: Estrutura,
   displays: Displays,
   leitura: Leitura,
+  montagem: Montagem,
 };
 
 type Tema = "sistema" | "light" | "dark";

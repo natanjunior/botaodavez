@@ -1,0 +1,191 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { abrir } from "./apoio";
+
+/** Uma leitura só por tela: display, teclas e o que vaza em cada linha. */
+const linhas = (page: Page, lista: string) =>
+  page
+    .locator("#montagem")
+    .getByRole("list", { name: lista })
+    .evaluate((ul) =>
+      [...ul.children].map((li) => {
+        const caixa = (el: Element) => {
+          const { left, right, top, bottom, height } = el.getBoundingClientRect();
+          return { left, right, top, bottom, height };
+        };
+        const display = li.querySelector(".display-vidro");
+        if (!display) throw new Error("linha sem display");
+        const bloco = li.closest(".bloco")?.getBoundingClientRect();
+        return {
+          display: caixa(display),
+          teclas: [...li.querySelectorAll(".tecla")].map(caixa),
+          nome: [...li.querySelectorAll(".lista-nome")].map(caixa),
+          sinal: [...li.querySelectorAll(".sinal")].map(caixa),
+          vazam: [li, ...li.querySelectorAll("*")]
+            // Quem tem display: contents não tem caixa.
+            .filter((el) => el.getClientRects().length > 0)
+            .filter((el) => !el.closest(".sr-only, .segmentos, svg"))
+            .filter((el) => {
+              const { left, right } = el.getBoundingClientRect();
+              return !bloco || left < bloco.left || right > bloco.right + 0.5;
+            })
+            .map((el) => el.className),
+        };
+      }),
+    );
+const LISTAS = ["Jogadores", "Pedidos para entrar", "Pontos"];
+const iguais = (valores: (number | undefined)[]) =>
+  Math.max(...valores.map((v) => v ?? Number.NaN)) -
+    Math.min(...valores.map((v) => v ?? Number.NaN)) <=
+  0.5;
+
+test("em 1440 px, display e teclas ficam na mesma linha e alinham entre linhas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await abrir(page);
+  for (const nome of LISTAS) {
+    const lidas = await linhas(page, nome);
+    expect(lidas.length).toBeGreaterThan(1);
+    for (const {
+      display,
+      teclas,
+      vazam,
+      nome: [texto],
+    } of lidas) {
+      expect(vazam).toEqual([]);
+      const meio = (display.top + display.bottom) / 2;
+      if (texto) expect(Math.abs((texto.top + texto.bottom) / 2 - meio)).toBeLessThanOrEqual(1);
+      expect(teclas).toHaveLength(2);
+      for (const tecla of teclas) {
+        expect(iguais([tecla.top, display.top]), nome).toBe(true);
+        expect(iguais([tecla.height, display.height, 56]), nome).toBe(true);
+        expect(tecla.left).toBeGreaterThan(display.right);
+      }
+    }
+    expect(iguais(lidas.map(({ display }) => display.left))).toBe(true);
+    expect(iguais(lidas.map(({ display }) => display.right))).toBe(true);
+    for (const i of [0, 1]) expect(iguais(lidas.map(({ teclas }) => teclas[i]?.left))).toBe(true);
+    if (nome !== "Pontos") {
+      expect(iguais(lidas.map(({ sinal }) => sinal[0]?.left))).toBe(true);
+    }
+  }
+});
+
+test("no celular, as teclas descem para baixo do display e nada vaza", async ({ page }) => {
+  await abrir(page);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const nome of LISTAS) {
+      const lidas = await linhas(page, nome);
+      for (const { display, teclas, vazam } of lidas) {
+        expect(vazam, `${nome} em ${width} px`).toEqual([]);
+        for (const tecla of teclas) expect(tecla.top).toBeGreaterThanOrEqual(display.bottom);
+        // Também em 320 px as duas teclas ficam lado a lado, sem sobrar uma sozinha embaixo.
+        expect(iguais(teclas.map(({ top }) => top)), `${nome} em ${width} px`).toBe(true);
+      }
+      expect(iguais(lidas.map(({ display }) => display.height))).toBe(true);
+      expect([56, 72]).toContain(Math.round(lidas[0]?.display.height ?? 0));
+    }
+  }
+});
+
+test("a janela cabe em 320×640, com o campo e as duas teclas", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await abrir(page);
+  await page.locator("#montagem").getByRole("button", { name: "APAGAR JOGO" }).click();
+  const janela = page.getByRole("alertdialog");
+  await expect(janela).toContainText("Isso apaga as 40 rodadas para sempre");
+  const medida = await janela.evaluate((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return { left, right, top, bottom, sobra: el.scrollWidth - el.clientWidth };
+  });
+  expect(medida.left).toBeGreaterThanOrEqual(0);
+  expect(medida.top).toBeGreaterThanOrEqual(0);
+  expect(medida.right).toBeLessThanOrEqual(320);
+  expect(medida.bottom).toBeLessThanOrEqual(640);
+  expect(medida.sobra).toBeLessThanOrEqual(0);
+  // Fora da janela não fecha: só CANCELAR, Esc ou confirmar.
+  await page.mouse.click(160, 4);
+  await expect(janela).toBeVisible();
+});
+
+test("letra do sistema em 200%: nada vaza do vidro nem da linha", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await abrir(page);
+  await page.addStyleTag({ content: "html { font-size: 32px }" });
+  const cortadas = await page
+    .locator("#montagem")
+    .locator(".linha-acao, .display-vidro, .linha-teclas, .tecla, .acao-estado, .acao-etiqueta")
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => `${el.className} ${el.textContent}`),
+    );
+  expect(cortadas).toEqual([]);
+});
+
+test("letra do sistema em 200%: a janela rola até as teclas", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await abrir(page);
+  await page.addStyleTag({ content: "html { font-size: 32px }" });
+  await page.locator("#montagem").getByRole("button", { name: "APAGAR JOGO" }).click();
+  const janela = page.getByRole("alertdialog");
+  const confirmar = janela.getByRole("button", { name: "APAGAR" });
+  await confirmar.scrollIntoViewIfNeeded();
+  await expect(confirmar).toBeInViewport({ ratio: 1 });
+  const titulo = janela.getByRole("heading");
+  await titulo.scrollIntoViewIfNeeded();
+  await expect(titulo).toBeInViewport({ ratio: 1 });
+  const lados = await janela.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+  expect(lados[0]).toBeLessThanOrEqual(lados[1] ?? 0);
+});
+
+test("abre por toque e por teclado, Esc fecha e o foco volta à tecla", async ({
+  page,
+  hasTouch,
+}) => {
+  await abrir(page);
+  const abre = page.locator("#montagem").getByRole("button", { name: "Remover Zeca do jogo" });
+  const janela = page.getByRole("alertdialog", { name: "Remover Zeca do jogo?" });
+  const porToque = (alvo: Locator) => (hasTouch ? alvo.tap() : alvo.click());
+  const porTeclado = async (alvo: Locator) => {
+    await alvo.focus();
+    await page.keyboard.press("Enter");
+  };
+  for (const acionar of [porToque, porTeclado]) {
+    await acionar(abre);
+    await expect(janela.getByRole("button", { name: "CANCELAR" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(janela).toHaveCount(0);
+    await expect(abre).toBeFocused();
+  }
+});
+
+test("CEN-19 · remover tira a linha, e o foco continua na lista", async ({ page }) => {
+  await abrir(page);
+  const lista = page.locator("#montagem").getByRole("list", { name: "Jogadores" });
+  const antes = await lista.getByRole("listitem").count();
+  await lista.getByRole("button", { name: "Remover Zeca do jogo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "REMOVER" }).click();
+  await expect(lista.getByRole("listitem")).toHaveCount(antes - 1);
+  await expect(lista.locator(":focus")).toHaveCount(1);
+});
+
+test("sem erro de acessibilidade com a janela aberta", async ({ page }) => {
+  test.slow();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await abrir(page);
+    await page.locator("#montagem").getByRole("button", { name: "APAGAR JOGO" }).click();
+    const janela = page.getByRole("alertdialog");
+    for (const texto of ["", "k7m4q"]) {
+      await janela.getByRole("textbox").fill(texto);
+      const analise = new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]);
+      // A página atrás não muda com o tema nem com o texto: inteira só uma vez, que é lenta.
+      if (colorScheme === "dark" || texto) analise.include('[role="alertdialog"]');
+      const { violations } = await analise.analyze();
+      expect(violations.map((v) => `${colorScheme} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+    }
+  }
+});

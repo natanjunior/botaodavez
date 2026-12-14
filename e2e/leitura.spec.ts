@@ -28,6 +28,8 @@ const esquerdas = (listas: Locator, celula: string) =>
   );
 
 test("lista: 0, 1, 2 e 20 itens nos dois modos não vazam, com nome largo", async ({ page }) => {
+  // Doze medições: no WebKit, sozinho, já leva uns 20 dos 30 s.
+  test.slow();
   await abrir(page);
   const vidros = provas(page).locator(".display-vidro");
   for (const quantos of [0, 1, 2, 20]) {
@@ -135,8 +137,8 @@ test("lista: reconectando só anima sem movimento reduzido", async ({ page }) =>
     page
       .locator('#leitura [data-forma="girar"] .icone')
       .evaluateAll((els) => els.map((el) => el.getAnimations().length));
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await abrir(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const comMovimento = await animados();
   expect(comMovimento.length).toBeGreaterThan(0);
   expect(comMovimento).not.toContain(0);
