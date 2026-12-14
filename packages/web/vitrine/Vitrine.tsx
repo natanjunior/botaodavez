@@ -1,10 +1,12 @@
-import { type ComponentType, useEffect, useRef, useState } from "react";
+import { type ComponentType, memo, useEffect, useRef, useState } from "react";
 import { CREDITOS, ESTILOS_AVATAR, NOME_ESTILO } from "@/componentes/avatar/estilos";
 import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
 import { type IdSecao, type PropsConteudo, SECOES, Secao } from "./Secao";
 import { Botao } from "./secoes/Botao";
+import { Bege as CompararBege, Rotulo } from "./secoes/Comparar";
 import { Displays } from "./secoes/Displays";
+import { Encaixes } from "./secoes/Encaixes";
 import { Entradas } from "./secoes/Entradas";
 import { Estrutura } from "./secoes/Estrutura";
 import { Leitura } from "./secoes/Leitura";
@@ -15,16 +17,22 @@ import "./Vitrine.css";
 
 const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
 
+/** Quem ignora as propriedades não é redesenhado a cada letra de um comentário. */
+const parada = (Conteudo: ComponentType) => memo(Conteudo, () => true);
+
 /** O que cada seção mostra: uma linha nova em SECOES não compila sem a sua aqui. */
 const CONTEUDO: Record<IdSecao, ComponentType<PropsConteudo>> = {
-  material: Material,
-  teclas: Teclas,
-  entradas: Entradas,
-  estrutura: Estrutura,
-  displays: Displays,
-  leitura: Leitura,
-  montagem: Montagem,
   botao: Botao,
+  bege: CompararBege,
+  rotulo: Rotulo,
+  material: parada(Material),
+  teclas: parada(Teclas),
+  entradas: parada(Entradas),
+  estrutura: parada(Estrutura),
+  displays: parada(Displays),
+  leitura: parada(Leitura),
+  montagem: parada(Montagem),
+  encaixes: parada(Encaixes),
 };
 
 type Tema = "sistema" | "light" | "dark";

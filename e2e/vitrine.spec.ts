@@ -2,9 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { abrir, VITRINE } from "./apoio";
 
+// Só cores e caixas em px de CSS: ver leitura.spec.ts.
+test.use({ deviceScaleFactor: 1 });
+
 const BEGE_CLARO = "rgb(207, 199, 185)";
 const BEGE_AMARELADO = "rgb(191, 170, 136)";
 const CHUMBO = "rgb(44, 46, 50)";
+
+const LETRA_DOBRADA = "html { font-size: 32px }";
 
 const corDeFundo = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -12,7 +17,10 @@ const corDeFundo = (page: Page) =>
 test("nada vaza para o lado em 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await abrir(page);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const largura = () => page.evaluate(() => document.documentElement.scrollWidth);
+  expect(await largura()).toBeLessThanOrEqual(320);
+  await page.addStyleTag({ content: LETRA_DOBRADA });
+  expect(await largura(), "letra em 200%").toBeLessThanOrEqual(320);
   // Sem isto o teste passaria com o excesso apenas escondido.
   const escondem = await page.evaluate(() =>
     [...document.querySelectorAll("html, body, #root, main, .vt-bloco, .vt-palco")]
@@ -34,12 +42,12 @@ test("não chama outro site", async ({ page }) => {
   expect(deFora).toEqual([]);
 });
 
-test("sem erro de acessibilidade nos dois temas e nos dois beges", async ({ page }) => {
-  // Quatro análises da página inteira: no WebKit do CI passariam perto do limite de 30 s.
-  test.slow();
-  for (const colorScheme of ["light", "dark"] as const) {
+// Um teste por tema: cada análise da página inteira leva uns 18 s no WebKit com a suíte rodando.
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`sem erro de acessibilidade nos dois beges, tema ${colorScheme}`, async ({ page }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme });
     for (const bege of ["claro", "amarelado"]) {
-      await page.emulateMedia({ colorScheme });
       await abrir(page);
       await page.getByRole("combobox", { name: "Bege" }).selectOption(bege);
       // As teclas marcadas ficam pressionadas e com ícone: entram na conferência.
@@ -49,13 +57,12 @@ test("sem erro de acessibilidade nos dois temas e nos dois beges", async ({ page
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
         .analyze();
       const resumo = violations.map(
-        (v) =>
-          `${colorScheme} ${bege} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+        (v) => `${bege} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
       );
       expect(resumo).toEqual([]);
     }
-  }
-});
+  });
+}
 
 test("CEN-59 · claro e escuro", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
@@ -87,16 +94,35 @@ test("os três corpos aparecem lado a lado em qualquer tema e bege", async ({ pa
     ["amarelado", BEGE_AMARELADO, "rgb(31, 29, 26)"],
     ["chumbo", CHUMBO, "rgb(240, 238, 233)"],
   ] as const;
+  await abrir(page);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    await abrir(page);
     for (const bege of ["claro", "amarelado"]) {
       await page.getByRole("combobox", { name: "Bege" }).selectOption(bege);
-      for (const [corpo, fundo, tinta] of CORPOS) {
-        const bloco = page.locator(`#material [data-corpo="${corpo}"]`);
-        await expect(bloco).toHaveCSS("background-color", fundo);
-        await expect(bloco).toHaveCSS("color", tinta);
-      }
+      const corpos = await page.locator("#material [data-corpo]").evaluateAll((els) =>
+        els.map((el) => {
+          const { backgroundColor, color } = getComputedStyle(el);
+          return [el.getAttribute("data-corpo"), backgroundColor, color];
+        }),
+      );
+      expect(corpos, `${colorScheme}, ${bege}`).toEqual(CORPOS);
+      // Na comparação do bege, dentro de uma página com outro data-bege e outro tema.
+      const pecas = await page.locator("#bege [data-corpo]").evaluateAll((els) =>
+        els.map((el) => {
+          const cor = (seletor: string) =>
+            getComputedStyle(el.querySelector(seletor) ?? el).backgroundColor;
+          return [
+            el.getAttribute("data-corpo"),
+            getComputedStyle(el).backgroundColor,
+            cor(".bloco"),
+            cor("input"),
+          ];
+        }),
+      );
+      expect(pecas, `${colorScheme}, ${bege}`).toEqual([
+        ["claro", BEGE_CLARO, "rgb(221, 214, 202)", "rgb(239, 234, 225)"],
+        ["amarelado", BEGE_AMARELADO, "rgb(205, 185, 153)", "rgb(233, 220, 196)"],
+      ]);
     }
   }
 });
@@ -143,6 +169,90 @@ test("alvos de toque ≥ 44 px", async ({ page }) => {
         .map((el) => `${el.className} ${el.textContent} ${el.getBoundingClientRect().height}`),
     );
   expect(baixos).toEqual([]);
+});
+
+test("texto em 200% não corta", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await abrir(page);
+  await page.addStyleTag({ content: LETRA_DOBRADA });
+  const cortados = await page
+    .locator(
+      ".tecla, .tecla-tampa, .campo-entrada, .codigo, .codigo-casa, .ajuste, select, textarea, " +
+        ".acao-estado, .acao-etiqueta, .campo-rotulo, .display-rotulo, .divisao-rotulo, .bloco-titulo, " +
+        ".linha-rotulo, .sinal, .luz, .aviso, .mensagem, .bloco",
+    )
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.clientWidth > 0)
+        .filter(
+          (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+        )
+        .map(
+          (el) =>
+            `${el.closest("section[id]")?.id} ${el.className || el.tagName} "${el.textContent}" ` +
+            `${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`,
+        ),
+    );
+  expect(cortados).toEqual([]);
+  // O vidro esconde o que passa dele: cada parte da linha precisa estar inteira lá dentro.
+  const foraDoVidro = await page
+    .locator(".display-item > *, .lista-apoio > *, .lista-figura > *")
+    .evaluateAll((els) =>
+      els
+        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => {
+          const vidro = el.closest(".display-vidro")?.getBoundingClientRect();
+          const { left, right, top, bottom, width } = el.getBoundingClientRect();
+          return (
+            !vidro ||
+            width === 0 ||
+            left < vidro.left - 0.5 ||
+            right > vidro.right + 0.5 ||
+            top < vidro.top - 0.5 ||
+            bottom > vidro.bottom + 0.5 ||
+            el.scrollWidth > el.clientWidth + 1
+          );
+        })
+        .map((el) => `${el.closest("section[id]")?.id} ${el.className} "${el.textContent}"`),
+    );
+  expect(foraDoVidro).toEqual([]);
+  const partidas = await page.locator(".mensagem-titulo").evaluateAll((els) =>
+    els.flatMap((el) => {
+      const texto = el.firstChild;
+      if (!texto) return [];
+      return [...(texto.textContent ?? "").matchAll(/\S+/g)]
+        .filter(({ 0: palavra, index }) => {
+          const trecho = document.createRange();
+          trecho.setStart(texto, index);
+          trecho.setEnd(texto, index + palavra.length);
+          return trecho.getClientRects().length > 1;
+        })
+        .map(([palavra]) => palavra);
+    }),
+  );
+  expect(partidas).toEqual([]);
+});
+
+test("escolhas das comparações continuam depois de recarregar", async ({ page }) => {
+  await abrir(page);
+  const ESCOLHAS = [
+    ["botao", "B"],
+    ["bege", "amarelado"],
+    ["rotulo", "dentro"],
+  ] as const;
+  for (const [secao, escolha] of ESCOLHAS) {
+    await page
+      .locator(`#${secao}`)
+      .getByRole("button", { name: `Escolher ${escolha}` })
+      .click();
+  }
+  await page.reload();
+  for (const [secao, escolha] of ESCOLHAS) {
+    const marcadas = page
+      .locator(`#${secao}`)
+      .getByRole("button", { name: /^Escolher /, pressed: true });
+    await expect(marcadas).toHaveText([`Escolher ${escolha}`]);
+  }
 });
 
 test("a revisão continua depois de recarregar", async ({ page }) => {

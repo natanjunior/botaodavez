@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { CHAVE_LOCAL } from "./revisao";
 import { Vitrine } from "./Vitrine";
 
 beforeEach(() => {
@@ -14,16 +15,15 @@ afterEach(() => {
 
 const passar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 const situacao = () => document.querySelector(".vt-situacao [role=status]")?.textContent;
-const primeiro = (nome: string) => {
-  const [botao] = screen.getAllByRole("button", { name: nome });
-  if (!botao) throw new Error(`sem botão ${nome}`);
-  return botao;
-};
-function escrever(texto: string) {
-  const [nota] = screen.getAllByLabelText("Comentário");
-  if (!nota) throw new Error("sem comentário");
-  fireEvent.change(nota, { target: { value: texto } });
+/** Só na primeira revisão: procurar por papel na página toda leva segundos no jsdom. */
+function revisao() {
+  const primeira = document.querySelector<HTMLElement>(".vt-revisao");
+  if (!primeira) throw new Error("sem revisão");
+  return within(primeira);
 }
+const primeiro = (nome: string) => revisao().getByRole("button", { name: nome });
+const escrever = (texto: string) =>
+  fireEvent.change(revisao().getByLabelText("Comentário"), { target: { value: texto } });
 
 /** db vazio em que o teste decide como cada gravação termina. */
 function ligarDb(gravar: () => Promise<void>) {
@@ -75,4 +75,47 @@ test("falha ao subir na conexão aparece na tela", async () => {
   fireEvent.click(primeiro("Aprovo"));
   await passar(0);
   expect(situacao()).toContain("não foi salva");
+});
+
+test("as três comparações abrem a página, e cada uma guarda uma escolha só", () => {
+  render(<Vitrine />);
+  const secoes = [...document.querySelectorAll<HTMLElement>("main > section")];
+  expect(secoes.slice(0, 3).map(({ id }) => id)).toEqual(["botao", "bege", "rotulo"]);
+  for (const [secao, primeira, segunda, valor] of [
+    ["botao", "Escolher A", "Escolher C", "C"],
+    ["bege", "Escolher claro", "Escolher amarelado", "amarelado"],
+    ["rotulo", "Escolher fora", "Escolher dentro", "dentro"],
+  ] as const) {
+    const teclas = [...document.querySelectorAll(`#${secao} .bloco-topo button`)];
+    const tecla = (nome: string) => {
+      const achada = teclas.find((el) => el.textContent === nome);
+      if (!achada) throw new Error(`sem ${nome}`);
+      return achada;
+    };
+    fireEvent.click(tecla(primeira));
+    fireEvent.click(tecla(segunda));
+    expect(tecla(primeira).getAttribute("aria-pressed")).toBe("false");
+    expect(tecla(segunda).getAttribute("aria-pressed")).toBe("true");
+    expect(JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? "{}")[secao].escolha).toEqual([valor]);
+  }
+});
+
+test("botão parado fica fora do Tab, mas não do leitor de tela", () => {
+  render(<Vitrine />);
+  const todos = [...document.querySelectorAll<HTMLElement>(".botao-rodada")];
+  const jogaveis = todos.filter((el) => el.closest("[data-jogavel]"));
+  expect(jogaveis.map((el) => el.tabIndex)).toEqual([0, 0, 0, 0]);
+  const parados = todos.filter((el) => !jogaveis.includes(el));
+  // Oito estados em cada letra e os dois exemplos de encaixe.
+  expect(parados).toHaveLength(34);
+  expect(new Set(parados.map((el) => el.tabIndex))).toEqual(new Set([-1]));
+  expect(parados.filter((el) => el.closest("[hidden], [inert], [aria-hidden='true']"))).toEqual([]);
+});
+
+test("os encaixes dizem que não são telas, e os dois do futuro dizem que são ideia", () => {
+  render(<Vitrine />);
+  const encaixes = document.getElementById("encaixes") ?? document.body;
+  expect(encaixes.querySelector("h2")?.textContent).toBe("Exemplos de encaixe");
+  expect(encaixes.textContent).toContain("Não são telas: mostram que as peças combinam.");
+  expect(within(encaixes).getAllByText(/^Ideia para o futuro/)).toHaveLength(2);
 });

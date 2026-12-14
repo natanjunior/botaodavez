@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { contraste } from "./contraste.ts";
 
@@ -93,4 +93,40 @@ test("o bege amarelado muda o bege e não o chumbo", () => {
     expect(cor(token, "amarelado"), token).not.toBe(cor(token, "claro"));
   }
   expect(amarelado).not.toContain("--chumbo-");
+});
+
+const semComentario = (texto: string) => texto.replace(/\/\*[\s\S]*?\*\//g, "");
+const BLOCO_THEME = /@theme[^{]*\{[^}]*\}/;
+const usados = (texto: string) =>
+  [...texto.matchAll(/var\(\s*(--[\w-]+)/g)].map(([, nome]) => nome);
+
+test("todo token é usado, e o @theme só aponta para token que existe", () => {
+  const limpo = semComentario(css);
+  const declarados = new Set(
+    [...limpo.replace(BLOCO_THEME, "").matchAll(/(--[\w-]+)\s*:/g)].map(([, nome]) => nome),
+  );
+  expect(declarados.size).toBeGreaterThan(50);
+  const codigo = globSync("{src,vitrine}/**/*.{css,ts,tsx}")
+    .filter((arquivo) => !arquivo.includes(".test."))
+    .map((arquivo) => semComentario(readFileSync(arquivo, "utf8")));
+  const emUso = new Set(codigo.flatMap(usados));
+  expect([...declarados].filter((token) => !emUso.has(token))).toEqual([]);
+
+  const doTheme = usados(BLOCO_THEME.exec(limpo)?.[0] ?? "");
+  expect(doTheme.length).toBeGreaterThan(0);
+  expect(doTheme.filter((token) => !declarados.has(token))).toEqual([]);
+});
+
+test("nenhuma cor fora dos tokens", () => {
+  const arquivos = globSync("src/componentes/**/*.css");
+  expect(arquivos.length).toBeGreaterThan(10);
+  const COR = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\([^)]*\)/gi;
+  // Sombra e realce: preto ou branco, com ou sem transparência.
+  const PRETO_OU_BRANCO = /^rgb\((0 0 0|255 255 255)( \/ [\d.]+)?\)$/;
+  const fora = arquivos.flatMap((arquivo) =>
+    (semComentario(readFileSync(arquivo, "utf8")).match(COR) ?? [])
+      .filter((cor) => !PRETO_OU_BRANCO.test(cor))
+      .map((cor) => `${arquivo}: ${cor}`),
+  );
+  expect(fora).toEqual([]);
 });

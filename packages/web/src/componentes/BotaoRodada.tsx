@@ -93,12 +93,15 @@ export function BotaoRodada({
   estado,
   variacao = "A",
   rotulo,
+  tabIndex,
   onApertar,
 }: {
   estado: EstadoBotao;
   variacao?: VariacaoBotao;
   /** Troca o texto padrão do estado. */
   rotulo?: string;
+  /** -1 tira do Tab um botão que só está em exposição; o leitor de tela continua a achá-lo. */
+  tabIndex?: number;
   /** Recebe o `timeStamp` do evento, na mesma base do `performance.now()`. */
   onApertar?: (instanteMs: number) => void;
 }) {
@@ -138,6 +141,7 @@ export function BotaoRodada({
         data-variacao={variacao}
         data-luz={luz}
         aria-disabled={!responde}
+        tabIndex={tabIndex}
         onPointerDown={aoPressionarPonteiro}
         onKeyDown={aoPressionarTecla}
         onContextMenu={(evento) => evento.preventDefault()}

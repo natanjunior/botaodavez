@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { abrir } from "./apoio";
 
+// Só caixas em px de CSS e cliques: ver leitura.spec.ts.
+test.use({ deviceScaleFactor: 1 });
+
 const ESTADOS = [
   "espera",
   "amarelo",
@@ -27,11 +30,22 @@ for (const variacao of ["A", "B", "C", "D"]) {
         botao.scrollIntoView({ block: "end", inline: "center", behavior: "instant" });
         const b = botao.getBoundingClientRect();
         const t = tampa.getBoundingClientRect();
-        const dentro = [...tampa.querySelectorAll("[data-simbolo], .botao-rodada-texto")].every(
-          (el) => {
-            const c = el.getBoundingClientRect();
-            return c.left >= t.left && c.right <= t.right && c.top >= t.top && c.bottom <= t.bottom;
-          },
+        // As linhas do texto, e não a caixa dele, que é mais larga do que o escrito.
+        const trecho = document.createRange();
+        trecho.selectNodeContents(tampa.querySelector(".botao-rodada-texto") ?? tampa);
+        const simbolos = [...tampa.querySelectorAll("[data-simbolo]")];
+        const caixas = [
+          ...trecho.getClientRects(),
+          ...simbolos.map((simbolo) => simbolo.getBoundingClientRect()),
+        ];
+        const redonda = getComputedStyle(tampa).borderTopLeftRadius === "50%";
+        const [meioX, meioY] = [(t.left + t.right) / 2, (t.top + t.bottom) / 2];
+        const dentro = caixas.every(({ left, right, top, bottom }) =>
+          redonda
+            ? [left, right].every((x) =>
+                [top, bottom].every((y) => Math.hypot(x - meioX, y - meioY) <= t.width / 2),
+              )
+            : left >= t.left && right <= t.right && top >= t.top && bottom <= t.bottom,
         );
         return {
           estado: item.getAttribute("data-estado"),
@@ -41,13 +55,21 @@ for (const variacao of ["A", "B", "C", "D"]) {
             b.right <= innerWidth &&
             b.top >= barra.getBoundingClientRect().bottom &&
             b.bottom <= innerHeight + 0.5,
+          redonda,
           dentro,
           letra: Number.parseFloat(getComputedStyle(tampa).fontSize) >= 24,
         };
       });
     });
     expect(medidas).toEqual(
-      ESTADOS.map((estado) => ({ estado, largo: true, naTela: true, dentro: true, letra: true })),
+      ESTADOS.map((estado) => ({
+        estado,
+        largo: true,
+        naTela: true,
+        redonda: variacao !== "A",
+        dentro: true,
+        letra: true,
+      })),
     );
   });
 
@@ -64,29 +86,21 @@ for (const variacao of ["A", "B", "C", "D"]) {
           return el;
         };
         const duracoes = (estado: string) =>
-          [".botao-rodada", ".botao-rodada-tampa", ".botao-rodada-luz", "[data-anel]"].flatMap(
-            (seletor) =>
-              [null, "::before", "::after"].map(
-                (pseudo) =>
-                  getComputedStyle(parte(estado, seletor), pseudo).transitionDuration || "0s",
-              ),
+          [
+            ...raiz.querySelectorAll(
+              `[data-estado="${estado}"] button, [data-estado="${estado}"] button *`,
+            ),
+          ].flatMap((el) =>
+            [null, "::before", "::after"].map(
+              (pseudo) => getComputedStyle(el, pseudo).transitionDuration || "0s",
+            ),
           );
-        const caixa = (estado: string, seletor: string) => {
-          const item = parte(estado, ".botao-rodada-caixa").getBoundingClientRect();
-          const { x, y, width, height } = parte(estado, seletor).getBoundingClientRect();
-          // Décimos de px: cada item começa numa fração diferente da página.
-          return [x - item.x, y - item.y, width, height].map((n) => Math.round(n * 10) / 10);
-        };
         const animacoes = (estado: string) =>
           parte(estado, ".botao-rodada").getAnimations({ subtree: true }).length;
         return {
           verde: duracoes("verde"),
           amarelo: duracoes("amarelo"),
-          botaoVerde: caixa("verde", ".botao-rodada"),
-          botaoApertou: caixa("apertou", ".botao-rodada"),
-          descida:
-            (caixa("apertou", ".botao-rodada-tampa")[1] ?? 0) -
-            (caixa("verde", ".botao-rodada-tampa")[1] ?? 0),
+          apertou: duracoes("apertou"),
           pulsoAmarelo: animacoes("amarelo"),
           pulsoVerde: animacoes("verde"),
         };
@@ -96,13 +110,31 @@ for (const variacao of ["A", "B", "C", "D"]) {
     expect(new Set(ligado.verde)).toEqual(new Set(["0s"]));
     // Prova de que o movimento está ligado: sem isto, o "0s" do verde não diria nada.
     expect(ligado.amarelo.some((duracao) => duracao !== "0s")).toBe(true);
-    expect(ligado.botaoApertou).toEqual(ligado.botaoVerde);
-    expect(ligado.descida).toBeGreaterThan(1);
     expect(ligado.pulsoAmarelo).toBeGreaterThan(0);
     expect(ligado.pulsoVerde).toBe(0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    expect((await medir()).pulsoAmarelo).toBe(0);
+    const reduzido = await medir();
+    expect(reduzido.pulsoAmarelo).toBe(0);
+    // A tampa muda de lugar sem deslizar, ao apertar e ao soltar.
+    expect(new Set([...reduzido.amarelo, ...reduzido.apertou])).toEqual(new Set(["0s"]));
+
+    const verde = page.locator(`${amostra} [data-estado="verde"] button`);
+    const caixas = () =>
+      verde.evaluate((botao) =>
+        [botao, botao.querySelector(".botao-rodada-tampa")].map((el) => {
+          const { x, y, width, height } = el?.getBoundingClientRect() ?? new DOMRect();
+          return { x, y, width, height };
+        }),
+      );
+    await verde.hover();
+    const [moldura, solta] = await caixas();
+    await page.mouse.down();
+    expect(await verde.evaluate((el) => el.matches(":active"))).toBe(true);
+    const [durante, afundada] = await caixas();
+    await page.mouse.up();
+    expect(durante).toEqual(moldura);
+    expect(afundada?.y).toBeGreaterThan((solta?.y ?? Number.NaN) + 1);
   });
 
   test(`botão ${variacao}: joga uma rodada e mostra o tempo`, async ({ page }) => {
@@ -120,15 +152,3 @@ for (const variacao of ["A", "B", "C", "D"]) {
     expect(segundos).toBeLessThan(10);
   });
 }
-
-test("botão: uma escolha só, que continua depois de recarregar", async ({ page }) => {
-  await abrir(page);
-  const escolher = (letra: string) =>
-    page.locator("#botao").getByRole("button", { name: `Escolher ${letra}`, exact: true });
-  await escolher("C").click();
-  await escolher("B").click();
-  await page.reload();
-  for (const letra of ["A", "B", "C", "D"]) {
-    await expect(escolher(letra)).toHaveAttribute("aria-pressed", String(letra === "B"));
-  }
-});

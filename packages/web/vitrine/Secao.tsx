@@ -6,6 +6,21 @@ import type { Marca } from "./revisao";
 /** Id, título e descrição, na ordem em que aparecem na página. */
 export const SECOES = [
   [
+    "botao",
+    "Botão da rodada",
+    "Quatro jeitos para o botão mais importante do jogo. Jogue uma rodada em cada um, veja os oito estados e escolha uma letra.",
+  ],
+  [
+    "bege",
+    "Bege do tema claro",
+    "As mesmas peças nos dois tons, em qualquer tema da página. Compare e escolha um.",
+  ],
+  [
+    "rotulo",
+    "Rótulo do display",
+    "Impresso no plástico, fora do vidro, ou em preto numa faixa acesa, dentro dele. Compare e escolha um.",
+  ],
+  [
     "material",
     "Material",
     "O mesmo plástico em dois tons de bege, para o tema claro, e em chumbo, para o escuro.",
@@ -28,7 +43,7 @@ export const SECOES = [
   [
     "displays",
     "Displays e QR code",
-    "Só para ler, nada aqui se toca. Compare o rótulo impresso no plástico com o rótulo aceso dentro do vidro.",
+    "Só para ler, nada aqui se toca. Sem valor, ficam só os segmentos apagados.",
   ],
   [
     "leitura",
@@ -40,11 +55,7 @@ export const SECOES = [
     "Linha com ação e confirmação",
     "As peças montadas: o display diz quem é, e as teclas no fim da linha agem sobre ele. Toque na lixeira e em Apagar jogo para ver as janelas.",
   ],
-  [
-    "botao",
-    "Botão da rodada",
-    "Quatro jeitos para o botão mais importante do jogo. Jogue uma rodada em cada um, veja os oito estados e escolha uma letra.",
-  ],
+  ["encaixes", "Exemplos de encaixe", "Não são telas: mostram que as peças combinam."],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 

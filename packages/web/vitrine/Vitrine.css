@@ -58,7 +58,7 @@ html {
 .vt-conteudo {
   max-width: 72rem;
   margin-inline: auto;
-  padding: 2rem 1rem 4rem;
+  padding: 2rem min(1rem, 5vw) 4rem;
   background: var(--fundo);
   line-height: 1.5;
 }
@@ -132,10 +132,11 @@ html {
 /* Amostra de cada corpo: fundo, placa em relevo e rebaixo, com luz de cima, à esquerda. */
 .vt-corpos {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .vt-corpo {
-  padding: 1.25rem;
+  padding: 1.25rem min(1.25rem, 6.25vw);
   border-radius: 0.75rem;
   background: var(--fundo);
   color: var(--tinta);
@@ -143,7 +144,7 @@ html {
   outline: 1px solid var(--linha);
   outline-offset: -1px;
 }
-.vt-corpo > .bloco {
+.vt-corpo > p + .bloco {
   margin-top: 1.25rem;
 }
 .vt-nome {
@@ -247,6 +248,14 @@ html {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
 }
 
+/* Encaixe: o botão em cima da lista no celular, e ao lado dela quando cabe. */
+.vt-rodada {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  align-items: center;
+  gap: 1.25rem;
+}
+
 /* Botão da rodada: duas variações lado a lado no computador, uma por vez no celular. */
 .vt-botoes {
   display: grid;
@@ -266,6 +275,10 @@ html {
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: 2.25rem 1rem;
   margin-top: 1rem;
+}
+.vt-oito:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
 }
 .vt-oito p {
   margin-top: 1.25rem;
@@ -305,8 +318,10 @@ html {
   .vt-oito {
     display: flex;
     gap: 1rem;
-    margin-inline: -1.25rem;
-    padding: 0.75rem 1.25rem 1.5rem;
+    /* De ponta a ponta do bloco: desfaz o respiro dele. */
+    --respiro: min(1.25rem, 6.25vw);
+    margin-inline: calc(-1 * var(--respiro));
+    padding: 0.75rem var(--respiro) 1.5rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
@@ -338,6 +353,6 @@ html {
     text-align: right;
   }
   .vt-corpos {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

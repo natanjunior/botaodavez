@@ -1,6 +1,9 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { abrir } from "./apoio";
 
+// Só caixas em px de CSS e cliques: ver leitura.spec.ts.
+test.use({ deviceScaleFactor: 1 });
+
 const caixas = (pecas: Locator) =>
   pecas.evaluateAll((els) =>
     els.map((el) => {

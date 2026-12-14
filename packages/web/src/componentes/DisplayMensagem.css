@@ -79,7 +79,8 @@
   display: grid;
   justify-self: start;
   align-self: center;
-  font-size: clamp(2.5rem, 8cqi, 4.5rem);
+  /* "0,000" tem 3,3 letras de largura: com a letra do sistema grande, para na do vidro. */
+  font-size: min(clamp(2.5rem, 8cqi, 4.5rem), (100cqi - 2rem) / 3.3);
 }
 /* Em 320 px, "Aguardando" e "organizador" precisam caber inteiros ao lado do ícone. */
 @container (max-width: 17rem) {
@@ -89,6 +90,15 @@
   .mensagem-figura:not(:has(.avatar)) > .mensagem-icone {
     width: 3rem;
     height: 3rem;
+  }
+}
+/* Só com a letra do sistema grande: o ícone sobe, e "organizador" ainda cabe inteiro na linha. */
+@container (max-width: 12rem) {
+  .mensagem-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mensagem-titulo {
+    font-size: min(1.5rem, (100cqi - 2rem) / 5.4);
   }
 }
 @container (min-width: 36rem) {

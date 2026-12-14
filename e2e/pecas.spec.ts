@@ -69,7 +69,7 @@ test("tecla: travada não afunda, e o motivo fica abaixo dela", async ({ page })
   expect(await caixa(tampa)).toEqual(antes);
   await page.mouse.up();
   await expect(travada).toBeFocused();
-  const motivo = await caixa(page.getByText("Escale pelo menos 2 jogadores."));
+  const motivo = await caixa(page.locator("#teclas").getByText("Escale pelo menos 2 jogadores."));
   const botao = await caixa(travada);
   expect(motivo.y).toBeGreaterThanOrEqual(botao.y + botao.height);
 });
@@ -162,7 +162,7 @@ test("display: vidro nas alturas da grade, e o valor não muda o tamanho", async
     ["fora", 56],
     ["dentro", 72],
   ] as const) {
-    const vidros = page.locator(`#displays [data-amostra="${lugar}"] .display-vidro`);
+    const vidros = page.locator(`#rotulo [data-amostra="${lugar}"] .display-vidro`);
     await expect(vidros).toHaveCount(4);
     for (const vidro of await vidros.all()) {
       expect(Math.abs((await caixa(vidro)).height - px)).toBeLessThanOrEqual(0.5);
@@ -173,9 +173,9 @@ test("display: vidro nas alturas da grade, e o valor não muda o tamanho", async
 });
 
 test("qr: a câmera lê o endereço nos dois temas", async ({ page }) => {
+  await abrir(page);
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
-    await abrir(page);
     // Um ponto por px de CSS: em 3x seriam milhões de números entre o navegador e o teste.
     const foto = await page
       .getByRole("img", { name: "QR code para entrar no jogo" })

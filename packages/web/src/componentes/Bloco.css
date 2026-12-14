@@ -1,7 +1,8 @@
 /* Placa de plástico com profundidade, luz de cima, à esquerda. */
 .bloco {
   min-width: 0;
-  padding: 1rem 1.25rem 1.25rem;
+  /* Com a letra do sistema grande em tela pequena, o respiro cede lugar ao texto. */
+  padding: 1rem min(1.25rem, 6.25vw) 1.25rem;
   border-radius: 0.875rem;
   background: var(--corpo);
   color: var(--tinta);

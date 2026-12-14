@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import { Bloco } from "@/componentes/Bloco";
 import { BotaoRodada, type EstadoBotao, type VariacaoBotao } from "@/componentes/BotaoRodada";
 import { DisplayNumero } from "@/componentes/Display";
@@ -32,6 +33,35 @@ const ESTADOS: readonly { estado: EstadoBotao; legenda: string }[] = [
 const emSegundos = (ms: number | null) =>
   ms === null ? "" : (ms / 1000).toFixed(3).replace(".", ",");
 
+/** A mesma medida do Vitrine.css, em que os oito estados passam a correr de lado. */
+const CORRE_DE_LADO = "(max-width: 39.99rem)";
+// O jsdom não tem matchMedia.
+const ouvirLargura = (avisar: () => void) => {
+  const consulta = window.matchMedia?.(CORRE_DE_LADO);
+  consulta?.addEventListener("change", avisar);
+  return () => consulta?.removeEventListener("change", avisar);
+};
+const correDeLado = () => window.matchMedia?.(CORRE_DE_LADO).matches ?? false;
+
+/** Os botões parados ficam fora do Tab; quando a fileira corre, é ela que recebe o foco e as setas. */
+function OitoEstados({ variacao }: { variacao: VariacaoBotao }) {
+  const corre = useSyncExternalStore(ouvirLargura, correDeLado);
+  return (
+    <ul
+      className="vt-oito"
+      aria-label={`Os oito estados do botão ${variacao}`}
+      tabIndex={corre ? 0 : undefined}
+    >
+      {ESTADOS.map(({ estado, legenda }) => (
+        <li key={estado} data-estado={estado}>
+          <BotaoRodada variacao={variacao} estado={estado} tabIndex={-1} />
+          <p>{legenda}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Jogavel({ variacao }: { variacao: VariacaoBotao }) {
   const { estado, tempoMs, jogar, apertar } = useRodadaDemo();
   return (
@@ -63,14 +93,7 @@ export function Botao({ escolha, onEscolher }: PropsConteudo) {
             <p className="vt-suave">{descricao}</p>
             <Jogavel variacao={letra} />
             <h3>Os oito estados</h3>
-            <ul className="vt-oito">
-              {ESTADOS.map(({ estado, legenda }) => (
-                <li key={estado} data-estado={estado}>
-                  <BotaoRodada variacao={letra} estado={estado} />
-                  <p>{legenda}</p>
-                </li>
-              ))}
-            </ul>
+            <OitoEstados variacao={letra} />
           </Bloco>
         </div>
       ))}

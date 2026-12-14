@@ -133,6 +133,34 @@
     font-size: 1.125rem;
   }
 }
+/*
+ * Só com a letra do sistema grande: o estado e o valor descem, cada um na sua linha e na largura
+ * toda, e os textos quebram. Em colunas, o vidro esconderia o nome e cortaria o estado.
+ */
+@container (max-width: 12rem) {
+  .display-item > :is(.lista-posicao, .lista-avatar, .lista-nome) {
+    grid-row: 1;
+  }
+  .lista-posicao,
+  .lista-avatar {
+    margin-right: 0.25rem;
+  }
+  .display-item > :is(.lista-apoio, .lista-valor) {
+    grid-column: 1 / -1;
+  }
+  .lista-valor {
+    grid-row: 3;
+    justify-self: start;
+    margin: 0.25rem 0 0;
+  }
+  .lista-nome,
+  .lista-detalhe,
+  .lista-apoio :is(.sinal, .sinal-texto) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
 
 /* Com espaço, o estado ganha a própria coluna e a linha fica com uma altura só. */
 @container (min-width: 30rem) {
@@ -218,6 +246,11 @@
   position: relative;
   width: 2rem;
   height: 2rem;
+}
+/* O avatar vem em px; aqui ele cresce com a letra, como o sinal no canto dele. */
+.lista-figura > .avatar {
+  min-width: 100%;
+  min-height: 100%;
 }
 .lista-inicial {
   display: grid;

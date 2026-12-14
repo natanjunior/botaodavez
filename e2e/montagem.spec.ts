@@ -2,6 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { abrir } from "./apoio";
 
+// Só caixas em px de CSS e cliques: ver leitura.spec.ts.
+test.use({ deviceScaleFactor: 1 });
+
 /** Uma leitura só por tela: display, teclas e o que vaza em cada linha. */
 const linhas = (page: Page, lista: string) =>
   page

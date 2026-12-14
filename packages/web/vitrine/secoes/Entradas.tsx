@@ -12,8 +12,8 @@ import { Tecla } from "@/componentes/Tecla";
 const SEM_JOGO = "Não achamos esse jogo. Confere o código?";
 const nada = () => {};
 
-/** CEN-13: sem nome, a tecla de entrar fica travada. */
-function EntrarComNome() {
+/** CEN-13: sem nome, a tecla de entrar fica travada. `children` entra entre o campo e ela. */
+export function EntrarComNome({ children }: { children?: ReactNode }) {
   const [nome, setNome] = useState("");
   return (
     <div className="vt-pilha vt-junto">
@@ -25,6 +25,7 @@ function EntrarComNome() {
         value={nome}
         onChange={(evento) => setNome(evento.target.value)}
       />
+      {children}
       <div>
         <Tecla cor="laranja" motivo={nome.trim() ? undefined : "Falta o seu nome."}>
           ENTRAR
@@ -34,7 +35,7 @@ function EntrarComNome() {
   );
 }
 
-function Codigo({ rotulo, inicial = "" }: { rotulo: string; inicial?: string }) {
+export function Codigo({ rotulo, inicial = "" }: { rotulo: string; inicial?: string }) {
   const [codigo, setCodigo] = useState(inicial);
   // CEN-09: aqui, só ZZZZZ não é achado.
   const erro = codigo === "ZZZZZ" ? SEM_JOGO : undefined;
@@ -50,7 +51,7 @@ function Estado({ nome, children }: { nome: string; children: ReactNode }) {
   );
 }
 
-const ESCALAR = {
+export const ESCALAR = {
   acoes: ["ESCALAR", "REMOVER"],
   estados: ["NÃO ESCALADO", "ESCALADO"],
 } as const;
@@ -96,7 +97,7 @@ function Limite({ inicial, disabled }: { inicial: number; disabled?: boolean }) 
 const SEMENTES = ["Carol", "Pedro", "Vó Maria", "João", "Bia", "Lucas", "Duda", "Rafa"];
 const SORTEIO = ["Helena", "Gui", "Sofia", "Miguel", "Laura", "Davi"];
 
-function MeuAvatar() {
+export function MeuAvatar() {
   const [avatar, setAvatar] = useState<DadosAvatar>({ estilo: "fun-emoji", semente: "Carol" });
   return (
     <EscolhaAvatar
