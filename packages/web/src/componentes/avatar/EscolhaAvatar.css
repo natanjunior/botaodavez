@@ -4,6 +4,7 @@
   gap: 1.25rem;
 }
 .avatar-atual {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

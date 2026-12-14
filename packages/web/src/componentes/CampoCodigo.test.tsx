@@ -67,3 +67,18 @@ test("digitar, passar do fim e apagar", async () => {
   await userEvent.keyboard("{Backspace}");
   expect(casas()).toEqual(["K", "7", "M", "4", ""]);
 });
+
+test.each([
+  ["minúscula", "K7Q", 2, () => userEvent.keyboard("m"), "K7MQ", 3],
+  ["espaço", "K7Q", 2, () => userEvent.keyboard(" "), "K7Q", 2],
+  ["pedaço colado", "K7Q", 2, () => userEvent.paste("m-4"), "K7M4Q", 4],
+  ["letra a mais", "K7M4Q", 1, () => userEvent.keyboard("x"), "KX7M4", 2],
+])("no meio, %s: o cursor não pula para o fim", async (_nome, inicial, em, agir, valor, cursor) => {
+  render(<Codigo inicial={inicial} />);
+  const campo = screen.getByRole<HTMLInputElement>("textbox");
+  await userEvent.click(campo);
+  campo.setSelectionRange(em, em);
+  await agir();
+  expect(campo.value).toBe(valor);
+  expect([campo.selectionStart, campo.selectionEnd]).toEqual([cursor, cursor]);
+});

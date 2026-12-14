@@ -157,3 +157,36 @@ test("letra do sistema em 200% não corta nem vaza em 390 px", async ({ page }) 
   );
   expect(new Set(numeros)).toEqual(new Set([true]));
 });
+
+test("código: tocar numa casa corrige aquela letra", async ({ page, hasTouch }) => {
+  await abrir(page);
+  const campo = page.locator("#entradas").getByRole("textbox", { name: "Completo", exact: true });
+  const codigo = campo.locator("..");
+  const casas = codigo.locator(".codigo-casa");
+  await campo.scrollIntoViewIfNeeded();
+  const tocar = async (casa: number) => {
+    const [area] = await caixas(casas.nth(casa));
+    if (!area) throw new Error("sem casa");
+    const [x, y] = [area.x + area.width / 2, area.y + area.height / 2];
+    if (hasTouch) await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+  };
+  await tocar(1);
+  await expect(casas.nth(1)).toHaveClass(/codigo-atual/);
+  await page.keyboard.press("Backspace");
+  await expect(campo).toHaveValue("KM4Q");
+  await page.keyboard.type("x");
+  await expect(campo).toHaveValue("KXM4Q");
+  // Sem apagar antes: a letra nova toma o lugar da tocada, e a seguinte não some.
+  await tocar(3);
+  await page.keyboard.type("9");
+  await expect(campo).toHaveValue("KXM9Q");
+  // Depois do texto, o cursor vai para o fim dele.
+  await tocar(4);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await tocar(4);
+  await expect(casas.nth(3)).toHaveClass(/codigo-atual/);
+  await page.keyboard.type("zz");
+  await expect(campo).toHaveValue("KXMZZ");
+});

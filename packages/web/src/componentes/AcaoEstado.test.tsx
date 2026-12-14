@@ -52,3 +52,17 @@ test("travada: não muda, e o motivo se soma ao estado", async () => {
   await userEvent.click(tecla);
   expect(aoMudar).not.toHaveBeenCalled();
 });
+
+test("o estado é uma região viva só, sempre a mesma, e descreve a tecla", () => {
+  const { container, rerender } = render(
+    <AcaoEstado {...ESCALAR} ligado={false} onMudar={() => {}} />,
+  );
+  const estado = screen.getByRole("status");
+  expect(estado.textContent).toBe("NÃO ESCALADO");
+  expect(screen.getByRole("button").getAttribute("aria-describedby")).toBe(estado.id);
+  // A etiqueta impressa repete o estado: só para os olhos.
+  expect(container.querySelector(".acao-etiqueta")?.getAttribute("aria-hidden")).toBe("true");
+  rerender(<AcaoEstado {...ESCALAR} ligado onMudar={() => {}} />);
+  expect(screen.getByRole("status")).toBe(estado);
+  expect(estado.textContent).toBe("ESCALADO");
+});

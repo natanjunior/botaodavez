@@ -79,3 +79,24 @@ test("travado: as duas teclas ficam desabilitadas", () => {
     expect(botao.disabled).toBe(true);
   }
 });
+
+test.each([
+  [0.2, 0.1, 0.3],
+  [1.1, 0.1, 1.2],
+  [0.3, 0.05, 0.35],
+])("passo fracionário sem resto: %d + %d = %d", async (valor, passo, esperado) => {
+  const aoMudar = vi.fn();
+  render(
+    <AjusteNumero
+      rotulo="Limite"
+      valor={valor}
+      min={0}
+      max={5}
+      passo={passo}
+      casas={3}
+      onMudar={aoMudar}
+    />,
+  );
+  await userEvent.click(tecla("Aumentar Limite"));
+  expect(aoMudar).toHaveBeenCalledExactlyOnceWith(esperado);
+});

@@ -5,7 +5,7 @@ import "./AcaoEstado.css";
 
 /**
  * A tecla diz o que ela faz e a etiqueta diz como está. O nome da tecla já muda, então não leva
- * aria-pressed: o estado é lido pela etiqueta, que a descreve.
+ * aria-pressed: o estado é lido, e anunciado ao mudar, pelo texto que a descreve.
  */
 export function AcaoEstado({
   ligado,
@@ -45,7 +45,11 @@ export function AcaoEstado({
           </>
         ) : null}
       </Tecla>
-      <span id={idEstado} className="acao-etiqueta">
+      {/* Fora do TextoFixo, que só esconde e mostra: a troca do texto é o que faz anunciar. */}
+      <span id={idEstado} className="sr-only" role="status">
+        {estados[lado]}
+      </span>
+      <span className="acao-etiqueta" aria-hidden="true">
         <TextoFixo opcoes={estados} atual={estados[lado]} />
       </span>
     </div>

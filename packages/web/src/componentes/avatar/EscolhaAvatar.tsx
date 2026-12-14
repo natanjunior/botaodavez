@@ -1,4 +1,5 @@
 import { RadioGroup } from "radix-ui";
+import { useState } from "react";
 import { Moldura } from "../Display";
 import { Icone } from "../Icone";
 import { classesTecla, TampaTecla, Tecla } from "../Tecla";
@@ -18,6 +19,9 @@ export function EscolhaAvatar({
   onMudar: (d: DadosAvatar) => void;
   sortear: () => string;
 }) {
+  const [sorteios, setSorteios] = useState(0);
+  // Texto igual não é anunciado de novo: o espaço no fim muda a cada sorteio.
+  const anuncio = sorteios > 0 ? `Novo avatar sorteado${sorteios % 2 ? "" : "\u00a0"}` : "";
   const estilo = estiloValido(valor.estilo);
   const credito = CREDITOS[estilo];
   return (
@@ -28,7 +32,17 @@ export function EscolhaAvatar({
             <Avatar dados={valor} tamanho={112} />
           </span>
         </Moldura>
-        <Tecla onClick={() => onMudar({ estilo, semente: sortear() })}>Sortear outro</Tecla>
+        <Tecla
+          onClick={() => {
+            onMudar({ estilo, semente: sortear() });
+            setSorteios(sorteios + 1);
+          }}
+        >
+          Sortear outro
+        </Tecla>
+        <span className="sr-only" role="status">
+          {anuncio}
+        </span>
       </div>
       <RadioGroup.Root
         className="avatar-grade"

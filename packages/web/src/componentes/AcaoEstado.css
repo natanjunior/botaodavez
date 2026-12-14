@@ -1,5 +1,6 @@
 /* Par de aparelho: a tecla é a ação e, colada nela, a etiqueta impressa é o estado. */
 .acao-estado {
+  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   width: fit-content;

@@ -2,6 +2,8 @@ import { DisplayNumero } from "./Display";
 import { TeclaIcone } from "./TeclaIcone";
 import "./AjusteNumero.css";
 
+const decimais = (numero: number) => String(numero).split(".")[1]?.length ?? 0;
+
 export function AjusteNumero({
   rotulo,
   valor,
@@ -22,7 +24,10 @@ export function AjusteNumero({
   disabled?: boolean | undefined;
 }) {
   const texto = String(valor).replace(".", ",");
-  const ir = (novo: number) => onMudar(Math.min(max, Math.max(min, novo)));
+  // 0,1 + 0,2 daria 0,30000000000000004: arredonda pelas casas do passo (e do mínimo, de onde parte).
+  const precisao = Math.max(decimais(passo), decimais(min));
+  const ir = (novo: number) =>
+    onMudar(Math.min(max, Math.max(min, Number(novo.toFixed(precisao)))));
   return (
     // biome-ignore lint/a11y/useSemanticElements: fieldset traz borda e largura mínima próprias
     <div className="ajuste" role="group" aria-label={rotulo}>

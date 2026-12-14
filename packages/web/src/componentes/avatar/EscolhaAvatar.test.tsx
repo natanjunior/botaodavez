@@ -45,3 +45,17 @@ test("sortear escolhe a semente nova, no estilo que existe", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Sortear outro" }));
   expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: "nova" });
 });
+
+test("sortear avisa o leitor de tela, também na segunda vez", async () => {
+  montar("Ana");
+  const aviso = screen.getByRole("status");
+  expect(aviso.textContent).toBe("");
+  const sortear = screen.getByRole("button", { name: "Sortear outro" });
+  await userEvent.click(sortear);
+  const primeiro = aviso.textContent;
+  expect(primeiro?.trim()).toBe("Novo avatar sorteado");
+  // Texto igual não é anunciado de novo: alguma coisa nele tem de mudar.
+  await userEvent.click(sortear);
+  expect(aviso.textContent?.trim()).toBe("Novo avatar sorteado");
+  expect(aviso.textContent).not.toBe(primeiro);
+});

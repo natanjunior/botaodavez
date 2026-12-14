@@ -52,6 +52,7 @@ export function CampoTexto({
             {...(tipo !== "text" && SEM_CORRECAO)}
             {...resto}
             {...ligacao}
+            aria-invalid={erro ? true : resto["aria-invalid"]}
             type={senha && mostrar ? "text" : tipo}
             className={["campo-entrada", className].filter(Boolean).join(" ")}
           />

@@ -91,3 +91,11 @@ test("senha travada trava também a tecla de mostrar", () => {
   render(<CampoTexto rotulo="Senha" tipo="password" disabled />);
   expect(screen.getByRole<HTMLButtonElement>("button").disabled).toBe(true);
 });
+
+test("sem erro, vale o aria-invalid de quem usa; com erro, é sempre inválido", () => {
+  const { rerender } = render(<CampoTexto rotulo="Nome" aria-invalid />);
+  const campo = screen.getByRole("textbox");
+  expect(campo.getAttribute("aria-invalid")).toBe("true");
+  rerender(<CampoTexto rotulo="Nome" aria-invalid={false} erro="Falta o nome" />);
+  expect(campo.getAttribute("aria-invalid")).toBe("true");
+});

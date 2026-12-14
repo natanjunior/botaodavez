@@ -1,4 +1,4 @@
-import { type ClipboardEvent, useLayoutEffect, useRef, useState } from "react";
+import { type ClipboardEvent, type MouseEvent, useLayoutEffect, useRef, useState } from "react";
 import { Campo } from "./Campo";
 import "./CampoCodigo.css";
 
@@ -38,15 +38,25 @@ export function CampoCodigo({
 
   const campo = useRef<HTMLInputElement>(null);
 
-  // Digitar move o cursor sem avisar em todo teclado: confere a cada valor novo.
+  // Colar ou mudar por fora move o cursor sem avisar: confere a cada valor novo.
   // biome-ignore lint/correctness/useExhaustiveDependencies: o valor é o gatilho
   useLayoutEffect(() => {
     const atual = campo.current;
     if (atual && atual === document.activeElement) setSelecao(lerSelecao(atual));
   }, [valor]);
 
-  function mudar(texto: string) {
-    const codigo = limparCodigo(texto);
+  /** O React nem sempre avisa (onSelect) quando a seleção muda por código. */
+  function mover(alvo: HTMLInputElement, inicio: number, fim: number) {
+    alvo.setSelectionRange(inicio, fim);
+    setSelecao({ inicio, fim });
+  }
+  function aoDigitar(alvo: HTMLInputElement) {
+    const codigo = limparCodigo(alvo.value);
+    const antes = alvo.value.slice(0, alvo.selectionStart ?? alvo.value.length);
+    const cursor = limparCodigo(antes).length;
+    // Grava o texto limpo já aqui: se o React o reescrevesse depois, o cursor iria para o fim.
+    if (alvo.value !== codigo) alvo.value = codigo;
+    mover(alvo, cursor, cursor);
     if (codigo !== valor) onMudar(codigo);
   }
   function aoColar(evento: ClipboardEvent) {
@@ -54,7 +64,25 @@ export function CampoCodigo({
     const colado = limparCodigo(evento.clipboardData.getData("text"));
     if (colado.length < CASAS.length) return;
     evento.preventDefault();
-    mudar(colado);
+    if (colado !== valor) onMudar(colado);
+  }
+  /**
+   * As letras de verdade não ficam embaixo das casas: o toque escolhe pela posição. Numa casa
+   * cheia, marca a letra dela, para apagar ou trocar; depois do texto, vai para o fim.
+   */
+  function aoTocar({
+    currentTarget: alvo,
+    clientX,
+    clientY,
+    detail,
+  }: MouseEvent<HTMLInputElement>) {
+    const { left, top, width, height } = alvo.getBoundingClientRect();
+    // Clique no rótulo também chega aqui, de fora do campo; o duplo marca tudo, como de costume.
+    const dentro =
+      clientX >= left && clientX < left + width && clientY >= top && clientY < top + height;
+    if (!dentro || detail > 1) return;
+    const casa = Math.floor(((clientX - left) / width) * CASAS.length);
+    mover(alvo, Math.min(casa, valor.length), Math.min(casa + 1, valor.length));
   }
   function classe(casa: number): string {
     if (!selecao) return "codigo-casa";
@@ -86,16 +114,12 @@ export function CampoCodigo({
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="go"
-            onChange={(evento) => mudar(evento.target.value)}
+            onChange={(evento) => aoDigitar(evento.currentTarget)}
             onPaste={aoColar}
             onFocus={(evento) => setSelecao(lerSelecao(evento.currentTarget))}
             onSelect={(evento) => setSelecao(lerSelecao(evento.currentTarget))}
             onBlur={() => setSelecao(null)}
-            onClick={({ currentTarget: alvo }) => {
-              // As letras de verdade não ficam embaixo das casas: o toque leva sempre ao fim.
-              const { inicio, fim } = lerSelecao(alvo);
-              if (inicio === fim) alvo.setSelectionRange(alvo.value.length, alvo.value.length);
-            }}
+            onClick={aoTocar}
           />
           {CASAS.map((casa) => (
             <span key={casa} className={classe(casa)} aria-hidden="true">
