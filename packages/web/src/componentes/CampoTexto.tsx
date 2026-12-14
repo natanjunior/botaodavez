@@ -1,4 +1,5 @@
 import { type ComponentProps, type MouseEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Campo } from "./Campo";
 import { TeclaIcone } from "./TeclaIcone";
 import "./CampoTexto.css";
@@ -34,14 +35,15 @@ export function CampoTexto({
     if (digitando.current) evento.preventDefault();
   }
   function alternar() {
-    setMostrar(!mostrar);
     const campo = digitando.current;
     digitando.current = null;
+    const [inicio, fim] = [campo?.selectionStart ?? null, campo?.selectionEnd ?? null];
+    // Trocar o tipo do campo pode mandar o cursor para o começo. Repor na hora, e não no quadro
+    // seguinte: num aparelho lento, ele voltaria para o meio do que já foi digitado.
+    flushSync(() => setMostrar(!mostrar));
     if (!campo) return;
-    const { selectionStart, selectionEnd } = campo;
     campo.focus({ preventScroll: true });
-    // Trocar o tipo do campo pode mandar o cursor para o começo.
-    requestAnimationFrame(() => campo.setSelectionRange(selectionStart, selectionEnd));
+    campo.setSelectionRange(inicio, fim);
   }
 
   return (

@@ -79,6 +79,24 @@ test("senha mostra e esconde sem perder o texto nem o foco", async () => {
   expect(document.activeElement).toBe(campo);
 });
 
+test("senha: quem já voltou a digitar não tem o cursor puxado de volta", async () => {
+  // Aparelho lento: o próximo quadro só chega depois das teclas.
+  const quadros: FrameRequestCallback[] = [];
+  const adiar = vi.spyOn(window, "requestAnimationFrame").mockImplementation((quadro) => {
+    quadros.push(quadro);
+    return quadros.length;
+  });
+  render(<Senha />);
+  const campo = screen.getByLabelText<HTMLInputElement>("Senha");
+  await userEvent.type(campo, "peru");
+  await userEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+  await userEvent.keyboard("20");
+  for (const quadro of quadros) quadro(0);
+  await userEvent.keyboard("26");
+  adiar.mockRestore();
+  expect(campo.value).toBe("peru2026");
+});
+
 test("pelo teclado, o foco continua na tecla de mostrar a senha", async () => {
   render(<Senha />);
   await userEvent.tab();
