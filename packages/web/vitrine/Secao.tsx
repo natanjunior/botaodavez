@@ -40,8 +40,19 @@ export const SECOES = [
     "Linha com ação e confirmação",
     "As peças montadas: o display diz quem é, e as teclas no fim da linha agem sobre ele. Toque na lixeira e em Apagar jogo para ver as janelas.",
   ],
+  [
+    "botao",
+    "Botão da rodada",
+    "Quatro jeitos para o botão mais importante do jogo. Jogue uma rodada em cada um, veja os oito estados e escolha uma letra.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
+
+/** A seção que compara opções usa isto; as outras ignoram. */
+export type PropsConteudo = {
+  escolha: readonly string[];
+  onEscolher: (escolha: string[]) => void;
+};
 
 /** Tecla de marcar: a marcada fica afundada e troca o círculo vazio pelo ícone. */
 export function TeclaMarcar({

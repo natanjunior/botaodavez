@@ -2,7 +2,8 @@ import { type ComponentType, useEffect, useRef, useState } from "react";
 import { CREDITOS, ESTILOS_AVATAR, NOME_ESTILO } from "@/componentes/avatar/estilos";
 import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
-import { type IdSecao, SECOES, Secao } from "./Secao";
+import { type IdSecao, type PropsConteudo, SECOES, Secao } from "./Secao";
+import { Botao } from "./secoes/Botao";
 import { Displays } from "./secoes/Displays";
 import { Entradas } from "./secoes/Entradas";
 import { Estrutura } from "./secoes/Estrutura";
@@ -15,7 +16,7 @@ import "./Vitrine.css";
 const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
 
 /** O que cada seção mostra: uma linha nova em SECOES não compila sem a sua aqui. */
-const CONTEUDO: Record<IdSecao, ComponentType> = {
+const CONTEUDO: Record<IdSecao, ComponentType<PropsConteudo>> = {
   material: Material,
   teclas: Teclas,
   entradas: Entradas,
@@ -23,6 +24,7 @@ const CONTEUDO: Record<IdSecao, ComponentType> = {
   displays: Displays,
   leitura: Leitura,
   montagem: Montagem,
+  botao: Botao,
 };
 
 type Tema = "sistema" | "light" | "dark";
@@ -261,7 +263,10 @@ export function Vitrine() {
               marca={marcas[id] ?? MARCA_VAZIA}
               onMarca={(mudanca) => marcar(id, mudanca)}
             >
-              <Conteudo />
+              <Conteudo
+                escolha={(marcas[id] ?? MARCA_VAZIA).escolha}
+                onEscolher={(escolha) => marcar(id, { escolha })}
+              />
             </Secao>
           );
         })}

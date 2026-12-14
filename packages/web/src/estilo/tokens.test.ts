@@ -76,6 +76,11 @@ const PARES = [
   ["--botao-tinta-escura", "--amarelo-sombra", 3],
   ["--botao-tinta-escura", "--verde-sombra", 3],
   ["--botao-tinta-escura", "--dourado-sombra", 3],
+  ["--botao-tinta-clara", "--vermelho-sombra", 3],
+  ["--botao-tinta-clara", "--neutro-sombra", 3],
+  ["--botao-tinta-escura", "--amarelo-brilho", 3],
+  ["--botao-tinta-escura", "--verde-brilho", 3],
+  ["--botao-tinta-escura", "--dourado-brilho", 3],
 ] as const;
 
 test.each(PARES)("CEN-59 · contraste %s sobre %s ≥ %d", (frente, fundo, minimo) => {

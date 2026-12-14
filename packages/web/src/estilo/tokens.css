@@ -120,16 +120,22 @@
   --qr-fundo: #ffffff;
   --qr-tinta: #0c0c0d;
 
+  /* Botão da rodada. Brilho e sombra são o ponto mais claro e o mais escuro de cada tampa. */
   --amarelo: #ffc21a;
-  --verde: #2fd45a;
-  --vermelho: #d92b20;
-  --dourado: #f4c430;
-  --neutro: #55575b;
-  --vermelho-brilho: #f0483c;
-  --neutro-brilho: #8a8c90;
+  --amarelo-brilho: #fff0b3;
   --amarelo-sombra: #c99300;
+  --verde: #2fd45a;
+  --verde-brilho: #b9f7c8;
   --verde-sombra: #14903a;
+  --vermelho: #d92b20;
+  --vermelho-brilho: #f0483c;
+  --vermelho-sombra: #97160e;
+  --dourado: #f4c430;
+  --dourado-brilho: #fdf0c0;
   --dourado-sombra: #b8860b;
+  --neutro: #55575b;
+  --neutro-brilho: #8a8c90;
+  --neutro-sombra: #3b3d41;
   --botao-tinta-escura: #141414;
   --botao-tinta-clara: #ffffff;
 

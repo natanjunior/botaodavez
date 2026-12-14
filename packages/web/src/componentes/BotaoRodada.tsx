@@ -11,6 +11,9 @@ export type EstadoBotao =
   | "perdeu"
   | "naoApertou";
 
+/** A e B: moldura preta. C: plástico em relevo e anel aceso. D: plástico em relevo e tampa acesa. */
+export type VariacaoBotao = "A" | "B" | "C" | "D";
+
 type NomeSimbolo = "mao" | "seta" | "certo" | "x" | "estrela" | "relogio";
 
 const ESTADOS: Record<EstadoBotao, { texto: string; simbolo?: NomeSimbolo }> = {
@@ -66,7 +69,7 @@ function Simbolo({ nome }: { nome: NomeSimbolo }) {
 }
 
 /** Tracejado no amarelo e cheio no verde: a forma avisa a virada sem depender da cor. */
-function Anel({ forma }: { forma: "tracejado" | "cheio" }) {
+function Anel({ forma, variacao }: { forma: "tracejado" | "cheio"; variacao: VariacaoBotao }) {
   return (
     <svg
       className={`botao-rodada-anel botao-rodada-anel-${forma}`}
@@ -74,17 +77,26 @@ function Anel({ forma }: { forma: "tracejado" | "cheio" }) {
       viewBox="0 0 100 100"
       aria-hidden="true"
     >
-      <circle cx="50" cy="50" r="43.5" pathLength="120" />
+      {variacao === "A" ? (
+        <rect x="6" y="6" width="88" height="88" rx="5" pathLength="120" />
+      ) : (
+        <circle cx="50" cy="50" r="44" pathLength="120" />
+      )}
+      {variacao === "C" && (
+        <circle className="botao-rodada-miolo" cx="50" cy="50" r="44" pathLength="120" />
+      )}
     </svg>
   );
 }
 
 export function BotaoRodada({
   estado,
+  variacao = "A",
   rotulo,
   onApertar,
 }: {
   estado: EstadoBotao;
+  variacao?: VariacaoBotao;
   /** Troca o texto padrão do estado. */
   rotulo?: string;
   /** Recebe o `timeStamp` do evento, na mesma base do `performance.now()`. */
@@ -93,6 +105,14 @@ export function BotaoRodada({
   const { texto: textoPadrao, simbolo } = ESTADOS[estado];
   const texto = rotulo ?? textoPadrao;
   const responde = estado === "amarelo" || estado === "verde";
+  const luz = variacao === "C" ? "anel" : "tampa";
+  // Uma posição para cada forma: na virada o anel é trocado, e não reaproveitado com a animação.
+  const anel = (
+    <>
+      {estado === "amarelo" && <Anel forma="tracejado" variacao={variacao} />}
+      {estado === "verde" && <Anel forma="cheio" variacao={variacao} />}
+    </>
+  );
 
   // pointerdown e keydown, não click: o click só sai ao soltar e atrasaria a reação.
   function aoPressionarPonteiro(evento: PointerEvent<HTMLButtonElement>) {
@@ -110,19 +130,24 @@ export function BotaoRodada({
 
   return (
     <div className="botao-rodada-caixa">
-      {/* aria-disabled, e não disabled: o foco precisa continuar aqui até o verde. */}
+      {/* O botão é a moldura e nunca se mexe; quem afunda é a tampa.
+          aria-disabled, e não disabled: o foco precisa continuar aqui até o verde. */}
       <button
         type="button"
         className={`botao-rodada botao-rodada-${estado}`}
+        data-variacao={variacao}
+        data-luz={luz}
         aria-disabled={!responde}
         onPointerDown={aoPressionarPonteiro}
         onKeyDown={aoPressionarTecla}
         onContextMenu={(evento) => evento.preventDefault()}
       >
-        {estado === "amarelo" && <Anel forma="tracejado" />}
-        {estado === "verde" && <Anel forma="cheio" />}
-        {simbolo && <Simbolo nome={simbolo} />}
-        <span className="botao-rodada-texto">{texto}</span>
+        <span className="botao-rodada-luz">{luz === "anel" && anel}</span>
+        <span className="botao-rodada-tampa">
+          {luz === "tampa" && anel}
+          {simbolo && <Simbolo nome={simbolo} />}
+          <span className="botao-rodada-texto">{texto}</span>
+        </span>
       </button>
       <span className="botao-rodada-aviso" aria-live="assertive">
         {texto}

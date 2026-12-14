@@ -1,110 +1,153 @@
+/*
+ * O <button> é a moldura e nunca se mexe: preta na A e na B, do plástico do corpo na C e na D.
+ * Dentro dela ficam a luz e, por cima, a tampa, que afunda. Luz de cima, à esquerda.
+ * O estado só define cores; a variação só define a forma e onde a luz acende.
+ * Medidas em cqi: a peça inteira cresce junto com a caixa.
+ * Sombra interna desfocada é cara de pintar no WebKit: só onde faz volume; quina fina é sem desfoque.
+ */
 .botao-rodada-caixa {
   position: relative;
-  width: min(78vw, 60svh, 420px);
+  container-type: inline-size;
+  width: min(100%, 78vw, 60svh, 420px);
   margin-inline: auto;
-  /* Espaço da lateral do botão, que é desenhada com sombra. */
-  padding-bottom: 10px;
 }
 .botao-rodada {
-  --luz: var(--neutro-brilho);
+  /* Apagada: tampa translúcida sem luz atrás, clara na beira e escura no meio. */
   --cor: var(--neutro);
-  --borda: color-mix(in srgb, var(--neutro) 70%, black);
-  --lateral: color-mix(in srgb, var(--neutro) 50%, black);
-  --reflexo: rgb(255 255 255 / 0.25);
+  --brilho: var(--neutro-brilho);
+  --escuro: var(--neutro-sombra);
+  --meio: var(--neutro);
+  --beira: var(--neutro-brilho);
+  --foco-luz: 0;
+  --vaza: transparent;
+  --canal: color-mix(in srgb, var(--neutro-sombra) 50%, black);
+  --curso: 1.6cqi;
+  --letra: 10.5cqi;
+
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4%;
+  display: grid;
+  place-items: center;
   width: 100%;
   aspect-ratio: 1;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, var(--luz), var(--cor) 58%, var(--borda));
   color: var(--botao-tinta-clara);
-  box-shadow:
-    0 10px 0 var(--lateral),
-    0 18px 28px -6px rgb(0 0 0 / 0.5),
-    inset 0 2px 0 var(--reflexo);
   font-family: var(--fonte-rotulo);
-  /* O svh acompanha o tamanho do botão quando a altura da tela é que manda. */
-  font-size: clamp(24px, min(8vw, 6.15svh), 44px);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
+  font-size: max(24px, var(--letra));
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
   cursor: default;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    transform 150ms ease-out,
-    box-shadow 150ms ease-out;
 }
 .botao-rodada:focus-visible {
   outline: 3px solid var(--foco);
-  outline-offset: 13px;
+  outline-offset: 4px;
 }
 
+/* Estados. */
 .botao-rodada-amarelo {
-  --luz: color-mix(in srgb, var(--amarelo) 55%, white);
   --cor: var(--amarelo);
-  --borda: var(--amarelo-sombra);
-  --lateral: color-mix(in srgb, var(--amarelo-sombra) 75%, black);
-  --reflexo: rgb(255 255 255 / 0.5);
-  color: var(--botao-tinta-escura);
-  cursor: pointer;
+  --brilho: var(--amarelo-brilho);
+  --escuro: var(--amarelo-sombra);
 }
 .botao-rodada-verde,
 .botao-rodada-apertou {
-  --luz: color-mix(in srgb, var(--verde) 45%, white);
   --cor: var(--verde);
-  --borda: var(--verde-sombra);
-  --lateral: color-mix(in srgb, var(--verde-sombra) 75%, black);
-  --reflexo: rgb(255 255 255 / 0.5);
-  color: var(--botao-tinta-escura);
-}
-.botao-rodada-verde {
-  box-shadow:
-    0 10px 0 var(--lateral),
-    0 0 50px 10px color-mix(in srgb, var(--verde) 55%, transparent),
-    inset 0 2px 0 var(--reflexo);
-  cursor: pointer;
-  /* O verde aparece inteiro no primeiro quadro: é ele que dispara o relógio. */
-  transition: none;
+  --brilho: var(--verde-brilho);
+  --escuro: var(--verde-sombra);
 }
 .botao-rodada-queimou {
-  --luz: var(--vermelho-brilho);
   --cor: var(--vermelho);
-  --borda: color-mix(in srgb, var(--vermelho) 75%, black);
-  --lateral: color-mix(in srgb, var(--vermelho) 55%, black);
+  --brilho: var(--vermelho-brilho);
+  --escuro: var(--vermelho-sombra);
 }
 .botao-rodada-venceu {
-  --luz: color-mix(in srgb, var(--dourado) 40%, white);
   --cor: var(--dourado);
-  --borda: var(--dourado-sombra);
-  --lateral: color-mix(in srgb, var(--dourado-sombra) 70%, black);
-  --reflexo: rgb(255 255 255 / 0.5);
+  --brilho: var(--dourado-brilho);
+  --escuro: var(--dourado-sombra);
+}
+/* Acesa: clara no meio, onde está a lâmpada, e mais escura na beira. */
+.botao-rodada:is(
+  .botao-rodada-amarelo,
+  .botao-rodada-verde,
+  .botao-rodada-apertou,
+  .botao-rodada-queimou,
+  .botao-rodada-venceu
+) {
+  --meio: var(--cor);
+  --beira: var(--escuro);
+  --foco-luz: 1;
+  --vaza: color-mix(in srgb, var(--cor) 60%, transparent);
+}
+/* Sem desenho por cima, é o próprio canal do anel (só na C) que acende. */
+.botao-rodada:is(.botao-rodada-apertou, .botao-rodada-queimou, .botao-rodada-venceu) {
+  --canal: radial-gradient(
+    circle closest-side,
+    var(--cor) 81%,
+    var(--brilho) 86% 90%,
+    var(--cor) 95%
+  );
+}
+.botao-rodada:is(
+  .botao-rodada-amarelo,
+  .botao-rodada-verde,
+  .botao-rodada-apertou,
+  .botao-rodada-venceu
+) {
   color: var(--botao-tinta-escura);
-  box-shadow:
-    0 10px 0 var(--lateral),
-    0 0 60px 12px color-mix(in srgb, var(--dourado) 55%, transparent),
-    inset 0 2px 0 var(--reflexo);
+}
+.botao-rodada:is(.botao-rodada-amarelo, .botao-rodada-verde) {
+  cursor: pointer;
 }
 
-/* Afundado: o botão desce e sobra pouca lateral. */
-.botao-rodada-apertou,
-.botao-rodada-queimou,
-.botao-rodada-amarelo:active,
-.botao-rodada-verde:active {
-  transform: translateY(6px);
-  box-shadow:
-    0 4px 0 var(--lateral),
-    0 8px 14px -6px rgb(0 0 0 / 0.5),
-    inset 0 3px 8px rgb(0 0 0 / 0.4);
+/* Tampa. */
+.botao-rodada-tampa {
+  position: relative;
+  isolation: isolate;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3%;
+  width: var(--tampa);
+  aspect-ratio: 1;
+  border-radius: inherit;
+  background: radial-gradient(circle farthest-side, var(--meio) 50%, var(--beira) 112%);
+  transition:
+    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* O clarão da lâmpada atrás da tampa. */
+.botao-rodada-tampa::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle closest-side, var(--brilho) 12%, transparent 100%);
+  opacity: var(--foco-luz);
+}
+/* A luz que escapa pela fresta e cai na moldura. */
+.botao-rodada-luz {
+  position: relative;
+  grid-area: 1 / 1;
+  width: var(--tampa);
+  aspect-ratio: 1;
+  border-radius: inherit;
+  /* Fundo do poço: aparece acima da tampa quando ela desce. */
+  background: color-mix(in srgb, var(--escuro) 25%, black);
+  box-shadow: 0 0 3cqi 1cqi var(--vaza);
+}
+/* O verde aparece inteiro no primeiro quadro: é ele que dispara o relógio. */
+.botao-rodada-verde .botao-rodada-tampa {
+  transition: none;
 }
 
 .botao-rodada-simbolo {
@@ -134,20 +177,192 @@
   pointer-events: none;
 }
 .botao-rodada-anel-tracejado {
-  stroke-width: 2.5;
+  stroke-width: 2;
   /* 12 traços iguais nos 120 do pathLength; a emenda do círculo cai no meio de um vão. */
   stroke-dasharray: 6 4;
   stroke-dashoffset: -2;
-  animation: botao-rodada-pulso 1s ease-in-out infinite;
 }
 .botao-rodada-anel-cheio {
-  stroke-width: 5;
+  stroke-width: 2.8;
+}
+
+/* O amarelo pulsa: os traços e a luz que escapa, nunca a cor atrás do texto. */
+.botao-rodada-amarelo .botao-rodada-anel,
+.botao-rodada-amarelo[data-luz="tampa"] .botao-rodada-luz {
+  animation: botao-rodada-pulso 1s ease-in-out infinite;
 }
 @keyframes botao-rodada-pulso {
   50% {
     opacity: 0.35;
-    transform: scale(0.97);
   }
+}
+
+/* A e B: moldura preta de plástico, com a quina de fora clara e o poço escuro em volta da tampa. */
+.botao-rodada:is([data-variacao="A"], [data-variacao="B"]) {
+  --tampa: 84%;
+  --letra: 12.5cqi;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--recorte) 74%, white),
+    var(--recorte) 45%,
+    color-mix(in srgb, var(--recorte) 92%, white)
+  );
+  box-shadow:
+    inset 0.4cqi 0.4cqi 0 rgb(255 255 255 / 0.16),
+    inset -0.5cqi -0.7cqi 0 rgb(0 0 0 / 0.55),
+    1cqi 1.6cqi 1.6cqi var(--sombra),
+    2.5cqi 5cqi 7cqi -1cqi var(--sombra);
+}
+.botao-rodada:is([data-variacao="A"], [data-variacao="B"]) .botao-rodada-tampa {
+  box-shadow:
+    inset 0 0 0 0.9cqi color-mix(in srgb, var(--escuro) 70%, black),
+    inset 1.2cqi 1.4cqi 0 rgb(255 255 255 / 0.22),
+    inset -1cqi -1.6cqi 1.6cqi 0.6cqi rgb(0 0 0 / 0.22),
+    0 0 0 0.8cqi rgb(0 0 0);
+}
+.botao-rodada[data-variacao="A"] {
+  border-radius: 6cqi;
+}
+.botao-rodada[data-variacao="A"] :is(.botao-rodada-tampa, .botao-rodada-luz) {
+  border-radius: 3.5cqi;
+}
+
+/* Três traços por lado, com as quinas no meio dos vãos. */
+.botao-rodada[data-variacao="A"] .botao-rodada-anel-tracejado {
+  stroke-dashoffset: -0.63;
+}
+
+/* C e D: o plástico do corpo sobe em volta do botão. */
+.botao-rodada:is([data-variacao="C"], [data-variacao="D"]) {
+  background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--realce) 60%, transparent),
+      transparent 45%,
+      rgb(0 0 0 / 0.12)
+    )
+    var(--corpo);
+  box-shadow:
+    inset 0.4cqi 0.5cqi 0 var(--realce),
+    inset -0.5cqi -0.8cqi 0 rgb(0 0 0 / 0.14),
+    0.8cqi 1.2cqi 1.4cqi var(--sombra),
+    2.4cqi 5cqi 7cqi -1cqi var(--sombra);
+}
+.botao-rodada[data-variacao="C"] {
+  --tampa: 65%;
+  border-radius: 9cqi;
+}
+/* O colar redondo que sobe da placa. */
+.botao-rodada[data-variacao="C"]::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--realce) 60%, transparent),
+      transparent 50%,
+      rgb(0 0 0 / 0.16)
+    )
+    var(--corpo);
+  box-shadow:
+    inset 0.3cqi 0.4cqi 0 var(--realce),
+    0 0 0 0.3cqi rgb(0 0 0 / 0.16),
+    1.2cqi 2.4cqi 3cqi var(--sombra);
+}
+/* O canal do anel: difusor apagado, que acende por inteiro ou em traços. */
+.botao-rodada[data-variacao="C"] .botao-rodada-luz {
+  width: 82%;
+  border-radius: 50%;
+  background: var(--canal);
+  box-shadow:
+    inset 0.4cqi 0.7cqi 0 rgb(0 0 0 / 0.4),
+    0 0 0 0.5cqi rgb(0 0 0 / 0.55),
+    0 0 4cqi 1cqi var(--vaza);
+}
+/* Tubo de luz: a cor nas beiras e o brilho no miolo. */
+.botao-rodada[data-variacao="C"] .botao-rodada-anel {
+  stroke: var(--cor);
+  stroke-width: 7.5;
+}
+.botao-rodada-miolo {
+  stroke: var(--brilho);
+  stroke-width: 4;
+}
+/* Tampa opaca e fosca: levemente côncava, sem lâmpada atrás. */
+.botao-rodada[data-variacao="C"] .botao-rodada-tampa {
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--cor) 84%, var(--escuro)),
+    var(--cor)
+  );
+  box-shadow:
+    inset 0.4cqi 0.6cqi 0 rgb(255 255 255 / 0.24),
+    inset -0.8cqi -1.2cqi 1.2cqi rgb(0 0 0 / 0.2),
+    0 0 0 0.7cqi rgb(0 0 0 / 0.75),
+    1cqi 2cqi 2cqi 0.4cqi rgb(0 0 0 / 0.45);
+}
+.botao-rodada[data-variacao="C"] .botao-rodada-tampa::before {
+  content: none;
+}
+
+/* D: tampa alta e abaulada, que deixa ver a lateral enquanto está solta. */
+.botao-rodada[data-variacao="D"] {
+  --tampa: 74%;
+  --curso: 2.4cqi;
+  box-shadow:
+    inset 0.4cqi 0.5cqi 0 var(--realce),
+    inset 3cqi 3.4cqi 3cqi -1cqi var(--realce),
+    inset -3cqi -4cqi 4cqi rgb(0 0 0 / 0.2),
+    0.8cqi 1.2cqi 1.4cqi var(--sombra),
+    2.4cqi 5cqi 7cqi -1cqi var(--sombra);
+}
+/* O poço em volta da tampa, no alto do plástico. */
+.botao-rodada[data-variacao="D"]::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.14));
+  box-shadow:
+    inset 0.8cqi 1.2cqi 2cqi rgb(0 0 0 / 0.4),
+    0.4cqi 0.6cqi 0.6cqi var(--realce);
+}
+.botao-rodada[data-variacao="D"] .botao-rodada-tampa {
+  --lateral: color-mix(in srgb, var(--escuro) 72%, black);
+  margin-top: -2.4cqi;
+  box-shadow:
+    inset 0.8cqi 1.2cqi 1.6cqi rgb(255 255 255 / 0.5),
+    inset -1cqi -2cqi 3cqi rgb(0 0 0 / 0.24),
+    0 1.2cqi 0 var(--lateral),
+    0 2.4cqi 0 var(--lateral),
+    1.6cqi 5cqi 4cqi rgb(0 0 0 / 0.5);
+}
+/* Reflexo na curva de cima, longe do texto. */
+.botao-rodada[data-variacao="D"] .botao-rodada-tampa::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 14% 76%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.6), transparent);
+}
+.botao-rodada[data-variacao="D"] .botao-rodada-luz {
+  box-shadow: 0 0 6cqi 3cqi var(--vaza);
+}
+
+/* Afundada: a tampa desce e a sombra da moldura cai nela. */
+.botao-rodada:is(
+    .botao-rodada-apertou,
+    .botao-rodada-queimou,
+    .botao-rodada-amarelo:active,
+    .botao-rodada-verde:active
+  )
+  .botao-rodada-tampa {
+  transform: translateY(var(--curso)) scale(0.985);
+  box-shadow:
+    inset 0 0 0 0.9cqi color-mix(in srgb, var(--escuro) 70%, black),
+    inset 1.6cqi 2.6cqi 2.4cqi rgb(0 0 0 / 0.45),
+    0 0 0 0.6cqi rgb(0 0 0 / 0.7);
 }
 
 .botao-rodada-aviso {
@@ -160,10 +375,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .botao-rodada {
+  .botao-rodada-tampa {
     transition: none;
   }
-  .botao-rodada-anel-tracejado {
+  .botao-rodada-amarelo .botao-rodada-anel,
+  .botao-rodada-amarelo[data-luz="tampa"] .botao-rodada-luz {
     animation: none;
   }
 }
