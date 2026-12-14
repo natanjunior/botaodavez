@@ -32,3 +32,13 @@ export function Segmentos({
     </span>
   );
 }
+
+/** Desenho e leitura juntos: a tela mostra o ponto da DSEG7, e o leitor ouve a vírgula. */
+export function ValorSegmentos({ valor }: { valor: string }) {
+  return (
+    <>
+      <Segmentos valor={valor} casas={valor.replace(/\D/g, "").length} />
+      <span className="sr-only">{valor}</span>
+    </>
+  );
+}

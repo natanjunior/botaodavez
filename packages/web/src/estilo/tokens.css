@@ -102,6 +102,8 @@
   --recorte: #0c0c0d;
 
   --display: #0c0c0d;
+  /* Linha em destaque: o vidro aceso por trás. */
+  --display-destaque: #33200f;
   --display-tinta: #f2f2f2;
   --display-tinta-suave: #b8bcc2;
   --segmento: #ff7a2e;
@@ -134,16 +136,6 @@
   --fonte-rotulo: "Barlow Semi Condensed", system-ui, sans-serif;
   --fonte-numero: "DSEG7 Classic";
   --fonte-codigo: "DSEG14 Classic";
-}
-
-/* Da v1: cada um sai quando a peça que ainda o usa (Led, Avatar) for refeita. */
-:root {
-  --corpo-alto: light-dark(#f4f4f5, #2a2c2f);
-  --led-online: #2fd45a;
-  --led-ambar: #ffb000;
-  --led-apagado: #444444;
-  --led-soquete: #0c0c0d;
-  --led-contorno: #8a8c90;
 }
 
 @theme inline {

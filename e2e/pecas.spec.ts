@@ -176,7 +176,10 @@ test("qr: a câmera lê o endereço nos dois temas", async ({ page }) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await abrir(page);
-    const foto = await page.getByRole("img", { name: "QR code para entrar no jogo" }).screenshot();
+    // Um ponto por px de CSS: em 3x seriam milhões de números entre o navegador e o teste.
+    const foto = await page
+      .getByRole("img", { name: "QR code para entrar no jogo" })
+      .screenshot({ scale: "css" });
     const { pixels, largura, altura } = await page.evaluate(async (base64) => {
       const bytes = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0));
       const imagem = await createImageBitmap(new Blob([bytes], { type: "image/png" }));

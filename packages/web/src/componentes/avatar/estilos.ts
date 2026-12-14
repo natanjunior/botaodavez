@@ -1,26 +1,12 @@
 import { Avatar, Style, type StyleDefinition } from "@dicebear/core/lite";
 
-export const ESTILOS_AVATAR = [
-  "bottts",
-  "adventurer",
-  "avataaars",
-  "fun-emoji",
-  "lorelei",
-  "micah",
-] as const;
+export const ESTILOS_AVATAR = ["fun-emoji"] as const;
 export type EstiloAvatar = (typeof ESTILOS_AVATAR)[number];
 
 /** `estilo` é `string` porque vem do que foi gravado, e o estilo pode ter sido cortado depois. */
 export type DadosAvatar = { estilo: string; semente: string };
 
-export const NOME_ESTILO: Record<EstiloAvatar, string> = {
-  bottts: "Robôs",
-  adventurer: "Aventureiros",
-  avataaars: "Bonecos",
-  "fun-emoji": "Emojis",
-  lorelei: "Traço",
-  micah: "Retratos",
-};
+export const NOME_ESTILO: Record<EstiloAvatar, string> = { "fun-emoji": "Emojis" };
 
 export type Credito = {
   obra: string;
@@ -30,29 +16,8 @@ export type Credito = {
   urlLicenca: string;
 };
 
-/** Copiado de `meta` em cada JSON de @dicebear/styles 11.2.0. */
+/** Copiado de `meta` no JSON de @dicebear/styles 11.2.0. */
 export const CREDITOS: Record<EstiloAvatar, Credito> = {
-  bottts: {
-    obra: "Bottts",
-    autor: "Pablo Stanley",
-    licenca: "livre para uso pessoal e comercial",
-    urlObra: "https://bottts.com/",
-    urlLicenca: "https://bottts.com/",
-  },
-  adventurer: {
-    obra: "Adventurer",
-    autor: "Lisa Wischofsky",
-    licenca: "CC BY 4.0",
-    urlObra: "https://www.figma.com/community/file/1184595184137881796",
-    urlLicenca: "https://creativecommons.org/licenses/by/4.0/",
-  },
-  avataaars: {
-    obra: "Avataaars",
-    autor: "Pablo Stanley",
-    licenca: "livre para uso pessoal e comercial",
-    urlObra: "https://avataaars.com/",
-    urlLicenca: "https://avataaars.com/",
-  },
   "fun-emoji": {
     obra: "Fun Emoji Set",
     autor: "Davis Uche",
@@ -60,34 +25,15 @@ export const CREDITOS: Record<EstiloAvatar, Credito> = {
     urlObra: "https://www.figma.com/community/file/968125295144990435",
     urlLicenca: "https://creativecommons.org/licenses/by/4.0/",
   },
-  lorelei: {
-    obra: "Lorelei",
-    autor: "Lisa Wischofsky",
-    licenca: "CC0 1.0",
-    urlObra: "https://www.figma.com/community/file/1198749693280469639",
-    urlLicenca: "https://creativecommons.org/publicdomain/zero/1.0/",
-  },
-  micah: {
-    obra: "Avatar Illustration System",
-    autor: "Micah Lanier",
-    licenca: "CC BY 4.0",
-    urlObra: "https://www.figma.com/community/file/829741575478342595",
-    urlLicenca: "https://creativecommons.org/licenses/by/4.0/",
-  },
 };
 
-const ESTILO_PADRAO: EstiloAvatar = "bottts";
+const ESTILO_PADRAO: EstiloAvatar = "fun-emoji";
 
 type Modulo = { default: unknown };
 
-/** Cada estilo é um JSON de 37 a 290 KB: só baixa quando alguém pede. */
+/** O desenho dos emojis vem num JSON à parte: só baixa quando alguém pede. */
 const CARREGAR: Record<EstiloAvatar, () => Promise<Modulo>> = {
-  bottts: () => import("@dicebear/styles/bottts.json"),
-  adventurer: () => import("@dicebear/styles/adventurer.json"),
-  avataaars: () => import("@dicebear/styles/avataaars.json"),
   "fun-emoji": () => import("@dicebear/styles/fun-emoji.json"),
-  lorelei: () => import("@dicebear/styles/lorelei.json"),
-  micah: () => import("@dicebear/styles/micah.json"),
 };
 
 const cache = new Map<EstiloAvatar, Promise<Style>>();

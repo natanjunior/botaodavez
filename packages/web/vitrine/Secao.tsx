@@ -25,6 +25,11 @@ export const SECOES = [
     "Displays e QR code",
     "Só para ler, nada aqui se toca. Compare o rótulo impresso no plástico com o rótulo aceso dentro do vidro.",
   ],
+  [
+    "leitura",
+    "Listas e mensagens",
+    "Displays maiores, também só para ler. Cada informação tem seu lugar e acende com ícone e texto.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 

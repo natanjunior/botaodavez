@@ -1,21 +1,27 @@
 import ArrowLeft from "lucide-react/icons/arrow-left";
+import Ban from "lucide-react/icons/ban";
+import Bell from "lucide-react/icons/bell";
 import Check from "lucide-react/icons/check";
 import Clock from "lucide-react/icons/clock";
 import Copy from "lucide-react/icons/copy";
 import Dices from "lucide-react/icons/dices";
+import Equal from "lucide-react/icons/equal";
 import Eye from "lucide-react/icons/eye";
 import EyeOff from "lucide-react/icons/eye-off";
 import Flame from "lucide-react/icons/flame";
 import Info from "lucide-react/icons/info";
 import Minus from "lucide-react/icons/minus";
+import OctagonX from "lucide-react/icons/octagon-x";
 import Plus from "lucide-react/icons/plus";
 import RotateCw from "lucide-react/icons/rotate-cw";
 import Smartphone from "lucide-react/icons/smartphone";
 import Star from "lucide-react/icons/star";
 import Trash2 from "lucide-react/icons/trash-2";
 import TriangleAlert from "lucide-react/icons/triangle-alert";
+import Trophy from "lucide-react/icons/trophy";
 import Volume2 from "lucide-react/icons/volume-2";
 import VolumeX from "lucide-react/icons/volume-x";
+import Wifi from "lucide-react/icons/wifi";
 import WifiOff from "lucide-react/icons/wifi-off";
 import X from "lucide-react/icons/x";
 import type { ComponentType } from "react";
@@ -39,8 +45,14 @@ export type NomeIcone =
   | "estrela"
   | "chama"
   | "celular"
+  | "comSinal"
   | "semSinal"
-  | "girar";
+  | "girar"
+  | "sino"
+  | "trofeu"
+  | "igual"
+  | "ninguem"
+  | "parar";
 
 type Desenho = ComponentType<{ size: string; "aria-hidden": "true"; className: string }>;
 
@@ -63,8 +75,14 @@ const ICONES: Record<NomeIcone, Desenho> = {
   estrela: Star,
   chama: Flame,
   celular: Smartphone,
+  comSinal: Wifi,
   semSinal: WifiOff,
   girar: RotateCw,
+  sino: Bell,
+  trofeu: Trophy,
+  igual: Equal,
+  ninguem: Ban,
+  parar: OctagonX,
 };
 
 /**

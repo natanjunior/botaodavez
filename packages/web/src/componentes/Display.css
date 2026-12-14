@@ -5,6 +5,14 @@
   max-width: 100%;
   vertical-align: top;
 }
+.display-largo {
+  display: grid;
+  width: 100%;
+}
+/* Esticado ao lado de outro mais alto, quem cresce é o vidro, não o rótulo. */
+.display-largo:has(> .display-rotulo) {
+  grid-template-rows: auto 1fr;
+}
 /* Vidro preto no fundo de um rebaixo, quase sem canto. */
 .display-vidro {
   display: grid;

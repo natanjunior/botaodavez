@@ -1,0 +1,64 @@
+.sinal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.sinal-luz {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 3px;
+}
+.sinal-luz > .icone {
+  width: 72%;
+  height: 72%;
+  stroke-width: 2.5;
+}
+.sinal-verde {
+  --luz: var(--sinal-verde);
+}
+.sinal-ambar {
+  --luz: var(--sinal-ambar);
+}
+.sinal-vermelho {
+  --luz: var(--sinal-vermelho);
+}
+.sinal-verde,
+.sinal-ambar,
+.sinal-vermelho {
+  background: var(--luz);
+  color: var(--display);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--luz) 40%, transparent);
+}
+.sinal-apagado {
+  color: var(--sinal-contorno);
+  box-shadow: inset 0 0 0 1px var(--sinal-apagado);
+}
+.sinal-texto {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.375rem;
+  color: var(--display-tinta);
+}
+.sinal-apagado + .sinal-texto {
+  color: var(--display-tinta-suave);
+}
+
+/* Aos saltos, como um desenho de display, e não deslizando. */
+.sinal-luz[data-forma="girar"] > .icone {
+  animation: sinal-girar 1.2s steps(8) infinite;
+}
+@keyframes sinal-girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sinal-luz[data-forma="girar"] > .icone {
+    animation: none;
+  }
+}

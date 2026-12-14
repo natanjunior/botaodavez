@@ -1,0 +1,84 @@
+import { render, screen, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { DisplayLista, type ItemLista } from "./DisplayLista";
+
+const ANA: ItemLista = {
+  id: "ana",
+  nome: "Ana",
+  avatar: { estilo: "fun-emoji", semente: "Ana" },
+  sinal: "apertou",
+};
+const PEDRO: ItemLista = { id: "pedro", nome: "Pedro", sinal: "aguardando" };
+const VAZIO = "Ninguém escalado ainda";
+
+test.each(["linhas", "compacto"] as const)("lista é só leitura em %s", (modo) => {
+  render(<DisplayLista rotulo="Escalados" itens={[ANA, PEDRO]} modo={modo} vazio={VAZIO} />);
+  const lista = screen.getByRole("list", { name: "Escalados" });
+  expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(lista).queryByRole("button")).toBeNull();
+  expect(within(lista).queryByRole("link")).toBeNull();
+  expect(lista.querySelector("[tabindex]")).toBeNull();
+});
+
+test("colunas seguem o que os itens trazem", () => {
+  const { container, rerender } = render(
+    <DisplayLista rotulo="Escalados" itens={[ANA, PEDRO]} vazio={VAZIO} />,
+  );
+  expect(container.querySelector(".lista-posicao")).toBeNull();
+  expect(container.querySelector(".lista-valor")).toBeNull();
+  rerender(
+    <DisplayLista
+      rotulo="Escalados"
+      itens={[{ ...ANA, posicao: "1º", valor: "7" }, PEDRO]}
+      vazio={VAZIO}
+    />,
+  );
+  expect(container.querySelectorAll(".lista-posicao")).toHaveLength(1);
+  expect(container.querySelectorAll(".lista-valor")).toHaveLength(1);
+});
+
+test("compacto esconde o nome na tela, não no leitor", () => {
+  render(<DisplayLista rotulo="Rivais" itens={[ANA]} modo="compacto" vazio={VAZIO} />);
+  const item = screen.getByRole("listitem");
+  expect(item.textContent).toContain("Ana");
+  expect(item.textContent).toContain("Já apertou");
+  expect(screen.getByText(/Ana/).className).toBe("sr-only");
+  for (const el of item.querySelectorAll<HTMLElement>("*")) {
+    expect(getComputedStyle(el).display).not.toBe("none");
+  }
+});
+
+test("vazia mostra a frase, sem lista vazia", () => {
+  render(<DisplayLista rotulo="Escalados" itens={[]} vazio={VAZIO} />);
+  expect(screen.getByText(VAZIO)).toBeDefined();
+  expect(screen.queryByRole("list")).toBeNull();
+});
+
+test("carregando avisa e não mostra vazio", () => {
+  const { container } = render(
+    <DisplayLista rotulo="Escalados" itens={[]} vazio={VAZIO} carregando />,
+  );
+  expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  expect(screen.queryByText(VAZIO)).toBeNull();
+});
+
+test("item lê o valor com vírgula", () => {
+  render(<DisplayLista rotulo="Resultado" itens={[{ ...ANA, valor: "0,312" }]} vazio={VAZIO} />);
+  const item = screen.getByRole("listitem");
+  expect(within(item).getByText("0,312").closest('[aria-hidden="true"]')).toBeNull();
+  expect(within(item).getByText("0.312").closest('[aria-hidden="true"]')).not.toBeNull();
+});
+
+test("nome inteiro fica no title, e o detalhe aparece", () => {
+  const nome = "W".repeat(20);
+  render(
+    <DisplayLista
+      rotulo="Jogadores"
+      itens={[{ id: "w", nome, sinal: "offline", detalhe: "visto por último às 21:40" }]}
+      vazio={VAZIO}
+    />,
+  );
+  expect(screen.getByText(nome).title).toBe(nome);
+  expect(screen.getByText("visto por último às 21:40")).toBeDefined();
+});

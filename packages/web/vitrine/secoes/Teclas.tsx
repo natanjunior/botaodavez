@@ -39,8 +39,14 @@ const NOMES_ICONE: Record<NomeIcone, string> = {
   estrela: "Estrela",
   chama: "Chama",
   celular: "Celular",
+  comSinal: "Com sinal",
   semSinal: "Sem sinal",
   girar: "Girar",
+  sino: "Sino",
+  trofeu: "Troféu",
+  igual: "Igual",
+  ninguem: "Ninguém",
+  parar: "Parar",
 };
 
 const CARREGANDO_MS = 3000;

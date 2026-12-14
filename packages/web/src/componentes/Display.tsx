@@ -7,28 +7,35 @@ export type LugarRotulo = "fora" | "dentro";
 
 const CASAS_CODIGO = 5;
 
-function Moldura({
-  nome,
+/** Vidro preto com o rótulo fora ou dentro. `largo` ocupa a linha toda. */
+export function Moldura({
   faixa,
-  lugarRotulo,
+  lugarRotulo = "fora",
+  largo,
   children,
 }: {
-  nome: string;
-  faixa: ReactNode;
-  lugarRotulo: LugarRotulo;
+  faixa?: ReactNode;
+  lugarRotulo?: LugarRotulo;
+  largo?: boolean;
   children: ReactNode;
 }) {
-  const rotulo = <span className="display-rotulo">{faixa}</span>;
+  const rotulo = faixa ? <span className="display-rotulo">{faixa}</span> : null;
   return (
-    <div className={`display display-${lugarRotulo}`}>
+    <div className={`display display-${lugarRotulo}${largo ? " display-largo" : ""}`}>
       {lugarRotulo === "fora" && rotulo}
       <div className="display-vidro">
         {lugarRotulo === "dentro" && rotulo}
-        <span className="display-janela" role="img" aria-label={nome}>
-          {children}
-        </span>
+        {children}
       </div>
     </div>
+  );
+}
+
+function Janela({ nome, children }: { nome: string; children: ReactNode }) {
+  return (
+    <span className="display-janela" role="img" aria-label={nome}>
+      {children}
+    </span>
   );
 }
 
@@ -44,12 +51,10 @@ export function DisplayNumero({
   lugarRotulo?: LugarRotulo;
 }) {
   return (
-    <Moldura
-      nome={`${rotulo}: ${valor || "vazio"}`}
-      lugarRotulo={lugarRotulo}
-      faixa={<span aria-hidden="true">{rotulo}</span>}
-    >
-      <Segmentos valor={valor} casas={casas} />
+    <Moldura lugarRotulo={lugarRotulo} faixa={<span aria-hidden="true">{rotulo}</span>}>
+      <Janela nome={`${rotulo}: ${valor || "vazio"}`}>
+        <Segmentos valor={valor} casas={casas} />
+      </Janela>
     </Moldura>
   );
 }
@@ -63,16 +68,21 @@ export function DisplayCodigo({
 }) {
   return (
     <Moldura
-      nome={`Código do jogo: ${[...codigo].join(" ") || "vazio"}`}
       lugarRotulo={lugarRotulo}
       faixa={
         <>
           <span aria-hidden="true">CÓDIGO</span>
-          {codigo && <span className="codigo-legivel">{codigo}</span>}
+          {codigo && (
+            <span className="codigo-legivel" aria-hidden="true">
+              {codigo}
+            </span>
+          )}
         </>
       }
     >
-      <Segmentos tipo="codigo" valor={codigo} casas={CASAS_CODIGO} />
+      <Janela nome={`Código do jogo: ${[...codigo].join(" ") || "vazio"}`}>
+        <Segmentos tipo="codigo" valor={codigo} casas={CASAS_CODIGO} />
+      </Janela>
     </Moldura>
   );
 }

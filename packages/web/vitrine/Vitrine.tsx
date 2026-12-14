@@ -5,6 +5,7 @@ import { abrirRevisao, type Marca } from "./revisao";
 import { type IdSecao, SECOES, Secao } from "./Secao";
 import { Displays } from "./secoes/Displays";
 import { Estrutura } from "./secoes/Estrutura";
+import { Leitura } from "./secoes/Leitura";
 import { Material } from "./secoes/Material";
 import { Teclas } from "./secoes/Teclas";
 import "./Vitrine.css";
@@ -17,6 +18,7 @@ const CONTEUDO: Record<IdSecao, ComponentType> = {
   teclas: Teclas,
   estrutura: Estrutura,
   displays: Displays,
+  leitura: Leitura,
 };
 
 type Tema = "sistema" | "light" | "dark";

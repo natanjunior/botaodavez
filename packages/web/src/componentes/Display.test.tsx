@@ -24,9 +24,10 @@ test("o fantasma tem sempre a quantidade de dígitos pedida", () => {
   );
 });
 
-test("código aparece também em letra comum", () => {
+test("código aparece também em letra comum, e é lido uma vez só", () => {
   render(<DisplayCodigo codigo="K7M4Q" />);
-  expect(screen.getByText("K7M4Q", { selector: ".codigo-legivel" })).toBeDefined();
+  const legivel = screen.getByText("K7M4Q", { selector: ".codigo-legivel" });
+  expect(legivel.closest('[aria-hidden="true"]')).not.toBeNull();
   expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
 });
 

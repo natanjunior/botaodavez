@@ -8,8 +8,14 @@ test.each(ESTILOS_AVATAR)("%s: mesma semente, mesmo desenho", async (estilo) => 
   expect(await gerarAvatar({ estilo, semente: "Pedro" })).not.toBe(a);
 });
 
-test("estilo que não existe mais vira bottts com a mesma semente", async () => {
-  const esperado = await gerarAvatar({ estilo: "bottts", semente: "Ana" });
+test("só o estilo de emoji, com o crédito dele", () => {
+  expect(ESTILOS_AVATAR).toEqual(["fun-emoji"]);
+  expect(Object.keys(CREDITOS)).toEqual(["fun-emoji"]);
+});
+
+test("estilo gravado que foi cortado vira emoji com a mesma semente", async () => {
+  const esperado = await gerarAvatar({ estilo: "fun-emoji", semente: "Ana" });
+  expect(await gerarAvatar({ estilo: "bottts", semente: "Ana" })).toBe(esperado);
   expect(await gerarAvatar({ estilo: "sumiu", semente: "Ana" })).toBe(esperado);
   expect(await gerarAvatar({ estilo: "toString", semente: "Ana" })).toBe(esperado);
   expect(await gerarAvatar({ estilo: "__proto__", semente: "Ana" })).toBe(esperado);
@@ -29,14 +35,14 @@ describe("falha de importação", () => {
   test("não fica guardada: a chamada seguinte tenta de novo", async () => {
     vi.resetModules();
     let falhar = true;
-    vi.doMock("@dicebear/styles/micah.json", async (original) => {
+    vi.doMock("@dicebear/styles/fun-emoji.json", async (original) => {
       if (falhar) throw new Error("rede caiu");
       return await original();
     });
     const { gerarAvatar: gerar } = await import("./estilos");
-    await expect(gerar({ estilo: "micah", semente: "Ana" })).rejects.toThrow();
+    await expect(gerar({ estilo: "fun-emoji", semente: "Ana" })).rejects.toThrow();
     falhar = false;
-    expect(await gerar({ estilo: "micah", semente: "Ana" })).toMatch(/^data:image\/svg\+xml/);
-    vi.doUnmock("@dicebear/styles/micah.json");
+    expect(await gerar({ estilo: "fun-emoji", semente: "Ana" })).toMatch(/^data:image\/svg\+xml/);
+    vi.doUnmock("@dicebear/styles/fun-emoji.json");
   });
 });

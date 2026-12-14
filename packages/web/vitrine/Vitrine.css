@@ -229,6 +229,10 @@ html {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 1.5rem;
 }
+/* Só duas: três deixariam a quarta peça sozinha na linha de baixo. */
+.vt-dupla {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+}
 
 .vt-copiar {
   display: flex;
