@@ -1,6 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { abrir } from "./apoio";
 
+// Aqui só se medem caixas, em px de CSS. Em 3x o WebKit, que pinta sem placa de vídeo, às vezes
+// para de entregar quadros por mais de 20 s com a suíte inteira rodando, e o clique espera por eles.
+test.use({ deviceScaleFactor: 1 });
+
 const LARGURAS = [320, 390, 1440] as const;
 const NOME_LARGO = "W".repeat(20);
 
