@@ -1,5 +1,6 @@
 /* Sem profundidade: é impressão no plástico, não peça. */
 .divisao {
+  container-type: inline-size;
   /* O padrão do fieldset é min-content, que vaza em tela estreita. */
   min-inline-size: 0;
   padding: 0.75rem 1rem 1rem;

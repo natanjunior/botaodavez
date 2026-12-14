@@ -3,7 +3,13 @@ import { ConteudoItem, classesItem, type ItemLista } from "./DisplayLista";
 import { Segmentos } from "./Segmentos";
 import "./LinhaAcao.css";
 
-type UmaInformacao = { numero: string; casas: number; rotulo: string };
+type UmaInformacao = {
+  numero: string;
+  casas: number;
+  rotulo: string;
+  /** O que o número conta ("Pontos"): impresso no topo da coluna, aqui só para o leitor de tela. */
+  unidade?: string;
+};
 
 /**
  * A primeira coluna é a do display. Com mais de uma depois dela, cada peça de `acoes` cai na sua,
@@ -55,9 +61,13 @@ export function LinhaAcao({ item, acoes }: { item: ItemLista | UmaInformacao; ac
               <Segmentos valor={item.numero} casas={item.casas} />
             </span>
           </span>
-          {/* O espaço separa os dois na leitura: "7 Pontos da Ana". */}
-          <span className="sr-only">{item.numero || "vazio"}</span>{" "}
-          <span className="linha-rotulo">{item.rotulo}</span>
+          <span className="linha-rotulo" aria-hidden="true">
+            {item.rotulo}
+          </span>
+          {/* Lido uma vez e anunciado ao mudar, já com o nome: sozinho, o número não diz de quem é. */}
+          <span className="sr-only" aria-live="polite">
+            {`${item.rotulo}${item.unidade ? `, ${item.unidade}` : ""}: ${item.numero || "vazio"}`}
+          </span>
         </div>
       ) : (
         <div className={classesItem("display-vidro linha-vidro", item)}>

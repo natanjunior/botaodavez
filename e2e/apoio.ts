@@ -4,8 +4,8 @@ export const VITRINE = "http://localhost:4174/";
 
 /**
  * Vitrine inteira na tela: fontes prontas e, se houver avatar, já desenhado.
- * Sem movimento: com a suíte inteira rodando, a animação de "reconectando" leva cada quadro do
- * WebKit a 170 ms, e os testes passam do limite. Quem testa movimento o liga depois de abrir.
+ * Sem movimento: com a suíte inteira rodando, uma página cheia de animações atrasa cada quadro do
+ * WebKit, e os testes passam do limite. Quem testa movimento o liga depois de abrir.
  */
 export async function abrir(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -136,16 +136,31 @@ test("lista: linhas de mesma altura, 56 ou 72 px, com e sem detalhe", async ({ p
   }
 });
 
-test("lista: reconectando só anima sem movimento reduzido", async ({ page }) => {
+test("lista: reconectando pisca devagar, e só sem movimento reduzido", async ({ page }) => {
+  const sinais = page.locator('#leitura [data-forma="girar"]');
   const animados = () =>
-    page
-      .locator('#leitura [data-forma="girar"] .icone')
-      .evaluateAll((els) => els.map((el) => el.getAnimations().length));
+    sinais.evaluateAll((els) => els.map((el) => el.getAnimations({ subtree: true }).length));
   await abrir(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const comMovimento = await animados();
   expect(comMovimento.length).toBeGreaterThan(0);
   expect(comMovimento).not.toContain(0);
+  // Girar derrubava quadros no WebKit: só a opacidade muda, no máximo uma vez por segundo.
+  const piscadas = await sinais.evaluateAll((els) =>
+    els
+      .flatMap((el) => el.getAnimations({ subtree: true }))
+      .map(({ effect }) => {
+        if (!(effect instanceof KeyframeEffect)) throw new Error("animação sem quadros");
+        const FORA = ["offset", "computedOffset", "easing", "composite"];
+        return {
+          muda: [...new Set(effect.getKeyframes().flatMap((quadro) => Object.keys(quadro)))].filter(
+            (nome) => !FORA.includes(nome),
+          ),
+          devagar: Number(effect.getComputedTiming().duration) >= 1000,
+        };
+      }),
+  );
+  for (const piscada of piscadas) expect(piscada).toEqual({ muda: ["opacity"], devagar: true });
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(new Set(await animados())).toEqual(new Set([0]));
 });
@@ -182,5 +197,32 @@ test("mensagem: título quebra a linha entre palavras, sem cortar nem vazar", as
     );
     expect(Math.max(...sobras), `${largura} px`).toBeLessThanOrEqual(0);
     await expect(titulos.first()).toHaveCSS("text-overflow", "clip");
+  }
+});
+
+test("compacto: o sinal sai pelo canto e deixa o avatar à vista", async ({ page }) => {
+  await abrir(page);
+  for (const largura of [320, 1440]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    const medidas = await page.locator("#leitura .lista-figura:has(.sinal)").evaluateAll((els) =>
+      els.map((el) => {
+        const avatar = el.querySelector(".avatar")?.getBoundingClientRect();
+        const sinal = el.querySelector(".sinal")?.getBoundingClientRect();
+        const celula = el.closest("li")?.getBoundingClientRect();
+        if (!avatar || !sinal || !celula) throw new Error("falta parte da célula");
+        return {
+          cobreX: avatar.right - sinal.left,
+          cobreY: avatar.bottom - sinal.top,
+          dentro: sinal.right <= celula.right + 0.5 && sinal.bottom <= celula.bottom + 0.5,
+          celula: [celula.width, celula.height].map(Math.round),
+        };
+      }),
+    );
+    expect(medidas.length).toBeGreaterThan(19);
+    for (const { cobreX, cobreY, dentro, celula } of medidas) {
+      expect(Math.max(cobreX, cobreY)).toBeLessThanOrEqual(10);
+      expect(dentro).toBe(true);
+      expect(celula).toEqual([48, 48]);
+    }
   }
 });

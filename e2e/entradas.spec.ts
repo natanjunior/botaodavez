@@ -87,12 +87,21 @@ test("campos: letra de 16 px ou mais, em rebaixo claro e não em display", async
   }
 });
 
-test("opções quebram linha em 320 px e ficam numa só em 1440 px", async ({ page }) => {
+test("opções: colunas iguais, quebram linha em 320 px e ficam numa só em 1440 px", async ({
+  page,
+}) => {
   await abrir(page);
   const opcoes = page.locator("#entradas").getByRole("radiogroup").first().getByRole("radio");
   const linhas = async () => new Set((await caixas(opcoes)).map(({ y }) => Math.round(y))).size;
   await page.setViewportSize({ width: 320, height: 800 });
   expect(await linhas()).toBeGreaterThan(1);
+  for (const largura of [320, 600, 1440]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    const larguras = (await caixas(opcoes)).map(({ width }) => width);
+    expect(Math.max(...larguras) - Math.min(...larguras), `${largura} px`).toBeLessThanOrEqual(1);
+    // Iguais, mas sem virar faixas compridas no computador.
+    expect(Math.max(...larguras)).toBeLessThanOrEqual(264);
+  }
   await page.setViewportSize({ width: 1440, height: 900 });
   expect(await linhas()).toBe(1);
 });

@@ -96,4 +96,9 @@
   .codigo-entrada {
     forced-color-adjust: none;
   }
+  .codigo-marcada {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

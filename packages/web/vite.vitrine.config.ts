@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { ALVO_CSS } from "./vite.config.ts";
 
 /**
  * O react-dom tem a regex /\u0000|\uFFFD/g e o minificador a grava com o caractere de
@@ -35,8 +36,6 @@ export default defineConfig({
   build: {
     outDir: "../dist-vitrine",
     emptyOutDir: true,
-    // Com light-dark() nativo as placas clara e escura convivem na mesma página; a versão
-    // traduzida para navegador antigo resolve o tom uma vez só, na raiz.
-    cssTarget: ["chrome123", "firefox120", "safari17.5"],
+    cssTarget: ALVO_CSS,
   },
 });

@@ -1,5 +1,7 @@
 /* Placa de plástico com profundidade, luz de cima, à esquerda. */
 .bloco {
+  /* Os displays dentro dele medem a letra pela largura que têm, e não pela da tela. */
+  container-type: inline-size;
   min-width: 0;
   /* Com a letra do sistema grande em tela pequena, o respiro cede lugar ao texto. */
   padding: 1rem min(1.25rem, 6.25vw) 1.25rem;

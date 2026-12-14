@@ -5,7 +5,6 @@ test("abre o app e mostra a versão", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Botão da Vez 2.1.0" })).toBeVisible();
 });
 
-// O build do app traduz light-dark() para navegador antigo; a vitrine usa a versão nativa.
 test("CEN-59 · claro e escuro no app", async ({ page }) => {
   const CLARO = "rgb(207, 199, 185)";
   const ESCURO = "rgb(44, 46, 50)";
@@ -24,4 +23,21 @@ test("CEN-59 · claro e escuro no app", async ({ page }) => {
   await expect(body).toHaveCSS("background-color", ESCURO);
   await tema("light");
   await expect(body).toHaveCSS("background-color", CLARO);
+});
+
+test("tom aninhado vale dentro dele, e não só na raiz", async ({ page }) => {
+  await page.goto("/");
+  const fundos = await page.evaluate(() =>
+    (["claro", "chumbo"] as const).map((corpo) => {
+      document.documentElement.setAttribute("data-theme", corpo === "claro" ? "dark" : "light");
+      const caixa = document.createElement("div");
+      caixa.dataset.corpo = corpo;
+      caixa.style.background = "var(--fundo)";
+      document.body.append(caixa);
+      const cor = getComputedStyle(caixa).backgroundColor;
+      caixa.remove();
+      return cor;
+    }),
+  );
+  expect(fundos).toEqual(["rgb(207, 199, 185)", "rgb(44, 46, 50)"]);
 });

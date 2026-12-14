@@ -48,17 +48,17 @@
   color: var(--display-tinta-suave);
 }
 
-/* Aos saltos, como um desenho de display, e não deslizando. */
-.sinal-luz[data-forma="girar"] > .icone {
-  animation: sinal-girar 1.2s steps(8) infinite;
+/* Pisca em vez de girar: só a opacidade muda, que custa pouco e não atrasa o verde. */
+.sinal-luz[data-forma="girar"] {
+  animation: sinal-piscar 2s ease-in-out infinite;
 }
-@keyframes sinal-girar {
-  to {
-    transform: rotate(1turn);
+@keyframes sinal-piscar {
+  50% {
+    opacity: 0.4;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sinal-luz[data-forma="girar"] > .icone {
+  .sinal-luz[data-forma="girar"] {
     animation: none;
   }
 }

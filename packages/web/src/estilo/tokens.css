@@ -122,20 +122,24 @@
 
   /* Botão da rodada. Brilho e sombra são o ponto mais claro e o mais escuro de cada tampa. */
   --amarelo: #ffc21a;
-  --amarelo-brilho: #fff0b3;
-  --amarelo-sombra: #c99300;
+  --amarelo-brilho: #ffea9c;
+  --amarelo-sombra: #dda200;
   --verde: #2fd45a;
-  --verde-brilho: #b9f7c8;
-  --verde-sombra: #14903a;
+  --verde-brilho: #9df5b3;
+  --verde-sombra: #1da746;
   --vermelho: #d92b20;
   --vermelho-brilho: #f0483c;
-  --vermelho-sombra: #97160e;
+  --vermelho-sombra: #ae1c12;
   --dourado: #f4c430;
-  --dourado-brilho: #fdf0c0;
-  --dourado-sombra: #b8860b;
-  --neutro: #55575b;
-  --neutro-brilho: #8a8c90;
-  --neutro-sombra: #3b3d41;
+  --dourado-brilho: #fde99f;
+  --dourado-sombra: #cb9716;
+  --neutro: #6b6d71;
+  --neutro-brilho: #7b7d81;
+  --neutro-sombra: #5c5e62;
+  /* Depois da rodada, para quem perdeu ou não apertou. */
+  --neutro-escuro: #45474b;
+  --neutro-escuro-brilho: #54565a;
+  --neutro-escuro-sombra: #393b3f;
   --botao-tinta-escura: #141414;
   --botao-tinta-clara: #ffffff;
 

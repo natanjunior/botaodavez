@@ -119,3 +119,35 @@ test("os encaixes dizem que não são telas, e os dois do futuro dizem que são 
   expect(encaixes.textContent).toContain("Não são telas: mostram que as peças combinam.");
   expect(within(encaixes).getAllByText(/^Ideia para o futuro/)).toHaveLength(2);
 });
+
+test("CEN-30 · tempo só para quem tem posição, sem sinal e sem repetir", () => {
+  render(<Vitrine />);
+  const prova = document.querySelector('[data-amostra="prova"]') ?? document.body;
+  const comValor = [...document.querySelectorAll(".display-item")].filter((item) =>
+    item.querySelector(".lista-valor"),
+  );
+  expect(comValor.length).toBeGreaterThan(10);
+  for (const item of comValor) {
+    expect(item.querySelector(".lista-posicao"), item.textContent ?? "").not.toBeNull();
+    expect(item.querySelector(".sinal"), item.textContent ?? "").toBeNull();
+  }
+  const tempos = [...prova.querySelectorAll(".lista-valor .sr-only")].map((el) => el.textContent);
+  expect(tempos.length).toBeGreaterThan(5);
+  expect(new Set(tempos).size).toBe(tempos.length);
+  // O caso difícil continua provado: 20 letras largas com tempo.
+  const largo = prova.querySelector(`.lista-nome[title="${"W".repeat(20)}"]`);
+  expect(largo?.parentElement?.querySelector(".lista-valor")).not.toBeNull();
+});
+
+test("Pontos aparece uma vez, no topo da coluna, e o leitor de tela o ouve em cada linha", () => {
+  render(<Vitrine />);
+  const lista = document.querySelector('#montagem ul[aria-label="Pontos"]');
+  const bloco = lista?.closest(".bloco");
+  if (!lista || !bloco) throw new Error("sem a lista de pontos");
+  const visiveis = bloco.cloneNode(true) as HTMLElement;
+  for (const oculto of visiveis.querySelectorAll(".sr-only")) oculto.remove();
+  expect(visiveis.textContent?.match(/pontos/gi)).toHaveLength(1);
+  expect(bloco.querySelector(".acoes-colunas")?.textContent).toBe("Pontos");
+  const lidos = [...lista.querySelectorAll("[aria-live]")].map((el) => el.textContent);
+  expect(lidos).toEqual(["Ana, Pontos: 7", "Vó Maria, Pontos: 12"]);
+});

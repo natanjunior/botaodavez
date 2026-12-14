@@ -1,8 +1,10 @@
+/* Colunas iguais. A largura máxima vem do número de opções: poucas teclas não viram faixas. */
 .opcoes-fileira {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr));
   gap: 0.5rem;
+  max-width: calc(var(--opcoes) * 15rem);
 }
 /* Com a letra do sistema grande, a palavra comprida quebra em vez de vazar. */
 .opcoes-fileira > .tecla {
@@ -25,4 +27,11 @@
   height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
+}
+
+@media (forced-colors: active) {
+  [aria-checked="true"] .opcao-marca::after {
+    forced-color-adjust: none;
+    background: currentColor;
+  }
 }

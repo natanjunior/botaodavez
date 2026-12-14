@@ -9,27 +9,41 @@
   letter-spacing: 0.06em;
   color: var(--tinta);
 }
-/* Furo no plástico, com a luz no fundo: escuro em cima, à esquerda, e claro na borda de baixo. */
+/* Leve baixo-relevo: sombra dentro, em cima, à esquerda, e a quina de baixo pegando luz. */
 .luz-ponto {
   flex: none;
   width: 0.875rem;
   height: 0.875rem;
-  border: 2px solid var(--recorte);
   border-radius: 50%;
-  background: var(--sinal-apagado);
+  /* Mais escura que o chumbo: lá o cinza do sinal apagado sumiria no plástico. */
+  background: color-mix(in srgb, var(--sinal-apagado) 50%, black);
   box-shadow:
-    inset 1px 1px 2px rgb(0 0 0 / 0.6),
-    1px 1px 1px var(--realce);
+    inset 1px 1.5px 2px rgb(0 0 0 / 0.5),
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    1px 1.5px 0 1px var(--realce);
 }
 .luz-ligada {
   background: radial-gradient(
     circle at 45% 40%,
-    color-mix(in srgb, var(--sinal-verde) 55%, white),
-    var(--sinal-verde) 65%
+    color-mix(in srgb, var(--sinal-verde) 45%, white),
+    var(--sinal-verde) 70%
   );
-  /* O halo é a cor vazando no plástico em volta do furo. */
+  /* O halo é a cor vazando no plástico em volta. */
   box-shadow:
-    1px 1px 1px var(--realce),
-    0 0 3px 1px color-mix(in srgb, var(--sinal-verde) 70%, transparent),
-    0 1px 9px 3px color-mix(in srgb, var(--sinal-verde) 45%, transparent);
+    inset 1px 1.5px 2px rgb(0 0 0 / 0.16),
+    0 0 0 1px rgb(0 0 0 / 0.3),
+    0 0 4px 2px color-mix(in srgb, var(--sinal-verde) 70%, transparent),
+    0 1px 9px 4px color-mix(in srgb, var(--sinal-verde) 45%, transparent);
+}
+
+@media (forced-colors: active) {
+  .luz-ponto {
+    border: 1px solid;
+  }
+  .luz-ligada {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Highlight;
+    box-shadow: none;
+  }
 }

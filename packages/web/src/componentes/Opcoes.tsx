@@ -1,5 +1,5 @@
 import { RadioGroup } from "radix-ui";
-import { useId } from "react";
+import { type CSSProperties, useId } from "react";
 import { classesTecla, TampaTecla } from "./Tecla";
 import "./Campo.css";
 import "./Opcoes.css";
@@ -26,6 +26,7 @@ export function Opcoes<T extends string>({
       </span>
       <RadioGroup.Root
         className="opcoes-fileira"
+        style={{ "--opcoes": opcoes.length } as CSSProperties}
         aria-labelledby={idRotulo}
         value={valor}
         disabled={disabled}

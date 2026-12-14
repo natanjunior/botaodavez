@@ -1,4 +1,10 @@
-import type { KeyboardEvent, PointerEvent, ReactNode } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import "./BotaoRodada.css";
 
 export type EstadoBotao =
@@ -14,20 +20,27 @@ export type EstadoBotao =
 /** A e B: moldura preta. C: plástico em relevo e anel aceso. D: plástico em relevo e tampa acesa. */
 export type VariacaoBotao = "A" | "B" | "C" | "D";
 
-type NomeSimbolo = "mao" | "seta" | "certo" | "x" | "estrela" | "relogio";
+type NomeSimbolo = "pausa" | "bandeira" | "mao" | "seta" | "certo" | "x" | "estrela" | "relogio";
 
-const ESTADOS: Record<EstadoBotao, { texto: string; simbolo?: NomeSimbolo }> = {
-  espera: { texto: "AGUARDE" },
+const ESTADOS: Record<EstadoBotao, { texto: string; simbolo: NomeSimbolo }> = {
+  espera: { texto: "AGUARDE", simbolo: "pausa" },
   amarelo: { texto: "ESPERA", simbolo: "mao" },
   verde: { texto: "JÁ!", simbolo: "seta" },
   apertou: { texto: "APERTOU", simbolo: "certo" },
   queimou: { texto: "QUEIMOU!", simbolo: "x" },
   venceu: { texto: "VOCÊ GANHOU!", simbolo: "estrela" },
-  perdeu: { texto: "PERDEU" },
+  perdeu: { texto: "PERDEU", simbolo: "bandeira" },
   naoApertou: { texto: "NÃO APERTOU", simbolo: "relogio" },
 };
 
 const TRACO: Record<NomeSimbolo, ReactNode> = {
+  pausa: <path strokeWidth="4.6" d="M8 5.5v13M16 5.5v13" />,
+  bandeira: (
+    <>
+      <path strokeWidth="2.8" d="M5 3.6v17" />
+      <path fill="currentColor" strokeWidth="1.8" d="M5 4h14.5l-3.4 4.5 3.4 4.5H5z" />
+    </>
+  ),
   mao: (
     <>
       <path strokeWidth="2.6" d="M7.6 14V6M11.1 13V3M14.6 13V3.6M18.1 14V6.6M8 19l-5-5.6" />
@@ -66,6 +79,25 @@ function Simbolo({ nome }: { nome: NomeSimbolo }) {
       {TRACO[nome]}
     </svg>
   );
+}
+
+/**
+ * Vale o primeiro toque. Do amarelo ao verde é uma vez só, e a ref decide na hora: dois dedos
+ * quase juntos chegam antes de o estado mudar.
+ */
+function useUmaVez(estado: EstadoBotao) {
+  const usada = useRef(false);
+  const anterior = useRef(estado);
+  useLayoutEffect(() => {
+    const mesmaVez = anterior.current === "amarelo" && estado === "verde";
+    if (anterior.current !== estado && !mesmaVez) usada.current = false;
+    anterior.current = estado;
+  }, [estado]);
+  return () => {
+    if (usada.current) return false;
+    usada.current = true;
+    return true;
+  };
 }
 
 /** Tracejado no amarelo e cheio no verde: a forma avisa a virada sem depender da cor. */
@@ -108,6 +140,7 @@ export function BotaoRodada({
   const { texto: textoPadrao, simbolo } = ESTADOS[estado];
   const texto = rotulo ?? textoPadrao;
   const responde = estado === "amarelo" || estado === "verde";
+  const usarVez = useUmaVez(estado);
   const luz = variacao === "C" ? "anel" : "tampa";
   // Uma posição para cada forma: na virada o anel é trocado, e não reaproveitado com a animação.
   const anel = (
@@ -119,7 +152,8 @@ export function BotaoRodada({
 
   // pointerdown e keydown, não click: o click só sai ao soltar e atrasaria a reação.
   function aoPressionarPonteiro(evento: PointerEvent<HTMLButtonElement>) {
-    if (!responde || !evento.isPrimary || evento.button !== 0) return;
+    // Sem olhar isPrimary: com outro dedo parado na tela, o do botão é o segundo e também conta.
+    if (!responde || evento.button !== 0 || !usarVez()) return;
     onApertar?.(evento.nativeEvent.timeStamp);
   }
 
@@ -127,7 +161,7 @@ export function BotaoRodada({
     if (evento.key !== " " && evento.key !== "Enter") return;
     // Antes de qualquer filtro: o espaço nunca pode rolar a página.
     evento.preventDefault();
-    if (!responde || evento.repeat) return;
+    if (!responde || evento.repeat || !usarVez()) return;
     onApertar?.(evento.nativeEvent.timeStamp);
   }
 
@@ -149,7 +183,7 @@ export function BotaoRodada({
         <span className="botao-rodada-luz">{luz === "anel" && anel}</span>
         <span className="botao-rodada-tampa">
           {luz === "tampa" && anel}
-          {simbolo && <Simbolo nome={simbolo} />}
+          <Simbolo nome={simbolo} />
           <span className="botao-rodada-texto">{texto}</span>
         </span>
       </button>

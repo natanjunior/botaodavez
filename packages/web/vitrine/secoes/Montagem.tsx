@@ -102,11 +102,11 @@ function Pontos() {
   const somar = (nome: keyof typeof pontos, quanto: number) =>
     setPontos({ ...pontos, [nome]: Math.min(99, Math.max(0, pontos[nome] + quanto)) });
   return (
-    <ListaAcoes rotulo="Pontos">
+    <ListaAcoes rotulo="Pontos" colunas={["Pontos"]}>
       {nomes.map((nome) => (
         <LinhaAcao
           key={nome}
-          item={{ numero: String(pontos[nome]), casas: 2, rotulo: `Pontos · ${nome}` }}
+          item={{ numero: String(pontos[nome]), casas: 2, rotulo: nome, unidade: "Pontos" }}
           acoes={
             <>
               <TeclaIcone
@@ -157,7 +157,7 @@ export function Montagem() {
       <Bloco titulo="Pedidos para entrar">
         <Pedidos />
       </Bloco>
-      <Bloco titulo="Pontos">
+      <Bloco titulo="Placar">
         <Pontos />
       </Bloco>
       <Bloco titulo="Apagar o jogo">

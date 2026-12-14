@@ -30,22 +30,30 @@ test("linha traz o item lido e as teclas fora do display", () => {
   for (const tecla of teclas) expect(tecla.closest(".display-item, .display-vidro")).toBeNull();
 });
 
-test("linha de uma informação lê o número e o rótulo", () => {
-  const { rerender } = render(
+test("linha de uma informação é lida uma vez, inteira, e anuncia a mudança", () => {
+  const linha = (numero: string, unidade?: string) => (
     <LinhaAcao
-      item={{ numero: "7", casas: 2, rotulo: "Pontos da Ana" }}
+      item={{ numero, casas: 2, rotulo: "Ana", ...(unidade && { unidade }) }}
       acoes={<Tecla>MAIS</Tecla>}
-    />,
+    />
   );
+  const { container, rerender } = render(linha("7", "Pontos"));
   const lido = () => {
     const copia = screen.getByRole("listitem").cloneNode(true) as HTMLElement;
-    for (const oculto of copia.querySelectorAll("[aria-hidden='true']")) oculto.remove();
+    for (const oculto of copia.querySelectorAll("[aria-hidden='true'], button")) oculto.remove();
     return copia.textContent;
   };
-  expect(lido()).toBe("7 Pontos da AnaMAIS");
+  expect(lido()).toBe("Ana, Pontos: 7");
+  // No plástico fica só o nome: "Pontos" é impresso uma vez, no topo da coluna.
+  expect(container.querySelector(".linha-rotulo")?.textContent).toBe("Ana");
   expect(screen.getByRole("button").closest(".display-vidro")).toBeNull();
-  rerender(<LinhaAcao item={{ numero: "", casas: 2, rotulo: "Pontos" }} acoes={null} />);
-  expect(lido()).toBe("vazio Pontos");
+  const regiao = container.querySelector('[aria-live="polite"]');
+  expect(regiao?.textContent).toBe("Ana, Pontos: 7");
+  rerender(linha("8", "Pontos"));
+  expect(container.querySelector('[aria-live="polite"]')).toBe(regiao);
+  expect(regiao?.textContent).toBe("Ana, Pontos: 8");
+  rerender(linha(""));
+  expect(lido()).toBe("Ana: vazio");
 });
 
 test("as colunas são impressas uma vez e ficam fora do leitor de tela", () => {

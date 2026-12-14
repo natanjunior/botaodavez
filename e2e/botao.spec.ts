@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { abrir } from "./apoio";
 
 // Só caixas em px de CSS e cliques: ver leitura.spec.ts.
@@ -152,3 +152,78 @@ for (const variacao of ["A", "B", "C", "D"]) {
     expect(segundos).toBeLessThan(10);
   });
 }
+
+test("o botão usa a largura que tem, até 420 px ou 60% da altura", async ({ page }) => {
+  await abrir(page);
+  for (const [width, height] of [
+    [320, 640],
+    [390, 844],
+    [430, 932],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const medidas = await page.locator("#botao [data-jogavel]").evaluateAll((exemplos) =>
+      exemplos.map((exemplo) => ({
+        botao: exemplo.querySelector("button")?.getBoundingClientRect().width ?? 0,
+        livre: exemplo.getBoundingClientRect().width,
+      })),
+    );
+    for (const { botao, livre } of medidas)
+      expect(botao, `${width} px`).toBeCloseTo(Math.min(livre, height * 0.6, 420), 0);
+  }
+});
+
+test.describe("toque de verdade", () => {
+  // Só o protocolo do Chromium põe dois dedos na tela.
+  test.skip(({ browserName, hasTouch }) => browserName !== "chromium" || !hasTouch);
+
+  type Dedo = { x: number; y: number; id: number };
+
+  async function preparar(page: Page) {
+    await abrir(page);
+    const jogo = page.locator('#botao [data-amostra="A"] [data-jogavel]');
+    const botao = jogo.locator(".botao-rodada");
+    const sessao = await page.context().newCDPSession(page);
+    const dedos = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Dedo[]) =>
+      sessao.send("Input.dispatchTouchEvent", { type, touchPoints });
+    await botao.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const caixa = await botao.boundingBox();
+    if (!caixa) throw new Error("sem botão");
+    const meio = { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+    const comecar = () =>
+      jogo.getByRole("button", { name: "JOGAR" }).evaluate((el: HTMLElement) => el.click());
+    return { jogo, botao, dedos, meio, comecar, parado: { x: 20, y: caixa.y - 40, id: 1 } };
+  }
+
+  test("com um dedo parado fora do botão, o toque queima no amarelo e vale no verde", async ({
+    page,
+  }) => {
+    const { botao, dedos, meio, comecar, parado } = await preparar(page);
+    for (const [estado, depois] of [
+      ["amarelo", "queimou"],
+      ["verde", "venceu"],
+    ] as const) {
+      await comecar();
+      await dedos("touchStart", [parado]);
+      await expect(botao).toHaveClass(new RegExp(`botao-rodada-${estado}`));
+      await dedos("touchStart", [parado, { ...meio, id: 2 }]);
+      await expect(botao).toHaveClass(new RegExp(`botao-rodada-${depois}`));
+      await dedos("touchEnd", []);
+    }
+  });
+
+  test("arrastar no botão não rola a página no meio da rodada", async ({ page }) => {
+    const { botao, dedos, meio, comecar } = await preparar(page);
+    const rolagem = () => page.evaluate(() => Math.round(scrollY));
+    for (const estado of ["amarelo", "verde"] as const) {
+      await comecar();
+      await expect(botao).toHaveClass(new RegExp(`botao-rodada-${estado}`));
+      const antes = await rolagem();
+      await dedos("touchStart", [{ ...meio, id: 1 }]);
+      for (let i = 1; i <= 10; i++)
+        await dedos("touchMove", [{ ...meio, y: meio.y - i * 15, id: 1 }]);
+      await dedos("touchEnd", []);
+      expect(await rolagem(), estado).toBe(antes);
+    }
+  });
+});

@@ -48,3 +48,9 @@
     padding-bottom: 0;
   }
 }
+
+@media (forced-colors: active) {
+  .aviso {
+    border: 1px solid;
+  }
+}

@@ -1,15 +1,15 @@
 import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { BotaoRodada } from "./BotaoRodada";
+import { BotaoRodada, type EstadoBotao } from "./BotaoRodada";
 
 const TABELA = [
-  ["espera", "AGUARDE", null],
+  ["espera", "AGUARDE", "pausa"],
   ["amarelo", "ESPERA", "mao"],
   ["verde", "JÁ!", "seta"],
   ["apertou", "APERTOU", "certo"],
   ["queimou", "QUEIMOU!", "x"],
   ["venceu", "VOCÊ GANHOU!", "estrela"],
-  ["perdeu", "PERDEU", null],
+  ["perdeu", "PERDEU", "bandeira"],
   ["naoApertou", "NÃO APERTOU", "relogio"],
 ] as const;
 
@@ -30,9 +30,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
   test.each(TABELA)("CEN-58 · %s mostra %s e o símbolo %s", (estado, texto, simbolo) => {
     const { container } = render(<BotaoRodada variacao={variacao} estado={estado} />);
     expect(screen.getByRole("button", { name: texto })).toBeDefined();
-    expect(container.querySelector("[data-simbolo]")?.getAttribute("data-simbolo") ?? null).toBe(
-      simbolo,
-    );
+    expect(container.querySelector("[data-simbolo]")?.getAttribute("data-simbolo")).toBe(simbolo);
   });
 
   test("CEN-58 · só amarelo e verde têm anel, com formas diferentes", () => {
@@ -69,13 +67,30 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
     },
   );
 
-  test("segundo dedo e botão direito são ignorados", () => {
+  test.each(["amarelo", "verde"] as const)(
+    "em %s vale o primeiro toque, de qualquer dedo, e só ele",
+    (estado) => {
+      const aoApertar = vi.fn();
+      render(<BotaoRodada variacao={variacao} estado={estado} onApertar={aoApertar} />);
+      const botao = screen.getByRole("button");
+      // O primeiro dedo da tela pode estar parado fora do botão.
+      fireEvent.pointerDown(botao, { isPrimary: false, button: 0, pointerId: 2 });
+      expect(aoApertar).toHaveBeenCalledTimes(1);
+      // O estado ainda não mudou, e outro dedo ou tecla já chegou.
+      fireEvent.pointerDown(botao, { isPrimary: true, button: 0, pointerId: 3 });
+      fireEvent.keyDown(botao, { key: " " });
+      expect(aoApertar).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test("botão direito não conta nem gasta a vez", () => {
     const aoApertar = vi.fn();
     render(<BotaoRodada variacao={variacao} estado="verde" onApertar={aoApertar} />);
     const botao = screen.getByRole("button");
-    fireEvent.pointerDown(botao, { isPrimary: false, button: 0 });
     fireEvent.pointerDown(botao, { isPrimary: true, button: 2 });
     expect(aoApertar).not.toHaveBeenCalled();
+    fireEvent.pointerDown(botao, PONTEIRO);
+    expect(aoApertar).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -142,6 +157,28 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
     expect(container.querySelector("[aria-live]")?.textContent).toBe("PRONTO?");
     expect(container.textContent).not.toContain("AGUARDE");
   });
+});
+
+test("do amarelo ao verde é uma vez só; a rodada seguinte abre outra", () => {
+  const aoApertar = vi.fn();
+  const { rerender } = render(<BotaoRodada estado="amarelo" onApertar={aoApertar} />);
+  const botao = screen.getByRole("button");
+  const ir = (estado: EstadoBotao) =>
+    rerender(<BotaoRodada estado={estado} onApertar={aoApertar} />);
+  fireEvent.pointerDown(botao, PONTEIRO);
+  // O verde entrou antes de a tela saber que queimou.
+  ir("verde");
+  fireEvent.pointerDown(botao, PONTEIRO);
+  expect(aoApertar).toHaveBeenCalledTimes(1);
+  ir("queimou");
+  ir("amarelo");
+  ir("verde");
+  fireEvent.pointerDown(botao, PONTEIRO);
+  expect(aoApertar).toHaveBeenCalledTimes(2);
+  // Rodada nova sem estado nenhum no meio.
+  ir("amarelo");
+  fireEvent.pointerDown(botao, PONTEIRO);
+  expect(aoApertar).toHaveBeenCalledTimes(3);
 });
 
 test("sem variação, vale a A", () => {

@@ -1,4 +1,6 @@
 .ajuste {
+  /* As duas teclas no mínimo, os dois vãos e o respiro do vidro. */
+  --fora: calc(88px + 4vw + 1.5rem);
   display: inline-flex;
   /* O rótulo do display fica acima: pela base, as teclas alinham com o vidro. */
   align-items: end;

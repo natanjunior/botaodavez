@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { expect, test } from "vitest";
 import { Aviso } from "./Aviso";
+import { Sinal } from "./Sinal";
 
 test("aviso anuncia o texto, não a tecla", () => {
   render(
@@ -23,10 +25,18 @@ test("trocar o aviso mantém a mesma região, para o leitor de tela anunciar", (
 });
 
 test("cada tipo tem um ícone próprio, para não depender da cor", () => {
-  const desenhos = (["info", "alerta", "certo"] as const).map((tipo) => {
+  const desenhos = (["info", "alerta", "certo", "reconectando"] as const).map((tipo) => {
     const { container } = render(<Aviso tipo={tipo} texto="Oi" />);
     return container.querySelector("svg")?.innerHTML;
   });
-  expect(new Set(desenhos).size).toBe(3);
+  expect(new Set(desenhos).size).toBe(4);
   expect(desenhos).not.toContain(undefined);
+});
+
+test("reconectando tem no aviso o mesmo símbolo da lista", () => {
+  const desenho = (peca: ReactElement) =>
+    render(peca).container.querySelector("svg")?.innerHTML ?? "sem desenho";
+  expect(desenho(<Aviso tipo="reconectando" texto="Reconectando…" />)).toBe(
+    desenho(<Sinal tipo="reconectando" />),
+  );
 });

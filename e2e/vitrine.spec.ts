@@ -159,6 +159,19 @@ test("variante dark: do Tailwind segue o sistema e o data-theme", async ({ page 
   expect(await fundo()).not.toBe(NADA);
 });
 
+test("a barra só acompanha a rolagem em tela larga, para não cobrir o foco", async ({ page }) => {
+  await abrir(page);
+  const barra = page.locator(".vt-barra");
+  for (const [width, posicao] of [
+    [320, "static"],
+    [390, "static"],
+    [1440, "sticky"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(barra).toHaveCSS("position", posicao);
+  }
+});
+
 test("alvos de toque ≥ 44 px", async ({ page }) => {
   await abrir(page);
   const baixos = await page
@@ -171,67 +184,80 @@ test("alvos de toque ≥ 44 px", async ({ page }) => {
   expect(baixos).toEqual([]);
 });
 
-test("texto em 200% não corta", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await abrir(page);
-  await page.addStyleTag({ content: LETRA_DOBRADA });
-  const cortados = await page
-    .locator(
-      ".tecla, .tecla-tampa, .campo-entrada, .codigo, .codigo-casa, .ajuste, select, textarea, " +
-        ".acao-estado, .acao-etiqueta, .campo-rotulo, .display-rotulo, .divisao-rotulo, .bloco-titulo, " +
-        ".linha-rotulo, .sinal, .luz, .aviso, .mensagem, .bloco",
-    )
-    .evaluateAll((els) =>
+for (const width of [390, 320])
+  test(`texto em 200% não corta em ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await abrir(page);
+    await page.addStyleTag({ content: LETRA_DOBRADA });
+    const cortados = await page
+      .locator(
+        ".tecla, .tecla-tampa, .campo-entrada, .codigo, .codigo-casa, .ajuste, select, textarea, " +
+          ".acao-estado, .acao-etiqueta, .campo-rotulo, .display-rotulo, .divisao-rotulo, .bloco-titulo, " +
+          ".linha-rotulo, .sinal, .luz, .aviso, .mensagem, .bloco",
+      )
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.clientWidth > 0)
+          .filter(
+            (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+          )
+          .map(
+            (el) =>
+              `${el.closest("section[id]")?.id} ${el.className || el.tagName} "${el.textContent}" ` +
+              `${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`,
+          ),
+      );
+    expect(cortados).toEqual([]);
+    // O vidro esconde o que passa dele: cada parte da linha precisa estar inteira lá dentro.
+    const foraDoVidro = await page
+      .locator(".display-item > *, .lista-apoio > *, .lista-figura > *")
+      .evaluateAll((els) =>
+        els
+          .filter((el) => el.getClientRects().length > 0)
+          .filter((el) => {
+            const vidro = el.closest(".display-vidro")?.getBoundingClientRect();
+            const { left, right, top, bottom, width } = el.getBoundingClientRect();
+            return (
+              !vidro ||
+              width === 0 ||
+              left < vidro.left - 0.5 ||
+              right > vidro.right + 0.5 ||
+              top < vidro.top - 0.5 ||
+              bottom > vidro.bottom + 0.5 ||
+              el.scrollWidth > el.clientWidth + 1
+            );
+          })
+          .map((el) => `${el.closest("section[id]")?.id} ${el.className} "${el.textContent}"`),
+      );
+    expect(foraDoVidro).toEqual([]);
+    // O valor cresce para a esquerda, para onde não há rolagem: só a posição mostra o vazamento.
+    const numeros = await page.locator(".display-janela, .ajuste > *").evaluateAll((els) =>
       els
-        .filter((el) => el.clientWidth > 0)
-        .filter(
-          (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
-        )
-        .map(
-          (el) =>
-            `${el.closest("section[id]")?.id} ${el.className || el.tagName} "${el.textContent}" ` +
-            `${el.scrollWidth}/${el.clientWidth} ${el.scrollHeight}/${el.clientHeight}`,
-        ),
-    );
-  expect(cortados).toEqual([]);
-  // O vidro esconde o que passa dele: cada parte da linha precisa estar inteira lá dentro.
-  const foraDoVidro = await page
-    .locator(".display-item > *, .lista-apoio > *, .lista-figura > *")
-    .evaluateAll((els) =>
-      els
-        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => !el.matches(".sr-only"))
         .filter((el) => {
-          const vidro = el.closest(".display-vidro")?.getBoundingClientRect();
-          const { left, right, top, bottom, width } = el.getBoundingClientRect();
-          return (
-            !vidro ||
-            width === 0 ||
-            left < vidro.left - 0.5 ||
-            right > vidro.right + 0.5 ||
-            top < vidro.top - 0.5 ||
-            bottom > vidro.bottom + 0.5 ||
-            el.scrollWidth > el.clientWidth + 1
-          );
+          const fora = (el.closest(".display-vidro") ?? el.parentElement)?.getBoundingClientRect();
+          const { left, right } = el.getBoundingClientRect();
+          return !fora || left < fora.left - 0.5 || right > fora.right + 0.5;
         })
         .map((el) => `${el.closest("section[id]")?.id} ${el.className} "${el.textContent}"`),
     );
-  expect(foraDoVidro).toEqual([]);
-  const partidas = await page.locator(".mensagem-titulo").evaluateAll((els) =>
-    els.flatMap((el) => {
-      const texto = el.firstChild;
-      if (!texto) return [];
-      return [...(texto.textContent ?? "").matchAll(/\S+/g)]
-        .filter(({ 0: palavra, index }) => {
-          const trecho = document.createRange();
-          trecho.setStart(texto, index);
-          trecho.setEnd(texto, index + palavra.length);
-          return trecho.getClientRects().length > 1;
-        })
-        .map(([palavra]) => palavra);
-    }),
-  );
-  expect(partidas).toEqual([]);
-});
+    expect(numeros).toEqual([]);
+    const partidas = await page.locator(".mensagem-titulo").evaluateAll((els) =>
+      els.flatMap((el) => {
+        const texto = el.firstChild;
+        if (!texto) return [];
+        return [...(texto.textContent ?? "").matchAll(/\S+/g)]
+          .filter(({ 0: palavra, index }) => {
+            const trecho = document.createRange();
+            trecho.setStart(texto, index);
+            trecho.setEnd(texto, index + palavra.length);
+            return trecho.getClientRects().length > 1;
+          })
+          .map(([palavra]) => palavra);
+      }),
+    );
+    expect(partidas).toEqual([]);
+  });
 
 test("escolhas das comparações continuam depois de recarregar", async ({ page }) => {
   await abrir(page);

@@ -54,7 +54,7 @@ export function Estrutura() {
 
       <Bloco titulo="Aviso curto">
         <div className="vt-pilha">
-          <Aviso tipo="info" texto="Reconectando…" />
+          <Aviso tipo="reconectando" texto="Reconectando…" />
           <Aviso tipo="certo" texto="Código copiado" />
           <Aviso
             tipo="alerta"

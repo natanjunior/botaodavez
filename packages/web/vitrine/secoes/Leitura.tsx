@@ -28,28 +28,23 @@ const MESA = TELAO.map((item) => {
   return valor ? { ...item, valor } : item;
 });
 
-const SINAIS: readonly TipoSinal[] = [
-  "reconectando",
-  "online",
-  "segundoPlano",
-  "offline",
-  "apertou",
-  "aguardando",
-  "queimou",
-  "naoApertou",
-];
 const QUANTIDADES = [0, 1, 2, 20] as const;
 /** O pior caso primeiro: 20 letras largas, o limite do nome. */
-const PROVA = ["W".repeat(20), "Vó Maria 👵🏽🎉", ...NOMES.slice(2), "Nina"].map((nome, i) =>
-  jogador(nome, {
-    sinal: SINAIS[i % SINAIS.length] ?? "online",
-    ...(i % 2 === 0 && { valor: "0,312" }),
-  }),
+const DIFICEIS = ["W".repeat(20), "Vó Maria 👵🏽🎉", ...NOMES.slice(2), "Nina"];
+const COM_TEMPO = 14;
+/** CEN-30: só quem apertou no verde tem posição e tempo. */
+const RESULTADO = DIFICEIS.map((nome, i) => {
+  if (i >= COM_TEMPO) return jogador(nome, { sinal: i % 2 === 0 ? "queimou" : "naoApertou" });
+  const ms = 187 + 23 * i + 2 * i * i;
+  return jogador(nome, { posicao: `${i + 1}º`, valor: `0,${ms}` });
+});
+const PRESENCAS: readonly TipoSinal[] = ["reconectando", "online", "segundoPlano", "offline"];
+const PRESENTES = DIFICEIS.map((nome, i) =>
+  jogador(nome, { sinal: PRESENCAS[i % PRESENCAS.length] ?? "online" }),
 );
 
 function Prova() {
   const [quantos, setQuantos] = useState<number>(20);
-  const itens = PROVA.slice(0, quantos);
   return (
     <div className="vt-pilha" data-amostra="prova">
       {/* biome-ignore lint/a11y/useSemanticElements: fieldset traz borda e largura mínima próprias */}
@@ -67,8 +62,17 @@ function Prova() {
           </Tecla>
         ))}
       </div>
-      <DisplayLista rotulo="Em linhas" itens={itens} vazio={VAZIO} />
-      <DisplayLista rotulo="Compacto" itens={itens} modo="compacto" vazio={VAZIO} />
+      <DisplayLista
+        rotulo="Em linhas: resultado"
+        itens={RESULTADO.slice(0, quantos)}
+        vazio={VAZIO}
+      />
+      <DisplayLista
+        rotulo="Compacto: presença"
+        itens={PRESENTES.slice(0, quantos)}
+        modo="compacto"
+        vazio={VAZIO}
+      />
     </div>
   );
 }

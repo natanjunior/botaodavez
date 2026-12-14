@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Segmentos } from "./Segmentos";
 import "./Display.css";
 
@@ -31,9 +31,14 @@ export function Moldura({
   );
 }
 
-function Janela({ nome, children }: { nome: string; children: ReactNode }) {
+function Janela({ nome, casas, children }: { nome: string; casas: number; children: ReactNode }) {
   return (
-    <span className="display-janela" role="img" aria-label={nome}>
+    <span
+      className="display-janela"
+      style={{ "--casas": casas } as CSSProperties}
+      role="img"
+      aria-label={nome}
+    >
       {children}
     </span>
   );
@@ -52,7 +57,7 @@ export function DisplayNumero({
 }) {
   return (
     <Moldura lugarRotulo={lugarRotulo} faixa={<span aria-hidden="true">{rotulo}</span>}>
-      <Janela nome={`${rotulo}: ${valor || "vazio"}`}>
+      <Janela nome={`${rotulo}: ${valor || "vazio"}`} casas={casas}>
         <Segmentos valor={valor} casas={casas} />
       </Janela>
     </Moldura>
@@ -80,7 +85,7 @@ export function DisplayCodigo({
         </>
       }
     >
-      <Janela nome={`Código do jogo: ${[...codigo].join(" ") || "vazio"}`}>
+      <Janela nome={`Código do jogo: ${[...codigo].join(" ") || "vazio"}`} casas={CASAS_CODIGO}>
         <Segmentos tipo="codigo" valor={codigo} casas={CASAS_CODIGO} />
       </Janela>
     </Moldura>

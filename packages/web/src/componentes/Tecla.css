@@ -177,3 +177,25 @@
     animation: none;
   }
 }
+
+/* No alto contraste somem cor e sombra: borda em toda tecla, e a pressionada na cor de seleção. */
+@media (forced-colors: active) {
+  .tecla {
+    border: 1px solid;
+  }
+  .tecla:is(.tecla-pressionada, :active):not(:disabled, [aria-disabled="true"]) .tecla-tampa {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+    border-style: dashed;
+    color: GrayText;
+  }
+  .tecla.tecla-pressionada:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])
+    .tecla-tampa {
+    forced-color-adjust: none;
+    background: GrayText;
+    color: Canvas;
+  }
+}

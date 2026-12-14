@@ -28,3 +28,10 @@
 .segmentos-valor {
   text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
 }
+
+/* Sem a transparência, o segmento apagado acenderia: "3" viraria "83". O lugar dele continua. */
+@media (forced-colors: active) {
+  .segmentos-fantasma {
+    visibility: hidden;
+  }
+}
