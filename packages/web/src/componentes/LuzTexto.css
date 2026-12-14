@@ -1,0 +1,35 @@
+.luz {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  color: var(--tinta);
+}
+/* Furo no plástico, com a luz no fundo: escuro em cima, à esquerda, e claro na borda de baixo. */
+.luz-ponto {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--recorte);
+  border-radius: 50%;
+  background: var(--sinal-apagado);
+  box-shadow:
+    inset 1px 1px 2px rgb(0 0 0 / 0.6),
+    1px 1px 1px var(--realce);
+}
+.luz-ligada {
+  background: radial-gradient(
+    circle at 45% 40%,
+    color-mix(in srgb, var(--sinal-verde) 55%, white),
+    var(--sinal-verde) 65%
+  );
+  /* O halo é a cor vazando no plástico em volta do furo. */
+  box-shadow:
+    1px 1px 1px var(--realce),
+    0 0 3px 1px color-mix(in srgb, var(--sinal-verde) 70%, transparent),
+    0 1px 9px 3px color-mix(in srgb, var(--sinal-verde) 45%, transparent);
+}

@@ -143,19 +143,7 @@ html {
   outline: 1px solid var(--linha);
   outline-offset: -1px;
 }
-.vt-placa {
-  --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
-  --sombra: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
-  padding: 1.25rem;
-  border-radius: 0.875rem;
-  background: var(--corpo);
-  box-shadow:
-    inset 1px 1.5px 1px var(--realce),
-    inset -1px -2px 2px rgb(0 0 0 / 0.14),
-    1px 2px 3px var(--sombra),
-    5px 12px 20px -6px var(--sombra);
-}
-.vt-corpo > .vt-placa {
+.vt-corpo > .bloco {
   margin-top: 1.25rem;
 }
 .vt-nome {
@@ -182,10 +170,7 @@ html {
     1px 1px 0 var(--realce);
 }
 
-/* Amostras de tecla, sobre a mesma placa. */
-.vt-placa h3 + * {
-  margin-top: 1rem;
-}
+/* Amostras dentro dos blocos. */
 .vt-cores,
 .vt-estados,
 .vt-icones {
@@ -225,6 +210,24 @@ html {
   justify-items: center;
   gap: 0.375rem;
   font-size: 0.875rem;
+}
+
+.vt-meio {
+  align-items: center;
+}
+.vt-meio > p {
+  flex: 1 1 14rem;
+}
+.vt-pilha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+/* Duas colunas quando cabem, para comparar lado a lado. */
+.vt-pares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
 }
 
 .vt-copiar {

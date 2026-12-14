@@ -3,6 +3,8 @@ import { CREDITOS, ESTILOS_AVATAR, NOME_ESTILO } from "@/componentes/avatar/esti
 import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
 import { type IdSecao, SECOES, Secao } from "./Secao";
+import { Displays } from "./secoes/Displays";
+import { Estrutura } from "./secoes/Estrutura";
 import { Material } from "./secoes/Material";
 import { Teclas } from "./secoes/Teclas";
 import "./Vitrine.css";
@@ -13,6 +15,8 @@ const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
 const CONTEUDO: Record<IdSecao, ComponentType> = {
   material: Material,
   teclas: Teclas,
+  estrutura: Estrutura,
+  displays: Displays,
 };
 
 type Tema = "sistema" | "light" | "dark";

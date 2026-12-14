@@ -1,3 +1,5 @@
+import { Bloco } from "@/componentes/Bloco";
+
 const CORPOS = [
   { corpo: "claro", bege: "claro", nome: "Bege claro" },
   { corpo: "amarelado", bege: "amarelado", nome: "Bege amarelado" },
@@ -9,10 +11,8 @@ export function Material() {
     <div className="vt-corpos">
       {CORPOS.map(({ corpo, bege, nome }) => (
         <div key={corpo} className="vt-corpo" data-corpo={corpo} data-bege={bege}>
-          <h3>{nome}</h3>
           <p className="vt-suave">Fundo da página, com texto de apoio.</p>
-          <div className="vt-placa">
-            <p className="vt-nome">Corpo</p>
+          <Bloco titulo={nome}>
             <p>O plástico das peças, com texto comum.</p>
             <p className="vt-suave">Texto de apoio.</p>
             <p className="vt-erro">Texto de erro.</p>
@@ -22,7 +22,7 @@ export function Material() {
               <p className="vt-nome">Rebaixo</p>
               <p className="vt-suave">Onde a pessoa digita.</p>
             </div>
-          </div>
+          </Bloco>
         </div>
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { expect, type Locator, test } from "@playwright/test";
+import jsQR from "jsqr";
 import { abrir } from "./apoio";
 
 const caixa = (peca: Locator) =>
@@ -127,5 +128,68 @@ test("tecla: Enter no campo não tira o foco dele, e o toque foca a tecla", asyn
     if (hasTouch) await tecla.tap({ force });
     else await tecla.click({ force });
     await expect(tecla).toBeFocused();
+  }
+});
+
+test("divisão: rótulo no meio da linha de cima", async ({ page }) => {
+  await abrir(page);
+  const divisoes = page.locator("#estrutura fieldset");
+  expect(await divisoes.count()).toBeGreaterThan(0);
+  for (const divisao of await divisoes.all()) {
+    const grupo = await caixa(divisao);
+    const legenda = await caixa(divisao.locator("legend"));
+    const meio = (c: typeof grupo) => c.x + c.width / 2;
+    expect(Math.abs(meio(legenda) - meio(grupo))).toBeLessThanOrEqual(1);
+    // Sobre a linha, e não dentro da caixa: o navegador passa a borda pelo meio da legenda.
+    expect(Math.abs(legenda.y - grupo.y)).toBeLessThanOrEqual(1);
+    expect(legenda.width).toBeLessThan(grupo.width - 16);
+  }
+});
+
+test("luz: ligar e desligar não muda o tamanho", async ({ page }) => {
+  await abrir(page);
+  const exemplo = page.locator('#estrutura [data-amostra="luz"]');
+  const luz = exemplo.locator(".luz");
+  const { width, height } = await caixa(luz);
+  await exemplo.getByRole("button", { name: "DESLIGAR" }).click();
+  await expect(exemplo.getByRole("button", { name: "LIGAR", exact: true })).toBeVisible();
+  expect(await caixa(luz)).toMatchObject({ width, height });
+});
+
+test("display: vidro nas alturas da grade, e o valor não muda o tamanho", async ({ page }) => {
+  await abrir(page);
+  for (const [lugar, px] of [
+    ["fora", 56],
+    ["dentro", 72],
+  ] as const) {
+    const vidros = page.locator(`#displays [data-amostra="${lugar}"] .display-vidro`);
+    await expect(vidros).toHaveCount(4);
+    for (const vidro of await vidros.all()) {
+      expect(Math.abs((await caixa(vidro)).height - px)).toBeLessThanOrEqual(0.5);
+    }
+    const [cheio, vazio] = [await caixa(vidros.nth(0)), await caixa(vidros.nth(3))];
+    expect(Math.abs(cheio.width - vazio.width)).toBeLessThanOrEqual(0.5);
+  }
+});
+
+test("qr: a câmera lê o endereço nos dois temas", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await abrir(page);
+    const foto = await page.getByRole("img", { name: "QR code para entrar no jogo" }).screenshot();
+    const { pixels, largura, altura } = await page.evaluate(async (base64) => {
+      const bytes = Uint8Array.from(atob(base64), (letra) => letra.charCodeAt(0));
+      const imagem = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const tela = document.createElement("canvas");
+      tela.width = imagem.width;
+      tela.height = imagem.height;
+      const contexto = tela.getContext("2d");
+      if (!contexto) throw new Error("sem canvas");
+      contexto.drawImage(imagem, 0, 0);
+      const { data } = contexto.getImageData(0, 0, tela.width, tela.height);
+      return { pixels: Array.from(data), largura: tela.width, altura: tela.height };
+    }, foto.toString("base64"));
+    const lido = jsQR(Uint8ClampedArray.from(pixels), largura, altura);
+    expect(lido?.data, colorScheme).toBe("https://exemplo.invalid/K7M4Q");
   }
 });

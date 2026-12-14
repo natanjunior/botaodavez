@@ -82,6 +82,9 @@
   --foco: light-dark(var(--bege-foco), var(--chumbo-foco));
   /* Só sobre --corpo: no fundo amarelado não chega a 4,5:1. */
   --erro: light-dark(var(--bege-erro), var(--chumbo-erro));
+  /* Luz na quina de cima e sombra no chão: o relevo de toda peça de plástico. */
+  --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
+  --sombra: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
 }
 
 /* Iguais nos três corpos. */
@@ -110,6 +113,10 @@
   /* Sozinho tem 2:1 sobre o display: todo sinal apagado leva também o contorno. */
   --sinal-apagado: #444444;
   --sinal-contorno: #8a8c90;
+
+  /* Escuro sobre claro também no tema escuro: muita câmera não lê o QR invertido. */
+  --qr-fundo: #ffffff;
+  --qr-tinta: #0c0c0d;
 
   --amarelo: #ffc21a;
   --verde: #2fd45a;

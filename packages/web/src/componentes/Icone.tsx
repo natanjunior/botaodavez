@@ -6,6 +6,7 @@ import Dices from "lucide-react/icons/dices";
 import Eye from "lucide-react/icons/eye";
 import EyeOff from "lucide-react/icons/eye-off";
 import Flame from "lucide-react/icons/flame";
+import Info from "lucide-react/icons/info";
 import Minus from "lucide-react/icons/minus";
 import Plus from "lucide-react/icons/plus";
 import RotateCw from "lucide-react/icons/rotate-cw";
@@ -28,6 +29,7 @@ export type NomeIcone =
   | "certo"
   | "fechar"
   | "alerta"
+  | "info"
   | "mais"
   | "menos"
   | "ver"
@@ -51,6 +53,7 @@ const ICONES: Record<NomeIcone, Desenho> = {
   certo: Check,
   fechar: X,
   alerta: TriangleAlert,
+  info: Info,
   mais: Plus,
   menos: Minus,
   ver: Eye,

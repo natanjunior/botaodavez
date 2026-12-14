@@ -15,6 +15,16 @@ export const SECOES = [
     "Teclas",
     "Plástico com recorte preto em volta. Aperte cada uma: a tampa afunda e o recorte fica parado.",
   ],
+  [
+    "estrutura",
+    "Estrutura",
+    "Bloco, divisão, aviso e luz: o que organiza as outras peças e diz como estão as coisas.",
+  ],
+  [
+    "displays",
+    "Displays e QR code",
+    "Só para ler, nada aqui se toca. Compare o rótulo impresso no plástico com o rótulo aceso dentro do vidro.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 

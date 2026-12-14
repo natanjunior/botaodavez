@@ -1,70 +1,62 @@
 .display {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.625rem;
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  max-width: 100%;
+  vertical-align: top;
+}
+/* Vidro preto no fundo de um rebaixo, quase sem canto. */
+.display-vidro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 3.5rem;
+  padding: 0.25rem;
+  border-radius: 4px;
   background: var(--display);
   box-shadow:
     inset 0 2px 6px rgb(0 0 0 / 0.8),
-    0 1px 0 rgb(255 255 255 / 0.3);
+    0 0 0 1px rgb(0 0 0 / 0.25),
+    1px 2px 0 var(--realce);
+}
+.display-dentro .display-vidro {
+  grid-template-rows: auto 1fr;
+  min-height: 4.5rem;
 }
 .display-janela {
-  display: block;
-  max-width: 100%;
-}
-.display-segmentos {
-  display: inline-grid;
-  position: relative;
-  color: var(--segmento);
-  line-height: 1;
-  white-space: nowrap;
-  font-variant-ligatures: none;
-}
-.display-numero {
-  font-family: var(--fonte-numero), monospace;
-  font-weight: 700;
-  font-size: clamp(2rem, 9vw, 2.75rem);
-}
-.display-codigo {
-  font-family: var(--fonte-codigo), monospace;
-  font-weight: 700;
-  font-size: clamp(1.75rem, 8vw, 2.25rem);
-  letter-spacing: 0.08em;
-}
-.display-fantasma,
-.display-valor {
-  grid-area: 1 / 1;
+  align-self: center;
   justify-self: end;
+  padding-inline: 0.5rem;
+  font-size: min(2.25rem, 12vw);
+  line-height: 1;
 }
-.display-fantasma {
-  color: color-mix(in srgb, var(--segmento) 9%, transparent);
+.display-janela > .segmentos {
+  /* Sem isto, a linha de texto em volta somaria altura ao vidro. */
+  display: grid;
 }
-/* Segmento apagado é desenho, não texto: fica fora do HTML e da regra de contraste. */
-.display-fantasma::before {
-  content: attr(data-segmentos);
-}
-.display-valor {
-  text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
-}
+
 .display-rotulo {
-  align-self: stretch;
-  font-family: var(--fonte-rotulo);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.25rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--display-tinta);
-  text-align: right;
+  color: var(--tinta);
 }
-.display-codigo-caixa {
-  align-items: center;
+.display-dentro .display-rotulo {
+  padding-inline: 0.5rem;
+  border-radius: 2px;
+  background: var(--segmento);
+  color: var(--display);
 }
 .codigo-legivel {
-  font-family: var(--fonte-rotulo);
-  font-size: 0.875rem;
   font-weight: 600;
-  letter-spacing: 0.3em;
-  color: var(--display-tinta);
+  letter-spacing: 0.16em;
 }

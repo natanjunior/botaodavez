@@ -56,6 +56,8 @@ const PARES = [
   ["--sinal-vermelho", "--display", 3],
   ["--sinal-azul", "--display", 3],
   ["--sinal-contorno", "--display", 3],
+  ["--sinal-verde", "--recorte", 3],
+  ["--qr-tinta", "--qr-fundo", 7],
   ["--botao-tinta-escura", "--amarelo", 3],
   ["--botao-tinta-escura", "--verde", 3],
   ["--botao-tinta-escura", "--dourado", 3],

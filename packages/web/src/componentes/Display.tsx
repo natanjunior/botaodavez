@@ -1,56 +1,78 @@
+import type { ReactNode } from "react";
+import { Segmentos } from "./Segmentos";
 import "./Display.css";
 
-/**
- * A DSEG7 não tem vírgula (o navegador cairia em outra fonte e o número
- * desalinharia), mas o ponto tem largura zero: o valor é desenhado com ponto
- * sobre o fantasma "8.888", e a vírgula fica só no rótulo acessível.
- */
-function fantasmaNumerico(valor: string, casas: number): string {
-  const indice = valor.indexOf(",");
-  const decimais = indice === -1 ? 0 : valor.slice(indice + 1).replace(/\D/g, "").length;
-  const digitos = "8".repeat(casas);
-  if (decimais === 0 || decimais >= casas) return digitos;
-  return `${digitos.slice(0, casas - decimais)}.${digitos.slice(casas - decimais)}`;
+/** "fora": impresso no plástico, acima do vidro. "dentro": em preto, numa faixa acesa. */
+export type LugarRotulo = "fora" | "dentro";
+
+const CASAS_CODIGO = 5;
+
+function Moldura({
+  nome,
+  faixa,
+  lugarRotulo,
+  children,
+}: {
+  nome: string;
+  faixa: ReactNode;
+  lugarRotulo: LugarRotulo;
+  children: ReactNode;
+}) {
+  const rotulo = <span className="display-rotulo">{faixa}</span>;
+  return (
+    <div className={`display display-${lugarRotulo}`}>
+      {lugarRotulo === "fora" && rotulo}
+      <div className="display-vidro">
+        {lugarRotulo === "dentro" && rotulo}
+        <span className="display-janela" role="img" aria-label={nome}>
+          {children}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 export function DisplayNumero({
   valor,
   casas,
   rotulo,
+  lugarRotulo = "fora",
 }: {
   valor: string;
   casas: number;
   rotulo: string;
+  lugarRotulo?: LugarRotulo;
 }) {
   return (
-    <div className="display">
-      <span className="display-janela" role="img" aria-label={`${rotulo}: ${valor}`}>
-        <span className="display-segmentos display-numero" aria-hidden="true">
-          <span className="display-fantasma" data-segmentos={fantasmaNumerico(valor, casas)} />
-          <span className="display-valor">{valor.replace(",", ".")}</span>
-        </span>
-      </span>
-      <span className="display-rotulo" aria-hidden="true">
-        {rotulo}
-      </span>
-    </div>
+    <Moldura
+      nome={`${rotulo}: ${valor || "vazio"}`}
+      lugarRotulo={lugarRotulo}
+      faixa={<span aria-hidden="true">{rotulo}</span>}
+    >
+      <Segmentos valor={valor} casas={casas} />
+    </Moldura>
   );
 }
 
-export function DisplayCodigo({ codigo }: { codigo: string }) {
+export function DisplayCodigo({
+  codigo,
+  lugarRotulo = "fora",
+}: {
+  codigo: string;
+  lugarRotulo?: LugarRotulo;
+}) {
   return (
-    <div className="display display-codigo-caixa">
-      <span
-        className="display-janela"
-        role="img"
-        aria-label={`Código do jogo: ${[...codigo].join(" ")}`}
-      >
-        <span className="display-segmentos display-codigo" aria-hidden="true">
-          <span className="display-fantasma" data-segmentos={"~".repeat(codigo.length)} />
-          <span className="display-valor">{codigo}</span>
-        </span>
-      </span>
-      <span className="codigo-legivel">{codigo}</span>
-    </div>
+    <Moldura
+      nome={`Código do jogo: ${[...codigo].join(" ") || "vazio"}`}
+      lugarRotulo={lugarRotulo}
+      faixa={
+        <>
+          <span aria-hidden="true">CÓDIGO</span>
+          {codigo && <span className="codigo-legivel">{codigo}</span>}
+        </>
+      }
+    >
+      <Segmentos tipo="codigo" valor={codigo} casas={CASAS_CODIGO} />
+    </Moldura>
   );
 }

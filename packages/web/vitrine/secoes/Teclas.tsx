@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { Bloco } from "@/componentes/Bloco";
 import { Icone, type NomeIcone } from "@/componentes/Icone";
 import { type AlturaTecla, type CorTecla, Tecla } from "@/componentes/Tecla";
 import { TeclaIcone } from "@/componentes/TeclaIcone";
@@ -28,6 +29,7 @@ const NOMES_ICONE: Record<NomeIcone, string> = {
   certo: "Certo",
   fechar: "Fechar",
   alerta: "Alerta",
+  info: "Informação",
   mais: "Mais",
   menos: "Menos",
   ver: "Ver",
@@ -88,8 +90,7 @@ function Trocar() {
 export function Teclas() {
   return (
     <>
-      <div className="vt-placa">
-        <h3>Cores e alturas</h3>
+      <Bloco titulo="Cores e alturas">
         <div className="vt-cores" data-amostra="cores">
           {CORES.map(({ cor, nome, uso, texto }) => (
             <div key={cor} className="vt-cor">
@@ -105,10 +106,9 @@ export function Teclas() {
             </div>
           ))}
         </div>
-      </div>
+      </Bloco>
 
-      <div className="vt-placa">
-        <h3>Estados</h3>
+      <Bloco titulo="Estados">
         <div className="vt-estados">
           <Estado nome="Pressionada: aperte para soltar">
             <Alternar />
@@ -133,10 +133,9 @@ export function Teclas() {
             </Tecla>
           </Estado>
         </div>
-      </div>
+      </Bloco>
 
-      <div className="vt-placa">
-        <h3>Teclas de ícone</h3>
+      <Bloco titulo="Teclas de ícone">
         <div className="vt-fileira" data-amostra="icones">
           {TECLAS_ICONE.map(({ altura, icone, rotulo }) => (
             <TeclaIcone
@@ -156,7 +155,7 @@ export function Teclas() {
             </li>
           ))}
         </ul>
-      </div>
+      </Bloco>
     </>
   );
 }

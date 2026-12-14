@@ -1,0 +1,26 @@
+/* Moldura de plástico em relevo, com o código no fundo de um recorte. */
+.qr {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.75rem;
+  border-radius: 0.625rem;
+  background: var(--corpo);
+  box-shadow:
+    inset 1px 1.5px 1px var(--realce),
+    inset -1px -2px 2px rgb(0 0 0 / 0.14),
+    1px 2px 3px var(--sombra),
+    3px 7px 12px -4px var(--sombra);
+}
+.qr-codigo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 2px;
+  background: var(--qr-fundo);
+  box-shadow:
+    0 0 0 2px var(--recorte),
+    1px 3px 0 1px var(--realce);
+}
+.qr-modulos {
+  fill: var(--qr-tinta);
+}
