@@ -123,6 +123,6 @@ test("jogo encerrado recusa qualquer comando antes da permissão", () => {
 
 test("comando permitido de task futura ainda não está implementado", () => {
   const e = jogoCom(["ana"]);
-  expect(() => reduzir(e, ORGANIZADOR, escalar(["ana"]), 0)).toThrow("não implementado");
+  expect(() => reduzir(e, ORGANIZADOR, parar(), 0)).toThrow("não implementado");
   expect(() => reduzir(e, SISTEMA, tique(), 0)).toThrow("não implementado");
 });
