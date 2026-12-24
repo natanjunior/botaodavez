@@ -1,7 +1,16 @@
 import { duracaoAmarelo } from "./config.ts";
 import { rodadaEmAndamento, ultimaRodada } from "./jogo.ts";
 import { calcularResultado } from "./resultado.ts";
-import type { Comando, EstadoJogo, Evento, Recusa, Resposta, Rodada, Saida } from "./tipos.ts";
+import type {
+  Comando,
+  EstadoJogo,
+  Evento,
+  Recusa,
+  Resposta,
+  ResultadoRodada,
+  Rodada,
+  Saida,
+} from "./tipos.ts";
 
 type DoTipo<T extends Comando["tipo"]> = Extract<Comando, { tipo: T }>;
 
@@ -39,24 +48,70 @@ export function escalar(estado: EstadoJogo, comando: DoTipo<"escalar">): Saida {
 export function jogar(estado: EstadoJogo, comando: DoTipo<"jogar">, agora: number): Saida {
   const bloqueio = bloqueioJogar(estado);
   if (bloqueio !== null) return { ok: false, recusa: bloqueio };
+  return iniciarRodada(
+    estado,
+    ignorarEmpatePendente(estado),
+    { ...comando, escalados: [...estado.escalacao], desempateDe: null },
+    agora,
+  );
+}
+
+/**
+ * Nova rodada só com os empatados, com a mesma trava do "Jogar" (CEN-47). A escalação não muda.
+ */
+export function desempatar(
+  estado: EstadoJogo,
+  comando: DoTipo<"desempatar">,
+  agora: number,
+): Saida {
+  const empate = empatePendente(estado);
+  if (empate === null) return recusa("semEmpate");
+  const escalados = [...empate.resultado.vencedores];
+  const bloqueio = bloqueioJogar(estado, escalados);
+  if (bloqueio !== null) return { ok: false, recusa: bloqueio };
+  return iniciarRodada(
+    estado,
+    resolverEmpate(estado, empate, "desempatado"),
+    { ...comando, escalados, desempateDe: empate.rodada.id },
+    agora,
+  );
+}
+
+/** "Os dois ganham": todos os empatados vencem (CEN-48). */
+export function dividirEmpate(estado: EstadoJogo): Saida {
+  const empate = empatePendente(estado);
+  if (empate === null) return recusa("semEmpate");
+  return {
+    ok: true,
+    estado: { ...estado, rodadas: resolverEmpate(estado, empate, "dividido") },
+    eventos: [{ tipo: "empateDividido", rodadaId: empate.rodada.id }],
+  };
+}
+
+/** Acrescenta a rodada às `anteriores`, que já vêm com o empate da última resolvido. */
+function iniciarRodada(
+  estado: EstadoJogo,
+  anteriores: Rodada[],
+  nova: { rodadaId: string; sorteio: number; escalados: string[]; desempateDe: string | null },
+  agora: number,
+): Saida {
   // Mensagem repetida (B-06).
-  if (estado.rodadas.some((r) => r.id === comando.rodadaId))
-    return { ok: false, recusa: { codigo: "rodadaFechada" } };
+  if (estado.rodadas.some((r) => r.id === nova.rodadaId)) return recusa("rodadaFechada");
   const rodada: Rodada = {
-    id: comando.rodadaId,
+    id: nova.rodadaId,
     numero: estado.rodadas.length + 1,
-    escalados: [...estado.escalacao],
-    duracaoAmareloMs: duracaoAmarelo(comando.sorteio, estado.config),
+    escalados: nova.escalados,
+    duracaoAmareloMs: duracaoAmarelo(nova.sorteio, estado.config),
     iniciadaEm: agora,
     respostas: {},
     estado: "emAndamento",
     fechadaEm: null,
     resultado: null,
-    desempateDe: null,
+    desempateDe: nova.desempateDe,
   };
   return {
     ok: true,
-    estado: { ...estado, rodadas: [...ignorarEmpatePendente(estado), rodada] },
+    estado: { ...estado, rodadas: [...anteriores, rodada] },
     eventos: [
       {
         tipo: "rodadaComecou",
@@ -70,19 +125,35 @@ export function jogar(estado: EstadoJogo, comando: DoTipo<"jogar">, agora: numbe
   };
 }
 
+type EmpatePendente = { rodada: Rodada; resultado: ResultadoRodada };
+
+/** Só o empate da última rodada ainda pode ser decidido. */
+function empatePendente(estado: EstadoJogo): EmpatePendente | null {
+  const rodada = ultimaRodada(estado);
+  if (rodada?.resultado?.empate !== "pendente") return null;
+  return { rodada, resultado: rodada.resultado };
+}
+
+/** As rodadas com o empate da última marcado com o destino dele. */
+function resolverEmpate(
+  estado: EstadoJogo,
+  { rodada, resultado }: EmpatePendente,
+  empate: ResultadoRodada["empate"],
+): Rodada[] {
+  return comRodada(estado, { ...rodada, resultado: { ...resultado, empate } }).rodadas;
+}
+
 /** Jogar de novo sem resolver o empate: ninguém vence a rodada anterior. */
 function ignorarEmpatePendente(estado: EstadoJogo): Rodada[] {
-  const ultima = ultimaRodada(estado);
-  if (ultima?.resultado?.empate !== "pendente") return estado.rodadas;
-  const resolvida: Rodada = { ...ultima, resultado: { ...ultima.resultado, empate: "ignorado" } };
-  return [...estado.rodadas.slice(0, -1), resolvida];
+  const empate = empatePendente(estado);
+  return empate === null ? estado.rodadas : resolverEmpate(estado, empate, "ignorado");
 }
 
 function recusa(codigo: Recusa["codigo"]): Saida {
   return { ok: false, recusa: { codigo } };
 }
 
-/** Troca a última rodada, que é sempre a que está em andamento. */
+/** Troca a última rodada. */
 function comRodada(estado: EstadoJogo, rodada: Rodada): EstadoJogo {
   return { ...estado, rodadas: [...estado.rodadas.slice(0, -1), rodada] };
 }

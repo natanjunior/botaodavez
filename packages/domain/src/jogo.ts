@@ -2,7 +2,16 @@ import { CONFIG_JOGO_PADRAO, type ConfigJogo } from "./config.ts";
 import { aceitar, pedirEntrada, recusar, renomear, sair, tirarDoJogo } from "./entrada.ts";
 import { podeExecutar } from "./permissoes.ts";
 import { mudarPresenca } from "./presenca.ts";
-import { escalar, fecharSem, jogar, parar, responder, tique } from "./rodada.ts";
+import {
+  desempatar,
+  dividirEmpate,
+  escalar,
+  fecharSem,
+  jogar,
+  parar,
+  responder,
+  tique,
+} from "./rodada.ts";
 import type { Ator, Comando, EstadoJogo, Participacao, Rodada, Saida } from "./tipos.ts";
 
 /** O servidor passa `nome: nomePadraoJogo(agora)`. */
@@ -52,7 +61,9 @@ export function reduzir(estado: EstadoJogo, ator: Ator, comando: Comando, agora:
     case "tique":
       return tique(estado, agora);
     case "desempatar":
+      return desempatar(estado, comando, agora);
     case "dividirEmpate":
+      return dividirEmpate(estado);
     case "encerrar":
     case "renomearJogo":
       throw new Error("não implementado");

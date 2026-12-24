@@ -124,3 +124,24 @@ export function jogoCom(ids: string[], agora = 0): EstadoJogo {
     ]),
   );
 }
+
+/**
+ * Uma rodada completa: escala quem está em `respostas` (nessa ordem), joga e cada um responde.
+ * O sorteio 0.45 dá 2400 ms de amarelo.
+ */
+export function disputar(
+  estado: EstadoJogo,
+  rodadaId: string,
+  respostas: Record<string, Resposta>,
+  agora = 0,
+): EstadoJogo {
+  return aplicar(estado, [
+    [ORGANIZADOR, escalar(Object.keys(respostas)), agora],
+    [ORGANIZADOR, jogar(rodadaId, 0.45), agora],
+    ...Object.entries(respostas).map(([id, resposta]): [Ator, Comando, number] => [
+      jogador(id),
+      responder(rodadaId, resposta),
+      agora + 3000,
+    ]),
+  ]);
+}
