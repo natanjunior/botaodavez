@@ -132,6 +132,9 @@
   --fonte-rotulo: "Barlow Semi Condensed", system-ui, sans-serif;
   --fonte-numero: "DSEG7 Classic";
   --fonte-codigo: "DSEG14 Classic";
+
+  /* Sai rápido e assenta devagar: a tecla que afunda, o botão da rodada e a janela que entra. */
+  --curva-saida: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {

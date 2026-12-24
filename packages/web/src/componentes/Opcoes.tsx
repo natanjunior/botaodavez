@@ -1,6 +1,7 @@
 import { RadioGroup } from "radix-ui";
 import { type CSSProperties, useId } from "react";
 import { classesTecla, TampaTecla } from "./Tecla";
+import "./Rotulo.css";
 import "./Campo.css";
 import "./Opcoes.css";
 
@@ -21,7 +22,7 @@ export function Opcoes<T extends string>({
   const idRotulo = useId();
   return (
     <div className="campo">
-      <span id={idRotulo} className="campo-rotulo">
+      <span id={idRotulo} className="campo-rotulo rotulo-impresso">
         {rotulo}
       </span>
       <RadioGroup.Root

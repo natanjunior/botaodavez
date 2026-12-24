@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Segmentos } from "./Segmentos";
+import "./Rotulo.css";
 import "./Display.css";
 
 const CASAS_CODIGO = 5;
@@ -16,7 +17,7 @@ export function Moldura({
 }) {
   return (
     <div className={`display${largo ? " display-largo" : ""}`}>
-      {faixa && <span className="display-rotulo">{faixa}</span>}
+      {faixa && <span className="display-rotulo rotulo-impresso">{faixa}</span>}
       <div className="display-vidro">{children}</div>
     </div>
   );

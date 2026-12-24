@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ConteudoItem, classesItem, type ItemLista } from "./DisplayLista";
 import { Segmentos } from "./Segmentos";
+import "./Rotulo.css";
 import "./LinhaAcao.css";
 
 type UmaInformacao = {
@@ -33,7 +34,7 @@ export function ListaAcoes({
         style={{ "--teclas": Math.max(1, dasTeclas.length) } as CSSProperties}
       >
         {doDisplay && (
-          <div className="acoes-colunas" aria-hidden="true">
+          <div className="acoes-colunas rotulo-impresso" aria-hidden="true">
             <span>{doDisplay}</span>
             <div className="linha-teclas">
               {dasTeclas.map((coluna) => (

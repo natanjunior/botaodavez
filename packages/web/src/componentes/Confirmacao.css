@@ -15,7 +15,7 @@
   max-width: 28rem;
   margin: auto;
   padding: 1.25rem;
-  animation: janela-entrar 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: janela-entrar 180ms var(--curva-saida);
 }
 @keyframes janela-entrar {
   from {

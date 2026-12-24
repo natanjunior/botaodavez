@@ -48,12 +48,6 @@
   column-gap: 0.75rem;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--tinta);
 }
 .codigo-legivel {
   font-weight: 600;

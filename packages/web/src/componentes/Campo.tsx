@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { Icone } from "./Icone";
+import "./Rotulo.css";
 import "./Campo.css";
 
 export type LigacaoCampo = {
@@ -31,7 +32,7 @@ export function Campo({
   const aviso = erro || ajuda;
   return (
     <div className="campo">
-      <label className="campo-rotulo" htmlFor={idCampo}>
+      <label className="campo-rotulo rotulo-impresso" htmlFor={idCampo}>
         {rotulo}
       </label>
       {children({
