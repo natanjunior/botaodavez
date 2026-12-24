@@ -253,12 +253,7 @@ html {
   gap: 1.25rem;
 }
 
-/* Botão da rodada: duas variações lado a lado no computador, uma por vez no celular. */
-.vt-botoes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
-  gap: 1.5rem;
-}
+/* Botão da rodada. */
 .vt-jogavel {
   display: grid;
   gap: 2rem;
@@ -277,8 +272,9 @@ html {
   outline: 3px solid var(--foco);
   outline-offset: -3px;
 }
-/* Em exposição: amarelo e verde também deixam a fileira e a página correrem. */
-.vt-oito .botao-rodada[data-variacao] {
+/* Em exposição: amarelo e verde também deixam a fileira e a página correrem. O li vence a regra
+   da peça, que tem o mesmo peso de classes. */
+.vt-oito > li .botao-rodada {
   touch-action: manipulation;
 }
 .vt-oito p {

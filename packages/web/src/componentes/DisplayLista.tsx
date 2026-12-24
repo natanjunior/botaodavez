@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Avatar } from "./avatar/Avatar";
 import type { DadosAvatar } from "./avatar/estilos";
-import { type LugarRotulo, Moldura } from "./Display";
+import { Moldura } from "./Display";
 import { ValorSegmentos } from "./Segmentos";
 import { Sinal, TEXTO_SINAL, type TipoSinal } from "./Sinal";
 import "./DisplayLista.css";
@@ -85,14 +85,12 @@ export function DisplayLista({
   modo = "linhas",
   vazio,
   carregando = false,
-  lugarRotulo = "fora",
 }: {
   rotulo: string;
   itens: readonly ItemLista[];
   modo?: "linhas" | "compacto";
   vazio: string;
   carregando?: boolean;
-  lugarRotulo?: LugarRotulo;
 }) {
   const compacto = modo === "compacto";
   const temItens = itens.length > 0;
@@ -106,7 +104,7 @@ export function DisplayLista({
   // Com itens, o nome da lista já diz o rótulo: impresso, ele seria lido de novo.
   const rotuloImpresso = <span aria-hidden={temItens || undefined}>{rotulo}</span>;
   return (
-    <Moldura largo lugarRotulo={lugarRotulo} faixa={rotuloImpresso}>
+    <Moldura largo faixa={rotuloImpresso}>
       <div className="lista-caixa">
         <div aria-busy={carregando}>
           {temItens && (

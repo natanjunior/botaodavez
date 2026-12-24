@@ -1,5 +1,5 @@
 /** "ok" = aprovo, "adj" = ajustar. */
-export type Marca = { v: "ok" | "adj" | ""; nota: string; escolha: string[] };
+export type Marca = { v: "ok" | "adj" | ""; nota: string };
 export type Revisao = { marcas: Record<string, Marca>; compartilhada: boolean };
 
 type Documento = { id: string; exists: boolean; data(): unknown };
@@ -26,10 +26,11 @@ const PAUSA_NOTA_MS = 400;
 /** O que vem do navegador ou do db não é confiável: fora do formato, é como se não existisse. */
 function lerMarca(dado: unknown): Marca | null {
   if (typeof dado !== "object" || dado === null) return null;
-  const { v, nota, escolha } = dado as Record<string, unknown>;
+  // A escolha das comparações, que saíram da página, fica de fora mesmo que venha junto.
+  const { v, nota } = dado as Record<string, unknown>;
   if (v !== "ok" && v !== "adj" && v !== "") return null;
-  if (typeof nota !== "string" || !Array.isArray(escolha)) return null;
-  return { v, nota, escolha: escolha.filter((item) => typeof item === "string") };
+  if (typeof nota !== "string") return null;
+  return { v, nota };
 }
 
 function lerMarcas(pares: [string, unknown][]): Map<string, Marca> {
@@ -182,10 +183,7 @@ export function abrirRevisao(
   return {
     async salvar(bloco, marca) {
       const antes = marcas.get(bloco);
-      const soNota =
-        marca.nota !== (antes?.nota ?? "") &&
-        marca.v === (antes?.v ?? "") &&
-        JSON.stringify(marca.escolha) === JSON.stringify(antes?.escolha ?? []);
+      const soNota = marca.nota !== (antes?.nota ?? "") && marca.v === (antes?.v ?? "");
       marcas.set(bloco, marca);
       pendentes.add(bloco);
       const guardou = gravarLocal();

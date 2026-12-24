@@ -26,7 +26,7 @@ const JOGADORES: readonly ItemLista[] = [
 function Jogadores() {
   const [jogadores, setJogadores] = useState(JOGADORES);
   const [escalados, setEscalados] = useState<readonly string[]>(["Pedro"]);
-  const [remover, setRemover] = useState<string>();
+  const [tirar, setTirar] = useState<string>();
   const escalar = (nome: string, entra: boolean) =>
     setEscalados(entra ? [...escalados, nome] : escalados.filter((outro) => outro !== nome));
   return (
@@ -48,8 +48,8 @@ function Jogadores() {
                 <TeclaIcone
                   cor="cinzaClara"
                   icone="remover"
-                  rotulo={`Remover ${item.nome} do jogo`}
-                  onClick={() => setRemover(item.nome)}
+                  rotulo={`Tirar ${item.nome} do jogo`}
+                  onClick={() => setTirar(item.nome)}
                 />
               </>
             }
@@ -57,12 +57,12 @@ function Jogadores() {
         ))}
       </ListaAcoes>
       <Confirmacao
-        aberta={remover !== undefined}
-        onFechar={() => setRemover(undefined)}
-        titulo={`Remover ${remover} do jogo?`}
-        consequencia={`${remover} sai da sala, mas pode pedir para entrar de novo.`}
-        textoConfirmar="REMOVER"
-        onConfirmar={() => setJogadores(jogadores.filter(({ nome }) => nome !== remover))}
+        aberta={tirar !== undefined}
+        onFechar={() => setTirar(undefined)}
+        titulo={`Tirar ${tirar} do jogo?`}
+        consequencia={`${tirar} sai da sala, mas pode pedir para entrar de novo.`}
+        textoConfirmar="TIRAR"
+        onConfirmar={() => setJogadores(jogadores.filter(({ nome }) => nome !== tirar))}
       />
     </>
   );

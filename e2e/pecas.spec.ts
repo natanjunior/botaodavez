@@ -156,19 +156,17 @@ test("luz: ligar e desligar não muda o tamanho", async ({ page }) => {
   expect(await caixa(luz)).toMatchObject({ width, height });
 });
 
-test("display: vidro nas alturas da grade, e o valor não muda o tamanho", async ({ page }) => {
+test("display: vidro na altura da grade, e o valor não muda o tamanho", async ({ page }) => {
   await abrir(page);
-  for (const [lugar, px] of [
-    ["fora", 56],
-    ["dentro", 72],
-  ] as const) {
-    const vidros = page.locator(`#rotulo [data-amostra="${lugar}"] .display-vidro`);
-    await expect(vidros).toHaveCount(4);
-    for (const vidro of await vidros.all()) {
-      expect(Math.abs((await caixa(vidro)).height - px)).toBeLessThanOrEqual(0.5);
-    }
-    const [cheio, vazio] = [await caixa(vidros.nth(0)), await caixa(vidros.nth(3))];
-    expect(Math.abs(cheio.width - vazio.width)).toBeLessThanOrEqual(0.5);
+  // Os três com valor e, na mesma ordem, os três vazios.
+  const vidros = page.locator("#displays .vt-fileira .display-vidro");
+  await expect(vidros).toHaveCount(6);
+  for (const vidro of await vidros.all()) {
+    expect(Math.abs((await caixa(vidro)).height - 56)).toBeLessThanOrEqual(0.5);
+  }
+  for (let i = 0; i < 3; i++) {
+    const [cheio, vazio] = [await caixa(vidros.nth(i)), await caixa(vidros.nth(i + 3))];
+    expect(Math.abs(cheio.width - vazio.width), `display ${i + 1}`).toBeLessThanOrEqual(0.5);
   }
 });
 

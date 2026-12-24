@@ -42,7 +42,7 @@ test("escolha de avatar mostra o crédito", () => {
 test("sortear escolhe a semente nova, no estilo que existe", async () => {
   const aoMudar = vi.fn();
   montar("Ana", aoMudar, "bottts");
-  await userEvent.click(screen.getByRole("button", { name: "Sortear outro" }));
+  await userEvent.click(screen.getByRole("button", { name: "SORTEAR OUTRO" }));
   expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: "nova" });
 });
 
@@ -50,7 +50,7 @@ test("sortear avisa o leitor de tela, também na segunda vez", async () => {
   montar("Ana");
   const aviso = screen.getByRole("status");
   expect(aviso.textContent).toBe("");
-  const sortear = screen.getByRole("button", { name: "Sortear outro" });
+  const sortear = screen.getByRole("button", { name: "SORTEAR OUTRO" });
   await userEvent.click(sortear);
   const primeiro = aviso.textContent;
   expect(primeiro?.trim()).toBe("Novo avatar sorteado");

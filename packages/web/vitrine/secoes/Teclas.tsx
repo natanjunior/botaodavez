@@ -25,7 +25,7 @@ const NOMES_ICONE: Record<NomeIcone, string> = {
   mudo: "Mudo",
   copiar: "Copiar",
   voltar: "Voltar",
-  remover: "Remover",
+  remover: "Tirar do jogo",
   certo: "Certo",
   fechar: "Fechar",
   alerta: "Alerta",

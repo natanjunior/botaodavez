@@ -2,9 +2,8 @@ import { type ComponentType, memo, useEffect, useRef, useState } from "react";
 import { CREDITOS, ESTILOS_AVATAR, NOME_ESTILO } from "@/componentes/avatar/estilos";
 import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
-import { type IdSecao, type PropsConteudo, SECOES, Secao } from "./Secao";
+import { type IdSecao, SECOES, Secao } from "./Secao";
 import { Botao } from "./secoes/Botao";
-import { Bege as CompararBege, Rotulo } from "./secoes/Comparar";
 import { Displays } from "./secoes/Displays";
 import { Encaixes } from "./secoes/Encaixes";
 import { Entradas } from "./secoes/Entradas";
@@ -15,16 +14,14 @@ import { Montagem } from "./secoes/Montagem";
 import { Teclas } from "./secoes/Teclas";
 import "./Vitrine.css";
 
-const MARCA_VAZIA: Marca = { v: "", nota: "", escolha: [] };
+const MARCA_VAZIA: Marca = { v: "", nota: "" };
 
 /** Quem ignora as propriedades não é redesenhado a cada letra de um comentário. */
 const parada = (Conteudo: ComponentType) => memo(Conteudo, () => true);
 
 /** O que cada seção mostra: uma linha nova em SECOES não compila sem a sua aqui. */
-const CONTEUDO: Record<IdSecao, ComponentType<PropsConteudo>> = {
-  botao: Botao,
-  bege: CompararBege,
-  rotulo: Rotulo,
+const CONTEUDO: Record<IdSecao, ComponentType> = {
+  botao: parada(Botao),
   material: parada(Material),
   teclas: parada(Teclas),
   entradas: parada(Entradas),
@@ -36,7 +33,6 @@ const CONTEUDO: Record<IdSecao, ComponentType<PropsConteudo>> = {
 };
 
 type Tema = "sistema" | "light" | "dark";
-type Bege = "claro" | "amarelado";
 type Visao = "normal" | "deuteranopia" | "protanopia";
 
 /** Machado 2009, intensidade 1,0: uma linha por cor (R, G, B) e a do alfa. */
@@ -60,15 +56,6 @@ function useTema() {
     setTema(novo);
   }
   return [tema, mudar] as const;
-}
-
-function useBege() {
-  const [bege, setBege] = useState<Bege>("claro");
-  function mudar(novo: Bege) {
-    document.documentElement.setAttribute("data-bege", novo);
-    setBege(novo);
-  }
-  return [bege, mudar] as const;
 }
 
 const CONECTANDO = "Conectando…";
@@ -134,10 +121,9 @@ function useRevisao() {
 
 function textoDaRevisao(marcas: Record<string, Marca>): string {
   return SECOES.map(([id, titulo]) => {
-    const { v, nota, escolha } = marcas[id] ?? MARCA_VAZIA;
+    const { v, nota } = marcas[id] ?? MARCA_VAZIA;
     const situacao = v === "ok" ? "aprovo" : v === "adj" ? "AJUSTAR" : "(sem revisão)";
-    const escolhido = escolha.length > 0 ? ` [${escolha.join(", ")}]` : "";
-    return `${titulo}: ${situacao}${escolhido}${nota ? ` - ${nota}` : ""}`;
+    return `${titulo}: ${situacao}${nota ? ` - ${nota}` : ""}`;
   }).join("\n");
 }
 
@@ -199,7 +185,6 @@ function Creditos() {
 
 export function Vitrine() {
   const [tema, mudarTema] = useTema();
-  const [bege, mudarBege] = useBege();
   const [visao, setVisao] = useState<Visao>("normal");
   const { marcas, aviso, marcar } = useRevisao();
   const revisados = SECOES.filter(([id]) => marcas[id]?.v).length;
@@ -227,14 +212,6 @@ export function Vitrine() {
             <option value="sistema">Tema: sistema</option>
             <option value="light">Tema: claro</option>
             <option value="dark">Tema: escuro</option>
-          </select>
-          <select
-            aria-label="Bege"
-            value={bege}
-            onChange={(evento) => mudarBege(evento.target.value as Bege)}
-          >
-            <option value="claro">Bege: claro</option>
-            <option value="amarelado">Bege: amarelado</option>
           </select>
           <select
             aria-label="Visão"
@@ -271,10 +248,7 @@ export function Vitrine() {
               marca={marcas[id] ?? MARCA_VAZIA}
               onMarca={(mudanca) => marcar(id, mudanca)}
             >
-              <Conteudo
-                escolha={(marcas[id] ?? MARCA_VAZIA).escolha}
-                onEscolher={(escolha) => marcar(id, { escolha })}
-              />
+              <Conteudo />
             </Secao>
           );
         })}

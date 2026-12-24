@@ -2,13 +2,10 @@ import { globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { contraste } from "./contraste.ts";
 
-type Corpo = "claro" | "amarelado" | "chumbo";
-const CORPOS: readonly Corpo[] = ["claro", "amarelado", "chumbo"];
+type Corpo = "bege" | "chumbo";
+const CORPOS: readonly Corpo[] = ["bege", "chumbo"];
 
 const css = readFileSync("src/estilo/tokens.css", "utf8");
-const BLOCO_AMARELADO = /\[data-bege="amarelado"\]\s*\{[^}]*\}/;
-const amarelado = BLOCO_AMARELADO.exec(css)?.[0] ?? "";
-const comum = css.replace(BLOCO_AMARELADO, "");
 
 function declarado(token: string, bloco: string): string | undefined {
   return new RegExp(`(?<![\\w-])${token}:\\s*([^;]+);`).exec(bloco)?.[1]?.trim();
@@ -16,8 +13,7 @@ function declarado(token: string, bloco: string): string | undefined {
 
 /** Segue light-dark() e var() até chegar ao #rrggbb que vale naquele corpo. */
 function cor(token: string, corpo: Corpo): string {
-  let valor =
-    (corpo === "amarelado" ? declarado(token, amarelado) : undefined) ?? declarado(token, comum);
+  let valor = declarado(token, css);
   if (!valor) throw new Error(`Token ausente em tokens.css: ${token}`);
   const dupla = /^light-dark\(\s*([^,]+?)\s*,\s*([^,]+?)\s*\)$/.exec(valor);
   if (dupla) valor = dupla[corpo === "chumbo" ? 2 : 1] ?? "";
@@ -88,13 +84,6 @@ const PARES = [
 test.each(PARES)("CEN-59 · contraste %s sobre %s ≥ %d", (frente, fundo, minimo) => {
   for (const corpo of CORPOS)
     expect(contraste(cor(frente, corpo), cor(fundo, corpo)), corpo).toBeGreaterThanOrEqual(minimo);
-});
-
-test("o bege amarelado muda o bege e não o chumbo", () => {
-  for (const token of ["--fundo", "--corpo", "--rebaixo"]) {
-    expect(cor(token, "amarelado"), token).not.toBe(cor(token, "claro"));
-  }
-  expect(amarelado).not.toContain("--chumbo-");
 });
 
 const semComentario = (texto: string) => texto.replace(/\/\*[\s\S]*?\*\//g, "");

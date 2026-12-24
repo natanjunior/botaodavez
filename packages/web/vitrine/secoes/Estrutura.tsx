@@ -59,7 +59,7 @@ export function Estrutura() {
           <Aviso
             tipo="alerta"
             texto="Ana está offline"
-            acao={<Tecla altura="p">Jogar sem a Ana</Tecla>}
+            acao={<Tecla altura="p">JOGAR SEM A ANA</Tecla>}
           />
         </div>
       </Bloco>

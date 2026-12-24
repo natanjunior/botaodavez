@@ -15,13 +15,13 @@ const ESTADOS = [
   "naoApertou",
 ];
 
-for (const variacao of ["A", "B", "C", "D"]) {
-  const amostra = `#botao [data-amostra="${variacao}"]`;
+const amostra = "#botao";
 
-  test(`botão ${variacao}: inteiro nos oito estados em 320 × 640`, async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 640 });
-    await abrir(page);
-    const medidas = await page.locator(`${amostra} [data-estado]`).evaluateAll((itens) => {
+test("inteiro nos oito estados em 320 × 640, também com o texto em 200%", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await abrir(page);
+  const medir = () =>
+    page.locator(`${amostra} [data-estado]`).evaluateAll((itens) => {
       const barra = document.querySelector(".vt-barra");
       return itens.map((item) => {
         const botao = item.querySelector("button");
@@ -39,6 +39,16 @@ for (const variacao of ["A", "B", "C", "D"]) {
           ...simbolos.map((simbolo) => simbolo.getBoundingClientRect()),
         ];
         const redonda = getComputedStyle(tampa).borderTopLeftRadius === "50%";
+        // Palavra que passa de uma linha para a outra no meio: "JÁ VAI COMEÇAR" tem de quebrar inteira.
+        const texto = tampa.querySelector(".botao-rodada-texto")?.firstChild ?? null;
+        const partida =
+          texto !== null &&
+          [...(texto.textContent ?? "").matchAll(/\S+/g)].some(({ 0: palavra, index }) => {
+            const pedaco = document.createRange();
+            pedaco.setStart(texto, index);
+            pedaco.setEnd(texto, index + palavra.length);
+            return pedaco.getClientRects().length > 1;
+          });
         const [meioX, meioY] = [(t.left + t.right) / 2, (t.top + t.bottom) / 2];
         const dentro = caixas.every(({ left, right, top, bottom }) =>
           redonda
@@ -57,101 +67,101 @@ for (const variacao of ["A", "B", "C", "D"]) {
             b.bottom <= innerHeight + 0.5,
           redonda,
           dentro,
+          inteira: !partida,
           letra: Number.parseFloat(getComputedStyle(tampa).fontSize) >= 24,
         };
       });
     });
-    expect(medidas).toEqual(
-      ESTADOS.map((estado) => ({
-        estado,
-        largo: true,
-        naTela: true,
-        redonda: variacao !== "A",
-        dentro: true,
-        letra: true,
-      })),
+  const esperado = ESTADOS.map((estado) => ({
+    estado,
+    largo: true,
+    naTela: true,
+    redonda: true,
+    dentro: true,
+    inteira: true,
+    letra: true,
+  }));
+  expect(await medir()).toEqual(esperado);
+  await page.addStyleTag({ content: "html { font-size: 32px }" });
+  expect(await medir(), "texto em 200%").toEqual(esperado);
+});
+
+test("CEN-27 · verde sem transição, moldura parada e amarelo que pulsa", async ({ page }) => {
+  await abrir(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const medir = () =>
+    page.locator(amostra).evaluate((raiz) => {
+      const parte = (estado: string, seletor: string) => {
+        const el = raiz.querySelector(`[data-estado="${estado}"] ${seletor}`);
+        if (!el) throw new Error(`sem ${seletor} em ${estado}`);
+        return el;
+      };
+      const duracoes = (estado: string) =>
+        [
+          ...raiz.querySelectorAll(
+            `[data-estado="${estado}"] button, [data-estado="${estado}"] button *`,
+          ),
+        ].flatMap((el) =>
+          [null, "::before", "::after"].map(
+            (pseudo) => getComputedStyle(el, pseudo).transitionDuration || "0s",
+          ),
+        );
+      const animacoes = (estado: string) =>
+        parte(estado, ".botao-rodada").getAnimations({ subtree: true }).length;
+      return {
+        verde: duracoes("verde"),
+        amarelo: duracoes("amarelo"),
+        apertou: duracoes("apertou"),
+        pulsoAmarelo: animacoes("amarelo"),
+        pulsoVerde: animacoes("verde"),
+      };
+    });
+
+  const ligado = await medir();
+  expect(new Set(ligado.verde)).toEqual(new Set(["0s"]));
+  // Prova de que o movimento está ligado: sem isto, o "0s" do verde não diria nada.
+  expect(ligado.amarelo.some((duracao) => duracao !== "0s")).toBe(true);
+  expect(ligado.pulsoAmarelo).toBeGreaterThan(0);
+  expect(ligado.pulsoVerde).toBe(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const reduzido = await medir();
+  expect(reduzido.pulsoAmarelo).toBe(0);
+  // A tampa muda de lugar sem deslizar, ao apertar e ao soltar.
+  expect(new Set([...reduzido.amarelo, ...reduzido.apertou])).toEqual(new Set(["0s"]));
+
+  const verde = page.locator(`${amostra} [data-estado="verde"] button`);
+  const caixas = () =>
+    verde.evaluate((botao) =>
+      [botao, botao.querySelector(".botao-rodada-tampa")].map((el) => {
+        const { x, y, width, height } = el?.getBoundingClientRect() ?? new DOMRect();
+        return { x, y, width, height };
+      }),
     );
-  });
+  await verde.hover();
+  const [moldura, solta] = await caixas();
+  await page.mouse.down();
+  expect(await verde.evaluate((el) => el.matches(":active"))).toBe(true);
+  const [durante, afundada] = await caixas();
+  await page.mouse.up();
+  expect(durante).toEqual(moldura);
+  expect(afundada?.y).toBeGreaterThan((solta?.y ?? Number.NaN) + 1);
+});
 
-  test(`CEN-27 · botão ${variacao}: verde sem transição, moldura parada e amarelo que pulsa`, async ({
-    page,
-  }) => {
-    await abrir(page);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    const medir = () =>
-      page.locator(amostra).evaluate((raiz) => {
-        const parte = (estado: string, seletor: string) => {
-          const el = raiz.querySelector(`[data-estado="${estado}"] ${seletor}`);
-          if (!el) throw new Error(`sem ${seletor} em ${estado}`);
-          return el;
-        };
-        const duracoes = (estado: string) =>
-          [
-            ...raiz.querySelectorAll(
-              `[data-estado="${estado}"] button, [data-estado="${estado}"] button *`,
-            ),
-          ].flatMap((el) =>
-            [null, "::before", "::after"].map(
-              (pseudo) => getComputedStyle(el, pseudo).transitionDuration || "0s",
-            ),
-          );
-        const animacoes = (estado: string) =>
-          parte(estado, ".botao-rodada").getAnimations({ subtree: true }).length;
-        return {
-          verde: duracoes("verde"),
-          amarelo: duracoes("amarelo"),
-          apertou: duracoes("apertou"),
-          pulsoAmarelo: animacoes("amarelo"),
-          pulsoVerde: animacoes("verde"),
-        };
-      });
-
-    const ligado = await medir();
-    expect(new Set(ligado.verde)).toEqual(new Set(["0s"]));
-    // Prova de que o movimento está ligado: sem isto, o "0s" do verde não diria nada.
-    expect(ligado.amarelo.some((duracao) => duracao !== "0s")).toBe(true);
-    expect(ligado.pulsoAmarelo).toBeGreaterThan(0);
-    expect(ligado.pulsoVerde).toBe(0);
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const reduzido = await medir();
-    expect(reduzido.pulsoAmarelo).toBe(0);
-    // A tampa muda de lugar sem deslizar, ao apertar e ao soltar.
-    expect(new Set([...reduzido.amarelo, ...reduzido.apertou])).toEqual(new Set(["0s"]));
-
-    const verde = page.locator(`${amostra} [data-estado="verde"] button`);
-    const caixas = () =>
-      verde.evaluate((botao) =>
-        [botao, botao.querySelector(".botao-rodada-tampa")].map((el) => {
-          const { x, y, width, height } = el?.getBoundingClientRect() ?? new DOMRect();
-          return { x, y, width, height };
-        }),
-      );
-    await verde.hover();
-    const [moldura, solta] = await caixas();
-    await page.mouse.down();
-    expect(await verde.evaluate((el) => el.matches(":active"))).toBe(true);
-    const [durante, afundada] = await caixas();
-    await page.mouse.up();
-    expect(durante).toEqual(moldura);
-    expect(afundada?.y).toBeGreaterThan((solta?.y ?? Number.NaN) + 1);
-  });
-
-  test(`botão ${variacao}: joga uma rodada e mostra o tempo`, async ({ page }) => {
-    await abrir(page);
-    const jogo = page.locator(`${amostra} [data-jogavel]`);
-    await jogo.getByRole("button", { name: "JOGAR" }).click();
-    await jogo.getByRole("button", { name: "JÁ!" }).click();
-    await expect(jogo.getByRole("button", { name: "VOCÊ GANHOU!" })).toBeVisible();
-    const lido = await jogo.locator(".display-janela").getAttribute("aria-label");
-    // Com o timeStamp em outra base, o valor estouraria para cima ou seria cortado em zero.
-    const tempo = /\d,\d{3}/.exec(lido ?? "")?.[0];
-    expect(tempo, `o display mostrou "${lido}"`).toBeDefined();
-    const segundos = Number(tempo?.replace(",", "."));
-    expect(segundos).toBeGreaterThan(0);
-    expect(segundos).toBeLessThan(10);
-  });
-}
+test("joga uma rodada e mostra o tempo", async ({ page }) => {
+  await abrir(page);
+  const jogo = page.locator(`${amostra} [data-jogavel]`);
+  await jogo.getByRole("button", { name: "JOGAR" }).click();
+  await jogo.getByRole("button", { name: "JÁ!" }).click();
+  await expect(jogo.getByRole("button", { name: "VOCÊ GANHOU!" })).toBeVisible();
+  const lido = await jogo.locator(".display-janela").getAttribute("aria-label");
+  // Com o timeStamp em outra base, o valor estouraria para cima ou seria cortado em zero.
+  const tempo = /\d,\d{3}/.exec(lido ?? "")?.[0];
+  expect(tempo, `o display mostrou "${lido}"`).toBeDefined();
+  const segundos = Number(tempo?.replace(",", "."));
+  expect(segundos).toBeGreaterThan(0);
+  expect(segundos).toBeLessThan(10);
+});
 
 test("o botão usa a largura que tem, até 420 px ou 60% da altura", async ({ page }) => {
   await abrir(page);
@@ -181,7 +191,7 @@ test.describe("toque de verdade", () => {
 
   async function preparar(page: Page) {
     await abrir(page);
-    const jogo = page.locator('#botao [data-amostra="A"] [data-jogavel]');
+    const jogo = page.locator("#botao [data-jogavel]");
     const botao = jogo.locator(".botao-rodada");
     const sessao = await page.context().newCDPSession(page);
     const dedos = (type: "touchStart" | "touchMove" | "touchEnd", touchPoints: Dedo[]) =>

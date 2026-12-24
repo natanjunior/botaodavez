@@ -229,8 +229,8 @@ test("abre por toque e por teclado, Esc fecha e o foco volta à tecla", async ({
   hasTouch,
 }) => {
   await abrir(page);
-  const abre = page.locator("#montagem").getByRole("button", { name: "Remover Zeca do jogo" });
-  const janela = page.getByRole("alertdialog", { name: "Remover Zeca do jogo?" });
+  const abre = page.locator("#montagem").getByRole("button", { name: "Tirar Zeca do jogo" });
+  const janela = page.getByRole("alertdialog", { name: "Tirar Zeca do jogo?" });
   const porToque = (alvo: Locator) => (hasTouch ? alvo.tap() : alvo.click());
   const porTeclado = async (alvo: Locator) => {
     await alvo.focus();
@@ -245,12 +245,12 @@ test("abre por toque e por teclado, Esc fecha e o foco volta à tecla", async ({
   }
 });
 
-test("CEN-19 · remover tira a linha, e o foco continua na lista", async ({ page }) => {
+test("CEN-19 · tirar do jogo some com a linha, e o foco continua na lista", async ({ page }) => {
   await abrir(page);
   const lista = page.locator("#montagem").getByRole("list", { name: "Jogadores" });
   const antes = await lista.getByRole("listitem").count();
-  await lista.getByRole("button", { name: "Remover Zeca do jogo" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "REMOVER" }).click();
+  await lista.getByRole("button", { name: "Tirar Zeca do jogo" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "TIRAR" }).click();
   await expect(lista.getByRole("listitem")).toHaveCount(antes - 1);
   // A primeira tecla da lista que sobrou.
   await expect(lista.getByRole("button", { name: "REMOVER Pedro", exact: true })).toBeFocused();

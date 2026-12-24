@@ -8,22 +8,12 @@ export const SECOES = [
   [
     "botao",
     "Botão da rodada",
-    "Quatro jeitos para o botão mais importante do jogo. Jogue uma rodada em cada um, veja os oito estados e escolha uma letra.",
-  ],
-  [
-    "bege",
-    "Bege do tema claro",
-    "As mesmas peças nos dois tons, em qualquer tema da página. Compare e escolha um.",
-  ],
-  [
-    "rotulo",
-    "Rótulo do display",
-    "Impresso no plástico, fora do vidro, ou em preto numa faixa acesa, dentro dele. Compare e escolha um.",
+    "O botão mais importante do jogo. Jogue uma rodada e veja os oito estados.",
   ],
   [
     "material",
     "Material",
-    "O mesmo plástico em dois tons de bege, para o tema claro, e em chumbo, para o escuro.",
+    "O mesmo plástico em bege, para o tema claro, e em chumbo, para o escuro.",
   ],
   [
     "teclas",
@@ -59,35 +49,20 @@ export const SECOES = [
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 
-/** A seção que compara opções usa isto; as outras ignoram. */
-export type PropsConteudo = {
-  escolha: readonly string[];
-  onEscolher: (escolha: string[]) => void;
-};
-
 /** Tecla de marcar: a marcada fica afundada e troca o círculo vazio pelo ícone. */
-export function TeclaMarcar({
+function TeclaMarcar({
   marcada,
   icone = "certo",
-  rotulo,
   children,
   onMarcar,
 }: {
   marcada: boolean;
   icone?: "certo" | "alerta";
-  rotulo?: string;
   children: ReactNode;
   onMarcar: () => void;
 }) {
   return (
-    <Tecla
-      altura="p"
-      cor="branca"
-      pressionada={marcada}
-      aria-pressed={marcada}
-      aria-label={rotulo}
-      onClick={onMarcar}
-    >
+    <Tecla altura="p" cor="branca" pressionada={marcada} aria-pressed={marcada} onClick={onMarcar}>
       {marcada ? <Icone nome={icone} /> : <span className="vt-soquete" aria-hidden="true" />}
       {children}
     </Tecla>

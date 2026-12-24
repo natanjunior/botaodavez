@@ -7,7 +7,7 @@ import { Avatar } from "./Avatar";
 import { CREDITOS, type DadosAvatar, estiloValido } from "./estilos";
 import "./EscolhaAvatar.css";
 
-/** O escolhido grande, uma grade de sugestões e "Sortear outro" para sair dela. */
+/** O escolhido grande, uma grade de sugestões e "SORTEAR OUTRO" para sair dela. */
 export function EscolhaAvatar({
   valor,
   sementes,
@@ -38,7 +38,7 @@ export function EscolhaAvatar({
             setSorteios(sorteios + 1);
           }}
         >
-          Sortear outro
+          SORTEAR OUTRO
         </Tecla>
         <span className="sr-only" role="status">
           {anuncio}

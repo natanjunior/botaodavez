@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { BotaoRodada, type EstadoBotao } from "./BotaoRodada";
 
 const TABELA = [
-  ["espera", "AGUARDE", "pausa"],
+  ["espera", "JÁ VAI COMEÇAR", "pausa"],
   ["amarelo", "ESPERA", "mao"],
   ["verde", "JÁ!", "seta"],
   ["apertou", "APERTOU", "certo"],
@@ -15,27 +15,22 @@ const TABELA = [
 
 const PONTEIRO = { isPrimary: true, button: 0 };
 
-describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
-  test("diz qual é e onde a luz acende", () => {
-    render(<BotaoRodada variacao={variacao} estado="verde" />);
-    const botao = screen.getByRole("button");
-    expect(botao.getAttribute("data-variacao")).toBe(variacao);
-    expect(botao.getAttribute("data-luz")).toBe(variacao === "C" ? "anel" : "tampa");
-    // O anel aceso fica em volta da tampa na C; nas outras é impresso nela.
-    expect(botao.querySelector("[data-anel]")?.closest(".botao-rodada-tampa") === null).toBe(
-      variacao === "C",
-    );
+describe("botão da rodada", () => {
+  test("o anel aceso é impresso na tampa", () => {
+    render(<BotaoRodada estado="verde" />);
+    const anel = screen.getByRole("button").querySelector("[data-anel]");
+    expect(anel?.closest(".botao-rodada-tampa")).not.toBeNull();
   });
 
   test.each(TABELA)("CEN-58 · %s mostra %s e o símbolo %s", (estado, texto, simbolo) => {
-    const { container } = render(<BotaoRodada variacao={variacao} estado={estado} />);
+    const { container } = render(<BotaoRodada estado={estado} />);
     expect(screen.getByRole("button", { name: texto })).toBeDefined();
     expect(container.querySelector("[data-simbolo]")?.getAttribute("data-simbolo")).toBe(simbolo);
   });
 
   test("CEN-58 · só amarelo e verde têm anel, com formas diferentes", () => {
     const aneis = TABELA.map(([estado]) => {
-      const { container, unmount } = render(<BotaoRodada variacao={variacao} estado={estado} />);
+      const { container, unmount } = render(<BotaoRodada estado={estado} />);
       const anel = container.querySelector("[data-anel]")?.getAttribute("data-anel") ?? null;
       unmount();
       return [estado, anel];
@@ -48,7 +43,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
 
   test.each(["amarelo", "verde"] as const)("CEN-34 · em %s responde no pointerdown", (estado) => {
     const aoApertar = vi.fn();
-    render(<BotaoRodada variacao={variacao} estado={estado} onApertar={aoApertar} />);
+    render(<BotaoRodada estado={estado} onApertar={aoApertar} />);
     fireEvent.pointerDown(screen.getByRole("button"), PONTEIRO);
     expect(aoApertar).toHaveBeenCalledExactlyOnceWith(expect.any(Number));
   });
@@ -57,7 +52,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
     "nos outros estados apertar não faz nada: %s",
     (estado) => {
       const aoApertar = vi.fn();
-      render(<BotaoRodada variacao={variacao} estado={estado} onApertar={aoApertar} />);
+      render(<BotaoRodada estado={estado} onApertar={aoApertar} />);
       const botao = screen.getByRole("button");
       fireEvent.pointerDown(botao, PONTEIRO);
       fireEvent.keyDown(botao, { key: " " });
@@ -71,7 +66,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
     "em %s vale o primeiro toque, de qualquer dedo, e só ele",
     (estado) => {
       const aoApertar = vi.fn();
-      render(<BotaoRodada variacao={variacao} estado={estado} onApertar={aoApertar} />);
+      render(<BotaoRodada estado={estado} onApertar={aoApertar} />);
       const botao = screen.getByRole("button");
       // O primeiro dedo da tela pode estar parado fora do botão.
       fireEvent.pointerDown(botao, { isPrimary: false, button: 0, pointerId: 2 });
@@ -85,7 +80,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
 
   test("botão direito não conta nem gasta a vez", () => {
     const aoApertar = vi.fn();
-    render(<BotaoRodada variacao={variacao} estado="verde" onApertar={aoApertar} />);
+    render(<BotaoRodada estado="verde" onApertar={aoApertar} />);
     const botao = screen.getByRole("button");
     fireEvent.pointerDown(botao, { isPrimary: true, button: 2 });
     expect(aoApertar).not.toHaveBeenCalled();
@@ -98,7 +93,7 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
     ["Enter", "Enter"],
   ])("segurar %s conta uma vez", (_nome, key) => {
     const aoApertar = vi.fn();
-    render(<BotaoRodada variacao={variacao} estado="verde" onApertar={aoApertar} />);
+    render(<BotaoRodada estado="verde" onApertar={aoApertar} />);
     const botao = screen.getByRole("button");
     fireEvent.keyDown(botao, { key });
     fireEvent.keyDown(botao, { key, repeat: true });
@@ -108,14 +103,14 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
 
   test("outras teclas não contam", () => {
     const aoApertar = vi.fn();
-    render(<BotaoRodada variacao={variacao} estado="verde" onApertar={aoApertar} />);
+    render(<BotaoRodada estado="verde" onApertar={aoApertar} />);
     fireEvent.keyDown(screen.getByRole("button"), { key: "a" });
     expect(aoApertar).not.toHaveBeenCalled();
   });
 
   test("pointerdown seguido de click não conta duas vezes", () => {
     const aoApertar = vi.fn();
-    render(<BotaoRodada variacao={variacao} estado="verde" onApertar={aoApertar} />);
+    render(<BotaoRodada estado="verde" onApertar={aoApertar} />);
     const botao = screen.getByRole("button");
     fireEvent.pointerDown(botao, PONTEIRO);
     fireEvent.pointerUp(botao, PONTEIRO);
@@ -124,15 +119,15 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
   });
 
   test("espaço não rola a página, nem na repetição nem fora da vez", () => {
-    const { rerender } = render(<BotaoRodada variacao={variacao} estado="verde" />);
+    const { rerender } = render(<BotaoRodada estado="verde" />);
     const botao = screen.getByRole("button");
     expect(fireEvent.keyDown(botao, { key: " ", repeat: true })).toBe(false);
-    rerender(<BotaoRodada variacao={variacao} estado="apertou" />);
+    rerender(<BotaoRodada estado="apertou" />);
     expect(fireEvent.keyDown(botao, { key: " " })).toBe(false);
   });
 
   test("menu de contexto fica bloqueado", () => {
-    render(<BotaoRodada variacao={variacao} estado="verde" />);
+    render(<BotaoRodada estado="verde" />);
     const botao = screen.getByRole("button");
     const evento = createEvent.contextMenu(botao);
     fireEvent(botao, evento);
@@ -140,22 +135,20 @@ describe.each(["A", "B", "C", "D"] as const)("variação %s", (variacao) => {
   });
 
   test("a região viva fica fora do botão e acompanha só o texto do estado", () => {
-    const { container, rerender } = render(<BotaoRodada variacao={variacao} estado="amarelo" />);
+    const { container, rerender } = render(<BotaoRodada estado="amarelo" />);
     const regiao = container.querySelector('[aria-live="assertive"]');
     expect(regiao?.closest("button")).toBeNull();
     expect(regiao?.textContent).toBe("ESPERA");
-    rerender(<BotaoRodada variacao={variacao} estado="verde" />);
+    rerender(<BotaoRodada estado="verde" />);
     expect(container.querySelector('[aria-live="assertive"]')).toBe(regiao);
     expect(regiao?.textContent).toBe("JÁ!");
   });
 
   test("rotulo troca o texto no botão e na região viva", () => {
-    const { container } = render(
-      <BotaoRodada variacao={variacao} estado="espera" rotulo="PRONTO?" />,
-    );
+    const { container } = render(<BotaoRodada estado="espera" rotulo="PRONTO?" />);
     expect(screen.getByRole("button", { name: "PRONTO?" })).toBeDefined();
     expect(container.querySelector("[aria-live]")?.textContent).toBe("PRONTO?");
-    expect(container.textContent).not.toContain("AGUARDE");
+    expect(container.textContent).not.toContain("JÁ VAI COMEÇAR");
   });
 });
 
@@ -179,9 +172,4 @@ test("do amarelo ao verde é uma vez só; a rodada seguinte abre outra", () => {
   ir("amarelo");
   fireEvent.pointerDown(botao, PONTEIRO);
   expect(aoApertar).toHaveBeenCalledTimes(3);
-});
-
-test("sem variação, vale a A", () => {
-  render(<BotaoRodada estado="espera" />);
-  expect(screen.getByRole("button").getAttribute("data-variacao")).toBe("A");
 });

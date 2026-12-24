@@ -9,11 +9,11 @@ test("aviso anuncia o texto, não a tecla", () => {
     <Aviso
       tipo="alerta"
       texto="Ana está offline"
-      acao={<button type="button">Jogar sem a Ana</button>}
+      acao={<button type="button">JOGAR SEM A ANA</button>}
     />,
   );
   expect(screen.getByRole("status").textContent).toBe("Ana está offline");
-  expect(screen.getByRole("button", { name: "Jogar sem a Ana" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "JOGAR SEM A ANA" })).toBeDefined();
 });
 
 test("trocar o aviso mantém a mesma região, para o leitor de tela anunciar", () => {

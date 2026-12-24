@@ -113,12 +113,7 @@ export function Leitura() {
       </Bloco>
 
       <Bloco titulo="Ranking">
-        <DisplayLista
-          rotulo="Vitórias da noite"
-          itens={RANKING}
-          vazio="Ninguém venceu ainda"
-          lugarRotulo="dentro"
-        />
+        <DisplayLista rotulo="Vitórias da noite" itens={RANKING} vazio="Ninguém venceu ainda" />
       </Bloco>
 
       <Bloco titulo="Mensagens">

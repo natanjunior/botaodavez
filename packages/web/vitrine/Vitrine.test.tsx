@@ -1,6 +1,5 @@
 import { act, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { CHAVE_LOCAL } from "./revisao";
 import { Vitrine } from "./Vitrine";
 
 beforeEach(() => {
@@ -77,37 +76,14 @@ test("falha ao subir na conexão aparece na tela", async () => {
   expect(situacao()).toContain("não foi salva");
 });
 
-test("as três comparações abrem a página, e cada uma guarda uma escolha só", () => {
-  render(<Vitrine />);
-  const secoes = [...document.querySelectorAll<HTMLElement>("main > section")];
-  expect(secoes.slice(0, 3).map(({ id }) => id)).toEqual(["botao", "bege", "rotulo"]);
-  for (const [secao, primeira, segunda, valor] of [
-    ["botao", "Escolher A", "Escolher C", "C"],
-    ["bege", "Escolher claro", "Escolher amarelado", "amarelado"],
-    ["rotulo", "Escolher fora", "Escolher dentro", "dentro"],
-  ] as const) {
-    const teclas = [...document.querySelectorAll(`#${secao} .bloco-topo button`)];
-    const tecla = (nome: string) => {
-      const achada = teclas.find((el) => el.textContent === nome);
-      if (!achada) throw new Error(`sem ${nome}`);
-      return achada;
-    };
-    fireEvent.click(tecla(primeira));
-    fireEvent.click(tecla(segunda));
-    expect(tecla(primeira).getAttribute("aria-pressed")).toBe("false");
-    expect(tecla(segunda).getAttribute("aria-pressed")).toBe("true");
-    expect(JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? "{}")[secao].escolha).toEqual([valor]);
-  }
-});
-
 test("botão parado fica fora do Tab, mas não do leitor de tela", () => {
   render(<Vitrine />);
   const todos = [...document.querySelectorAll<HTMLElement>(".botao-rodada")];
   const jogaveis = todos.filter((el) => el.closest("[data-jogavel]"));
-  expect(jogaveis.map((el) => el.tabIndex)).toEqual([0, 0, 0, 0]);
+  expect(jogaveis.map((el) => el.tabIndex)).toEqual([0]);
   const parados = todos.filter((el) => !jogaveis.includes(el));
-  // Oito estados em cada letra e os dois exemplos de encaixe.
-  expect(parados).toHaveLength(34);
+  // Os oito estados e os dois exemplos de encaixe.
+  expect(parados).toHaveLength(10);
   expect(new Set(parados.map((el) => el.tabIndex))).toEqual(new Set([-1]));
   expect(parados.filter((el) => el.closest("[hidden], [inert], [aria-hidden='true']"))).toEqual([]);
 });

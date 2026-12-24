@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { abrirRevisao, CHAVE_LOCAL, CHAVE_PENDENTES, type Marca, type Revisao } from "./revisao";
 
-const OK: Marca = { v: "ok", nota: "", escolha: [] };
-const AJUSTAR: Marca = { v: "adj", nota: "mais escuro", escolha: [] };
+const OK: Marca = { v: "ok", nota: "" };
+const AJUSTAR: Marca = { v: "adj", nota: "mais escuro" };
 
-const AJUSTAR_NOTA: Marca = { v: "ok", nota: "mais escuro", escolha: [] };
+const AJUSTAR_NOTA: Marca = { v: "ok", nota: "mais escuro" };
 
 function dbFalso(inicial: Record<string, unknown> = {}) {
   const docs = new Map(Object.entries(inicial));
@@ -131,10 +131,10 @@ test("aprovar no meio da digitação grava tudo na hora, uma vez", async () => {
   window.claude = { use: async () => db };
   const revisao = abrirRevisao(() => {});
   await vi.advanceTimersByTimeAsync(0);
-  const nota = revisao.salvar("leds", { v: "", nota: "bom", escolha: [] });
-  const marca = revisao.salvar("leds", { v: "ok", nota: "bom", escolha: [] });
+  const nota = revisao.salvar("leds", { v: "", nota: "bom" });
+  const marca = revisao.salvar("leds", { v: "ok", nota: "bom" });
   await vi.advanceTimersByTimeAsync(0);
-  const esperado = [["revisaoE1v2/leds", { v: "ok", nota: "bom", escolha: [] }]];
+  const esperado = [["revisaoE1v2/leds", { v: "ok", nota: "bom" }]];
   expect(db.gravacoes).toEqual(esperado);
   await Promise.all([nota, marca]);
   await vi.advanceTimersByTimeAsync(1000);
@@ -288,12 +288,26 @@ test("localStorage bloqueado não quebra a abertura e avisa ao salvar", async ()
 test("dado fora do formato é ignorado", async () => {
   guardarLocal({ leds: { v: "<b>" }, chave: OK });
   localStorage.setItem(CHAVE_PENDENTES, '{"x":1}');
-  const db = dbFalso({ "revisaoE1v2/botao": { v: "ok", nota: 3, escolha: [] } });
+  const db = dbFalso({ "revisaoE1v2/botao": { v: "ok", nota: 3 } });
   window.claude = { use: async () => db };
   const aoMudar = vi.fn<(r: Revisao) => void>();
   abrirRevisao(aoMudar);
   await vi.advanceTimersByTimeAsync(0);
   expect(aoMudar).toHaveBeenLastCalledWith({ marcas: {}, compartilhada: true });
+});
+
+test("marca salva com a escolha de uma comparação continua valendo, sem a escolha", async () => {
+  guardarLocal({ botao: { v: "ok", nota: "", escolha: ["D"] } });
+  const db = dbFalso({ "revisaoE1v2/rotulo": { v: "ok", nota: "fora", escolha: ["fora"] } });
+  window.claude = { use: async () => db };
+  const aoMudar = vi.fn<(r: Revisao) => void>();
+  abrirRevisao(aoMudar);
+  expect(aoMudar).toHaveBeenNthCalledWith(1, { marcas: { botao: OK }, compartilhada: false });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(aoMudar).toHaveBeenLastCalledWith({
+    marcas: { rotulo: { v: "ok", nota: "fora" } },
+    compartilhada: true,
+  });
 });
 
 test("depois de fechar não avisa mais", async () => {

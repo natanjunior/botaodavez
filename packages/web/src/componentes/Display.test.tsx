@@ -38,11 +38,11 @@ test("o fantasma do código acende todos os segmentos com til", () => {
   );
 });
 
-test.each(["fora", "dentro"] as const)("rótulo %s não muda o nome acessível", (lugarRotulo) => {
+test("o rótulo impresso no plástico não muda o nome acessível", () => {
   render(
     <>
-      <DisplayNumero valor="0,312" casas={4} rotulo="Segundos" lugarRotulo={lugarRotulo} />
-      <DisplayCodigo codigo="K7M4Q" lugarRotulo={lugarRotulo} />
+      <DisplayNumero valor="0,312" casas={4} rotulo="Segundos" />
+      <DisplayCodigo codigo="K7M4Q" />
     </>,
   );
   expect(screen.getByRole("img", { name: "Segundos: 0,312" })).toBeDefined();
@@ -50,13 +50,8 @@ test.each(["fora", "dentro"] as const)("rótulo %s não muda o nome acessível",
   for (const rotulo of ["Segundos", "CÓDIGO"]) {
     const impresso = screen.getByText(rotulo);
     expect(impresso.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(impresso.closest(".display-vidro") !== null).toBe(lugarRotulo === "dentro");
+    expect(impresso.closest(".display-vidro")).toBeNull();
   }
-});
-
-test("sem lugarRotulo, o rótulo fica impresso no plástico", () => {
-  render(<DisplayNumero valor="3" casas={2} rotulo="Rodada" />);
-  expect(screen.getByText("Rodada").closest(".display-vidro")).toBeNull();
 });
 
 test("vazio mostra só os segmentos apagados e diz que está vazio", () => {

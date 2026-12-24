@@ -6,7 +6,7 @@ test("abre o app e mostra a versão", async ({ page }) => {
 });
 
 test("CEN-59 · claro e escuro no app", async ({ page }) => {
-  const CLARO = "rgb(207, 199, 185)";
+  const CLARO = "rgb(191, 170, 136)";
   const ESCURO = "rgb(44, 46, 50)";
   const body = page.locator("body");
   const tema = (valor: string) =>
@@ -28,8 +28,8 @@ test("CEN-59 · claro e escuro no app", async ({ page }) => {
 test("tom aninhado vale dentro dele, e não só na raiz", async ({ page }) => {
   await page.goto("/");
   const fundos = await page.evaluate(() =>
-    (["claro", "chumbo"] as const).map((corpo) => {
-      document.documentElement.setAttribute("data-theme", corpo === "claro" ? "dark" : "light");
+    (["bege", "chumbo"] as const).map((corpo) => {
+      document.documentElement.setAttribute("data-theme", corpo === "bege" ? "dark" : "light");
       const caixa = document.createElement("div");
       caixa.dataset.corpo = corpo;
       caixa.style.background = "var(--fundo)";
@@ -39,5 +39,5 @@ test("tom aninhado vale dentro dele, e não só na raiz", async ({ page }) => {
       return cor;
     }),
   );
-  expect(fundos).toEqual(["rgb(207, 199, 185)", "rgb(44, 46, 50)"]);
+  expect(fundos).toEqual(["rgb(191, 170, 136)", "rgb(44, 46, 50)"]);
 });

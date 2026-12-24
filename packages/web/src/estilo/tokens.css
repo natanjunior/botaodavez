@@ -20,29 +20,16 @@
   }
 }
 
-/* Um bloco com tom fixo leva data-corpo e data-bege juntos, em qualquer tema da página. */
-[data-corpo="claro"],
-[data-corpo="amarelado"] {
+/* Um bloco com tom fixo leva data-corpo, em qualquer tema da página. */
+[data-corpo="bege"] {
   color-scheme: light;
 }
 [data-corpo="chumbo"] {
   color-scheme: dark;
 }
 
-/* Material. O "claro" explícito impede que um bloco claro herde o amarelado da página. */
-:root,
-[data-bege="claro"] {
-  --bege-fundo: #cfc7b9;
-  --bege-corpo: #ddd6ca;
-  --bege-linha: #8a8172;
-  --bege-rebaixo: #efeae1;
-  --bege-rebaixo-borda: #7a7266;
-  --bege-tinta: #1f1d1a;
-  --bege-tinta-suave: #4a453d;
-  --bege-foco: #a83300;
-  --bege-erro: #a3160c;
-}
-[data-bege="amarelado"] {
+/* Material: bege amarelado para o tema claro, chumbo para o escuro. */
+:root {
   --bege-fundo: #bfaa88;
   --bege-corpo: #cdb999;
   --bege-linha: #7d6f57;
@@ -66,11 +53,10 @@
 }
 
 /*
- * Função: é o que as peças usam. Repete em [data-bege] porque var() se resolve onde é
- * declarada: só na raiz, um data-bege aninhado não mudaria nada.
+ * Função: é o que as peças usam. O light-dark() só se resolve onde a peça usa o token, com o
+ * color-scheme dela: por isso basta declarar na raiz, e um data-corpo aninhado já vale.
  */
-:root,
-[data-bege] {
+:root {
   --fundo: light-dark(var(--bege-fundo), var(--chumbo-fundo));
   --corpo: light-dark(var(--bege-corpo), var(--chumbo-corpo));
   /* Só decorativa: não tem contraste para ser borda de controle. */
@@ -80,7 +66,7 @@
   --tinta: light-dark(var(--bege-tinta), var(--chumbo-tinta));
   --tinta-suave: light-dark(var(--bege-tinta-suave), var(--chumbo-tinta-suave));
   --foco: light-dark(var(--bege-foco), var(--chumbo-foco));
-  /* Só sobre --corpo: no fundo amarelado não chega a 4,5:1. */
+  /* Só sobre --corpo: no fundo bege não chega a 4,5:1. */
   --erro: light-dark(var(--bege-erro), var(--chumbo-erro));
   /* Luz na quina de cima e sombra no chão: o relevo de toda peça de plástico. */
   --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
