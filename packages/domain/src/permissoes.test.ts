@@ -74,7 +74,7 @@ test("pendente não responde nem renomeia", () => {
   const e = ok(reduzir(criarJogo(base), SISTEMA, pedir("p1", "id-ana", "Ana"), 0));
   for (const c of [responder("r1", t(300)), renomear("Aninha"), sair()])
     expect(reduzir(e, jogador("p1"), c, 0)).toEqual(semPermissao);
-  // A presença em si é da Task 3; aqui só a permissão.
+  // Aqui só a permissão; o efeito está em presenca.test.ts.
   for (const c of DE_PRESENCA) expect(podeExecutar(e, jogador("p1"), c)).toBe(true);
 });
 
@@ -124,6 +124,5 @@ test("jogo encerrado recusa qualquer comando antes da permissão", () => {
 test("comando permitido de task futura ainda não está implementado", () => {
   const e = jogoCom(["ana"]);
   expect(() => reduzir(e, ORGANIZADOR, escalar(["ana"]), 0)).toThrow("não implementado");
-  expect(() => reduzir(e, jogador("ana"), conectou(), 0)).toThrow("não implementado");
   expect(() => reduzir(e, SISTEMA, tique(), 0)).toThrow("não implementado");
 });

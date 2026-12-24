@@ -27,7 +27,7 @@ function nomeEmUso(estado: EstadoJogo, nome: string, exceto?: string): boolean {
   );
 }
 
-function comParticipacao(estado: EstadoJogo, p: Participacao): EstadoJogo {
+export function comParticipacao(estado: EstadoJogo, p: Participacao): EstadoJogo {
   return { ...estado, participacoes: { ...estado.participacoes, [p.id]: p } };
 }
 
