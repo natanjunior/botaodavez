@@ -104,7 +104,7 @@ export function DisplayLista({
   // Com itens, o nome da lista já diz o rótulo: impresso, ele seria lido de novo.
   const rotuloImpresso = <span aria-hidden={temItens || undefined}>{rotulo}</span>;
   return (
-    <Moldura largo faixa={rotuloImpresso}>
+    <Moldura largo rotulo={rotuloImpresso}>
       <div className="lista-caixa">
         <div aria-busy={carregando}>
           {temItens && (

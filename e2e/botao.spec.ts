@@ -17,7 +17,11 @@ const ESTADOS = [
 
 const amostra = "#botao";
 
-test("inteiro nos oito estados em 320 × 640, também com o texto em 200%", async ({ page }) => {
+// A letra do botão vem da largura dele (no mínimo 24 px), não do tamanho de letra da página:
+// com o texto da página em 200%, o que se prova é que o resto não espreme nem empurra o botão.
+test("inteiro nos oito estados em 320 × 640, também sem espremer com o texto da página em 200%", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await abrir(page);
   const medir = () =>
@@ -83,7 +87,7 @@ test("inteiro nos oito estados em 320 × 640, também com o texto em 200%", asyn
   }));
   expect(await medir()).toEqual(esperado);
   await page.addStyleTag({ content: "html { font-size: 32px }" });
-  expect(await medir(), "texto em 200%").toEqual(esperado);
+  expect(await medir(), "texto da página em 200%: o botão não espreme").toEqual(esperado);
 });
 
 test("CEN-27 · verde sem transição, moldura parada e amarelo que pulsa", async ({ page }) => {

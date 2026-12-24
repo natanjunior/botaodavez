@@ -84,6 +84,16 @@ test("CEN-55 · confirmar só destrava com o nome ou o código", async () => {
   expect(aoConfirmar).toHaveBeenCalledOnce();
 });
 
+test("travada, o formulário não confirma nem enviado por fora da tecla", async () => {
+  const aoConfirmar = vi.fn();
+  render(<Exemplo digitar={JOGO} onConfirmar={aoConfirmar} />);
+  await abrir();
+  await userEvent.type(campo(), "Natal");
+  campo().form?.requestSubmit();
+  expect(aoConfirmar).not.toHaveBeenCalled();
+  expect(screen.getByRole("alertdialog")).toBeDefined();
+});
+
 test("Esc cancela sem confirmar", async () => {
   const aoConfirmar = vi.fn();
   const aoFechar = vi.fn();

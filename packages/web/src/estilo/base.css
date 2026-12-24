@@ -13,6 +13,12 @@ html {
   font-size: 100%;
 }
 
+/* O Tailwind dá "bolder", que vira 700: peso que não é carregado e sai sintético. */
+strong,
+b {
+  font-weight: 600;
+}
+
 body {
   background: var(--fundo);
   color: var(--tinta);

@@ -7,17 +7,17 @@ const CASAS_CODIGO = 5;
 
 /** Vidro preto com o rótulo impresso no plástico, acima dele. `largo` ocupa a linha toda. */
 export function Moldura({
-  faixa,
+  rotulo,
   largo,
   children,
 }: {
-  faixa?: ReactNode;
+  rotulo?: ReactNode;
   largo?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className={`display${largo ? " display-largo" : ""}`}>
-      {faixa && <span className="display-rotulo rotulo-impresso">{faixa}</span>}
+      {rotulo && <span className="display-rotulo rotulo-impresso">{rotulo}</span>}
       <div className="display-vidro">{children}</div>
     </div>
   );
@@ -46,7 +46,7 @@ export function DisplayNumero({
   rotulo: string;
 }) {
   return (
-    <Moldura faixa={<span aria-hidden="true">{rotulo}</span>}>
+    <Moldura rotulo={<span aria-hidden="true">{rotulo}</span>}>
       <Janela nome={`${rotulo}: ${valor || "vazio"}`} casas={casas}>
         <Segmentos valor={valor} casas={casas} />
       </Janela>
@@ -57,7 +57,7 @@ export function DisplayNumero({
 export function DisplayCodigo({ codigo }: { codigo: string }) {
   return (
     <Moldura
-      faixa={
+      rotulo={
         <>
           <span aria-hidden="true">CÓDIGO</span>
           {codigo && (

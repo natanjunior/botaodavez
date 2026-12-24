@@ -3,6 +3,7 @@ import type { DadosAvatar } from "./avatar/estilos";
 import { Moldura } from "./Display";
 import { Icone, type NomeIcone } from "./Icone";
 import { ValorSegmentos } from "./Segmentos";
+import { frase, useAnuncio } from "./useAnuncio";
 import "./DisplayMensagem.css";
 
 export type TomMensagem = "aviso" | "vitoria" | "empate" | "semVencedor" | "parada" | "aguardando";
@@ -18,7 +19,10 @@ const ICONE: Record<TomMensagem, NomeIcone> = {
 
 const AVATAR_GRANDE = 88;
 
-/** Uma frase grande. O leitor de tela anuncia o conteúdo quando ele muda. */
+/**
+ * Uma frase grande. O leitor de tela anuncia título, apoio e valor quando aparecem e quando mudam,
+ * também se a peça for montada já com eles: a região viva nasce vazia e recebe a frase logo depois.
+ */
 export function DisplayMensagem({
   tom,
   titulo,
@@ -32,10 +36,15 @@ export function DisplayMensagem({
   valor?: string;
   avatar?: DadosAvatar;
 }) {
+  const anuncio = useAnuncio(frase([titulo, apoio, valor]));
   return (
     <Moldura largo>
-      <div className="mensagem" role="status">
-        <div className={`mensagem-grade mensagem-${tom}`}>
+      <div className="mensagem">
+        <span className="sr-only" role="status">
+          {anuncio}
+        </span>
+        {/* Na tela desde o primeiro quadro; quem lê é a região viva, para não ouvir duas vezes. */}
+        <div className={`mensagem-grade mensagem-${tom}`} aria-hidden="true">
           <div className="mensagem-figura">
             {avatar && <Avatar dados={avatar} tamanho={AVATAR_GRANDE} />}
             <span className="mensagem-icone">

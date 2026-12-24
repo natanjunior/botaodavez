@@ -31,6 +31,8 @@ function Formulario({
     evento.preventDefault();
     // Pelo React, o envio subiria até um formulário em volta de quem abriu a janela.
     evento.stopPropagation();
+    // Defesa a mais: um envio que não passe pela tecla também não confirma travado.
+    if (!liberada) return;
     aoConfirmar();
   }
 
