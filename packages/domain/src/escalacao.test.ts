@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { criarJogo, reduzir, ultimaRodada } from "./jogo.ts";
+import { ultimaRodada } from "./consultas.ts";
+import { criarJogo, reduzir } from "./jogo.ts";
 import { bloqueioJogar, indisponiveis } from "./rodada.ts";
 import {
   aceitar,

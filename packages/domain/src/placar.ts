@@ -1,4 +1,4 @@
-import { participacaoAtual } from "./jogo.ts";
+import { participacaoAtual } from "./consultas.ts";
 import type { DadosAvatar, EstadoJogo, Rodada } from "./tipos.ts";
 
 export type ItemPlacar = {

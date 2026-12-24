@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
-import { reduzir, ultimaRodada } from "./jogo.ts";
+import { ultimaRodada } from "./consultas.ts";
+import { reduzir } from "./jogo.ts";
 import { placar } from "./placar.ts";
+import { type Publico, projetar } from "./projecao.ts";
+import { empatePendente } from "./rodada.ts";
 import {
   aplicar,
   desconectou,
@@ -286,4 +289,72 @@ test("três empatados: o desempate espera todos ficarem online", () => {
   });
   const todos = ok(reduzir(tres, ORGANIZADOR, desempatar("r2", 0.45), 4000));
   expect(rodadaAtual(todos).escalados).toEqual(["ana", "vo", "pedro"]);
+});
+
+// O empate que a mesa pode decidir aparece no retrato do organizador (Ruling 4 chega à tela).
+const ORG: Publico = { tipo: "organizador" };
+const OUTROS: Publico[] = [
+  { tipo: "telao" },
+  { tipo: "jogador", participacaoId: "ana" },
+  { tipo: "jogador", participacaoId: "vo" },
+];
+
+function empateNoRetrato(estado: EstadoJogo, publico: Publico): unknown {
+  const retrato = projetar(estado, publico);
+  if (retrato.tipo !== "jogo") throw new Error(`Esperava jogo, veio ${retrato.tipo}.`);
+  return retrato.empate;
+}
+
+test("CEN-46 · mesa vê o empate e pode desempatar", () => {
+  const e = empatado();
+  expect(empatePendente(e)).toEqual({ rodadaId: "r1", vencedores: ["ana", "pedro"] });
+  expect(empateNoRetrato(e, ORG)).toEqual({
+    rodadaId: "r1",
+    vencedores: ["ana", "pedro"],
+    bloqueio: null,
+  });
+  for (const publico of OUTROS) expect(empateNoRetrato(e, publico)).toBeNull();
+});
+
+test("CEN-47 · mesa vê por que o desempate trava", () => {
+  const offline = aplicar(empatado(), [[jogador("pedro"), desconectou(), 3500]]);
+  expect(empateNoRetrato(offline, ORG)).toEqual({
+    rodadaId: "r1",
+    vencedores: ["ana", "pedro"],
+    bloqueio: { codigo: "escaladoIndisponivel", ids: ["pedro"] },
+  });
+  for (const publico of OUTROS) expect(empateNoRetrato(offline, publico)).toBeNull();
+});
+
+for (const [caso, semResultado] of SEM_RESULTADO) {
+  test(`mesa vê de novo o empate depois de um desempate ${caso}`, () => {
+    const e = semResultado();
+    expect(empatePendente(e)).toEqual({ rodadaId: "r1", vencedores: ["ana", "pedro"] });
+    expect(empateNoRetrato(e, ORG)).toEqual({
+      rodadaId: "r1",
+      vencedores: ["ana", "pedro"],
+      bloqueio: null,
+    });
+    for (const publico of OUTROS) expect(empateNoRetrato(e, publico)).toBeNull();
+  });
+}
+
+test("empate decidido, ignorado ou em desempate some do retrato", () => {
+  const decididos: [string, EstadoJogo][] = [
+    ["dividido", aplicar(empatado(), [[ORGANIZADOR, dividirEmpate(), 4000]])],
+    ["em desempate", desempatando()],
+    [
+      "desempatado",
+      aplicar(desempatando(), [
+        [jogador("ana"), responder("r2", t(250)), 7000],
+        [jogador("pedro"), responder("r2", Q), 7000],
+      ]),
+    ],
+    ["ignorado", aplicar(empatado(), [[ORGANIZADOR, jogar("r2", 0.45), 4000]])],
+    ["sem rodada", jogoCom(["ana", "pedro"])],
+  ];
+  for (const [caso, estado] of decididos) {
+    expect(empatePendente(estado), caso).toBeNull();
+    expect(empateNoRetrato(estado, ORG), caso).toBeNull();
+  }
 });

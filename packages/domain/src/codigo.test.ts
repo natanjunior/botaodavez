@@ -14,3 +14,8 @@ test("CEN-08 · código digitado em minúsculas ou com espaço", () => {
   expect(normalizarCodigo("K7M4")).toBeNull();
   expect(normalizarCodigo("K7M4O")).toBeNull(); // O não existe no alfabeto
 });
+
+test("aleatório fora de [0,1) é erro do servidor", () => {
+  expect(() => gerarCodigo(sequencia([0, 0, 0, 0, 1]))).toThrow(Error);
+  expect(() => gerarCodigo(sequencia([-0.5]))).toThrow(Error);
+});

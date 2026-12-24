@@ -87,14 +87,26 @@ export type Comando =
   | { tipo: "parar" }
   | { tipo: "responder"; rodadaId: string; resposta: Resposta }
   | { tipo: "fecharSem"; participacaoId: string }
-  // empate: sempre o da última rodada; `rodadaId` é o da rodada nova
+  // empate: o de `empatePendente` (o da última rodada ou, depois de um desempate sem resultado,
+  // o da original); `rodadaId` é o da rodada nova
   | { tipo: "desempatar"; rodadaId: string; sorteio: number }
   | { tipo: "dividirEmpate" }
   // jogo
   | { tipo: "encerrar" }
   | { tipo: "renomearJogo"; nome: string }
   // presença, em nome do dono do socket
+  /**
+   * Contrato com o servidor (E3): depois de aplicar, recalcular `proximoPrazo` e reagendar o
+   * `tique`. Na reconexão, mandar `desconectou` antes do novo `conectou` (a folga de quem volta
+   * conta do `conectou`).
+   */
   | { tipo: "conectou" }
+  /**
+   * Contrato com o servidor (E3): o domínio não conta conexões; com duas abas (B-09), o
+   * `desconectou` de um socket antigo só vai quando não houver outro socket vivo. A queda tem de
+   * ser percebida bem antes do prazo da rodada (D-25, CEN-38). Depois de aplicar, recalcular
+   * `proximoPrazo`.
+   */
   | { tipo: "desconectou" }
   // relógio, só para a trava da rodada
   | { tipo: "tique" };

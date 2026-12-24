@@ -11,6 +11,7 @@ test("index exporta a API pública", () => {
     "calcularResultado",
     "indisponiveis",
     "bloqueioJogar",
+    "empatePendente",
     "ultimaRodada",
     "rodadaEmAndamento",
     "participacaoAtual",

@@ -1,4 +1,4 @@
-import { comParticipacao } from "./entrada.ts";
+import { comParticipacao } from "./consultas.ts";
 import type { EstadoJogo, EstadoPresenca, Saida } from "./tipos.ts";
 
 /**

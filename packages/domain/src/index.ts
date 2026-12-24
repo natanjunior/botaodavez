@@ -2,14 +2,8 @@ export const VERSAO_PRODUTO = "2.1.0";
 
 export { ALFABETO_CODIGO, gerarCodigo, normalizarCodigo } from "./codigo.ts";
 export { CONFIG_JOGO_PADRAO, type ConfigJogo, duracaoAmarelo } from "./config.ts";
-export {
-  confirmaApagar,
-  criarJogo,
-  participacaoAtual,
-  reduzir,
-  rodadaEmAndamento,
-  ultimaRodada,
-} from "./jogo.ts";
+export { participacaoAtual, rodadaEmAndamento, ultimaRodada } from "./consultas.ts";
+export { confirmaApagar, criarJogo, reduzir } from "./jogo.ts";
 export { esquemaMensagemCliente, type MensagemCliente } from "./mensagens.ts";
 export {
   chaveNome,
@@ -22,6 +16,7 @@ export {
 } from "./nome.ts";
 export { type ItemPlacar, placar } from "./placar.ts";
 export type {
+  EmpateVisivel,
   ItemOrdemVisivel,
   JogadorVisivel,
   PedidoVisivel,
@@ -32,7 +27,7 @@ export type {
 } from "./projecao.ts";
 export { projetar } from "./projecao.ts";
 export { calcularResultado } from "./resultado.ts";
-export { bloqueioJogar, indisponiveis, proximoPrazo } from "./rodada.ts";
+export { bloqueioJogar, empatePendente, indisponiveis, proximoPrazo } from "./rodada.ts";
 export type {
   Ator,
   Comando,

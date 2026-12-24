@@ -1,22 +1,14 @@
-import { rodadaEmAndamento } from "./jogo.ts";
+import { comParticipacao, type DoTipo, recusa, rodadaEmAndamento } from "./consultas.ts";
 import { chaveNome, normalizarNome } from "./nome.ts";
 import { naoApertouAoDeixar } from "./rodada.ts";
 import type {
-  Comando,
   DadosAvatar,
   EstadoJogo,
   EstadoParticipacao,
   Evento,
   Participacao,
-  Recusa,
   Saida,
 } from "./tipos.ts";
-
-type DoTipo<T extends Comando["tipo"]> = Extract<Comando, { tipo: T }>;
-
-function recusa(codigo: Recusa["codigo"]): Saida {
-  return { ok: false, recusa: { codigo } };
-}
 
 /** Só `ativo` e `pendente` ocupam um nome; `exceto` é quem está trocando o próprio. */
 function nomeEmUso(estado: EstadoJogo, nome: string, exceto?: string): boolean {
@@ -27,10 +19,6 @@ function nomeEmUso(estado: EstadoJogo, nome: string, exceto?: string): boolean {
       (p.estado === "ativo" || p.estado === "pendente") &&
       chaveNome(p.nome) === chave,
   );
-}
-
-export function comParticipacao(estado: EstadoJogo, p: Participacao): EstadoJogo {
-  return { ...estado, participacoes: { ...estado.participacoes, [p.id]: p } };
 }
 
 export function pedirEntrada(

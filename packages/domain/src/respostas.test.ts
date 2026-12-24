@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { reduzir, ultimaRodada } from "./jogo.ts";
+import { ultimaRodada } from "./consultas.ts";
+import { reduzir } from "./jogo.ts";
 import { calcularResultado } from "./resultado.ts";
 import { proximoPrazo } from "./rodada.ts";
 import {
@@ -283,6 +284,24 @@ test("proximoPrazo aponta a trava", () => {
   expect(proximoPrazo(todos)).toBeNull();
 
   expect(proximoPrazo({ ...e, encerrado: true })).toBeNull();
+});
+
+test("proximoPrazo é o menor prazo entre os escalados online", () => {
+  // Pedro (antes de Caio na escalação) volta 1 s antes da trava e ganha a folga até PRAZO + 2000.
+  const e = aplicar(emRodada(["ana", "pedro", "caio"]), [
+    [jogador("pedro"), desconectou(), 1000],
+    [jogador("ana"), responder("r1", t(312)), 2700],
+    [jogador("pedro"), conectou(), PRAZO - 1000],
+  ]);
+  expect(proximoPrazo(e)).toBe(PRAZO);
+
+  const saida = reduzir(e, SISTEMA, tique(), PRAZO);
+  expect(saida.ok && saida.eventos).toEqual([
+    { tipo: "respostaRecebida", rodadaId: "r1", participacaoId: "caio", resposta: N },
+  ]);
+  const depois = ok(saida);
+  expect(rodadaAtual(depois).respostas.pedro).toBeUndefined();
+  expect(proximoPrazo(depois)).toBe(PRAZO + 2000);
 });
 
 test("resposta depois da rodada fechada é recusada", () => {

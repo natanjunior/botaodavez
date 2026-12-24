@@ -1,5 +1,6 @@
 import { normalizarCodigo } from "./codigo.ts";
 import { CONFIG_JOGO_PADRAO, type ConfigJogo } from "./config.ts";
+import { rodadaEmAndamento } from "./consultas.ts";
 import { aceitar, pedirEntrada, recusar, renomear, sair, tirarDoJogo } from "./entrada.ts";
 import { chaveNome, LIMITE_NOME_JOGO, normalizarNome } from "./nome.ts";
 import { podeExecutar } from "./permissoes.ts";
@@ -15,10 +16,14 @@ import {
   responder,
   tique,
 } from "./rodada.ts";
-import type { Ator, Comando, EstadoJogo, Evento, Participacao, Rodada, Saida } from "./tipos.ts";
+import type { Ator, Comando, EstadoJogo, Evento, Saida } from "./tipos.ts";
 
 /** O servidor passa `nome: nomePadraoJogo(agora)`. */
-export function criarJogo(p: { codigo: string; nome: string; config?: ConfigJogo }): EstadoJogo {
+export function criarJogo(p: {
+  codigo: string;
+  nome: string;
+  config?: Readonly<ConfigJogo>;
+}): EstadoJogo {
   return {
     codigo: p.codigo,
     nome: p.nome,
@@ -26,7 +31,8 @@ export function criarJogo(p: { codigo: string; nome: string; config?: ConfigJogo
     participacoes: {},
     escalacao: [],
     rodadas: [],
-    config: p.config ?? CONFIG_JOGO_PADRAO,
+    // Cópia: o estado nunca divide o objeto de configuração com outro jogo.
+    config: { ...(p.config ?? CONFIG_JOGO_PADRAO) },
   };
 }
 
@@ -96,29 +102,6 @@ export function confirmaApagar(jogo: { codigo: string; nome: string }, digitado:
   if (normalizarCodigo(digitado) === jogo.codigo) return true;
   const nome = normalizarNome(digitado, LIMITE_NOME_JOGO);
   return nome !== null && chaveNome(nome) === chaveNome(jogo.nome);
-}
-
-/** A última rodada: em andamento ou o último resultado (CEN-44). */
-export function ultimaRodada(estado: EstadoJogo): Rodada | null {
-  return estado.rodadas[estado.rodadas.length - 1] ?? null;
-}
-
-export function rodadaEmAndamento(estado: EstadoJogo): Rodada | null {
-  const rodada = ultimaRodada(estado);
-  return rodada?.estado === "emAndamento" ? rodada : null;
-}
-
-/**
- * A participação mais recente da identidade: a de maior `pedidoEm`; no empate, a inserida
- * por último (os ids são UUIDs, então `participacoes` guarda a ordem de inserção).
- */
-export function participacaoAtual(estado: EstadoJogo, identidade: string): Participacao | null {
-  let atual: Participacao | null = null;
-  for (const p of Object.values(estado.participacoes)) {
-    if (p.identidade !== identidade) continue;
-    if (atual === null || p.pedidoEm >= atual.pedidoEm) atual = p;
-  }
-  return atual;
 }
 
 /** Só chega aqui depois de `podeExecutar`, que já exige um jogador. */

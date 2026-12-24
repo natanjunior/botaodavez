@@ -1,6 +1,6 @@
-import { ultimaRodada } from "./jogo.ts";
+import { ultimaRodada } from "./consultas.ts";
 import { type ItemPlacar, placar } from "./placar.ts";
-import { bloqueioJogar } from "./rodada.ts";
+import { bloqueioJogar, empatePendente } from "./rodada.ts";
 import type {
   DadosAvatar,
   EstadoJogo,
@@ -68,6 +68,12 @@ export type VencedorVisivel = {
 
 export type PedidoVisivel = { participacaoId: string; nome: string; avatar: DadosAvatar };
 
+/**
+ * O empate que a mesa pode decidir (`empatePendente`); `bloqueio` é o que o "Desempatar"
+ * recusaria agora (CEN-47). "Os dois ganham" não tem trava.
+ */
+export type EmpateVisivel = { rodadaId: string; vencedores: string[]; bloqueio: Recusa | null };
+
 type Cabecalho = { codigo: string; nomeJogo: string };
 
 export type Retrato =
@@ -84,6 +90,8 @@ export type Retrato =
       pedidos: PedidoVisivel[];
       escalacao: string[];
       bloqueioJogar: Recusa | null;
+      /** Só para o organizador; telão e jogador recebem `null`. */
+      empate: EmpateVisivel | null;
       rodada: RodadaVisivel | null;
       ultimosVencedores: VencedorVisivel[];
       placar: ItemPlacar[];
@@ -205,6 +213,7 @@ function retratoJogo(
       : [],
     escalacao: [...estado.escalacao],
     bloqueioJogar: organizador ? bloqueioJogar(estado) : null,
+    empate: organizador ? empateVisivel(estado) : null,
     rodada:
       rodada === null
         ? null
@@ -212,6 +221,12 @@ function retratoJogo(
     ultimosVencedores: ultimosVencedores(estado),
     placar: organizador ? placar(estado) : [],
   };
+}
+
+function empateVisivel(estado: EstadoJogo): EmpateVisivel | null {
+  const empate = empatePendente(estado);
+  if (empate === null) return null;
+  return { ...empate, bloqueio: bloqueioJogar(estado, empate.vencedores) };
 }
 
 /**

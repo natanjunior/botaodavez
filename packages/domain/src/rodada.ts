@@ -1,8 +1,7 @@
 import { duracaoAmarelo } from "./config.ts";
-import { rodadaEmAndamento, ultimaRodada } from "./jogo.ts";
+import { comRodada, type DoTipo, recusa, rodadaEmAndamento, ultimaRodada } from "./consultas.ts";
 import { calcularResultado } from "./resultado.ts";
 import type {
-  Comando,
   EstadoJogo,
   Evento,
   Recusa,
@@ -11,8 +10,6 @@ import type {
   Rodada,
   Saida,
 } from "./tipos.ts";
-
-type DoTipo<T extends Comando["tipo"]> = Extract<Comando, { tipo: T }>;
 
 /** Os ids que não estão `ativo` e `online`. Tela apagada já chega como `offline`. */
 export function indisponiveis(estado: EstadoJogo, ids: string[] = estado.escalacao): string[] {
@@ -95,7 +92,8 @@ function iniciarRodada(
   nova: { rodadaId: string; sorteio: number; escalados: string[]; desempateDe: string | null },
   agora: number,
 ): Saida {
-  // Mensagem repetida (B-06).
+  // Id de rodada repetido é erro do servidor, que gera um id novo a cada mensagem; o toque
+  // duplo (B-06) quem barra é o `rodadaEmAndamento` do `bloqueioJogar`.
   if (estado.rodadas.some((r) => r.id === nova.rodadaId)) return recusa("rodadaFechada");
   const rodada: Rodada = {
     id: nova.rodadaId,
@@ -150,6 +148,19 @@ function rodadaComEmpatePendente(estado: EstadoJogo): RodadaEmpatada | null {
   return rodada !== undefined && temEmpatePendente(rodada) ? rodada : null;
 }
 
+/**
+ * O empate que a mesa ainda pode decidir com "Desempatar" ou "Os dois ganham": o da última
+ * rodada ou, depois de um desempate sem resultado, o da rodada original (Ruling 4).
+ */
+export function empatePendente(
+  estado: EstadoJogo,
+): { rodadaId: string; vencedores: string[] } | null {
+  const rodada = rodadaComEmpatePendente(estado);
+  return rodada === null
+    ? null
+    : { rodadaId: rodada.id, vencedores: [...rodada.resultado.vencedores] };
+}
+
 /** As rodadas com o empate dessa marcado com o destino dele. */
 function resolverEmpate(
   estado: EstadoJogo,
@@ -163,15 +174,6 @@ function resolverEmpate(
 function ignorarEmpatePendente(estado: EstadoJogo): Rodada[] {
   const empate = rodadaComEmpatePendente(estado);
   return empate === null ? estado.rodadas : resolverEmpate(estado, empate, "ignorado");
-}
-
-function recusa(codigo: Recusa["codigo"]): Saida {
-  return { ok: false, recusa: { codigo } };
-}
-
-/** Troca a rodada de mesmo id. */
-function comRodada(estado: EstadoJogo, rodada: Rodada): EstadoJogo {
-  return { ...estado, rodadas: estado.rodadas.map((r) => (r.id === rodada.id ? rodada : r)) };
 }
 
 /**
@@ -314,6 +316,11 @@ function prazosOnline(estado: EstadoJogo, rodada: Rodada): [string, number][] {
 /**
  * Quando o servidor deve mandar o próximo `tique`; pode já ter passado (aí é para já). É o único
  * prazo do domínio.
+ *
+ * Contrato com o servidor (E3): recalcular `proximoPrazo` e reagendar o `tique` depois de
+ * **todo** `reduzir` aceito, inclusive `conectou`/`desconectou`. A espera de quem caiu (D-25,
+ * CEN-38) só funciona se o transporte perceber a queda bem antes do prazo da rodada; senão o
+ * `tique` corta o jogador com `naoApertou` e o tempo que ele reenviar volta `respostaDuplicada`.
  */
 export function proximoPrazo(estado: EstadoJogo): number | null {
   if (estado.encerrado) return null;

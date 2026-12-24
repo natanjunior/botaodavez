@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { confirmaApagar, reduzir, ultimaRodada } from "./jogo.ts";
+import { ultimaRodada } from "./consultas.ts";
+import { confirmaApagar, reduzir } from "./jogo.ts";
 import { projetar } from "./projecao.ts";
 import { proximoPrazo } from "./rodada.ts";
 import {

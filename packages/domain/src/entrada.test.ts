@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { criarJogo, participacaoAtual, reduzir } from "./jogo.ts";
+import { participacaoAtual } from "./consultas.ts";
+import { criarJogo, reduzir } from "./jogo.ts";
 import {
   aceitar,
   aplicar,

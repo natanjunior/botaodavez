@@ -28,7 +28,7 @@ function semCampos<T extends string>(tipo: T) {
   return v.strictObject({ tipo: v.literal(tipo) });
 }
 
-function comParticipacao<T extends string>(tipo: T) {
+function comAlvo<T extends string>(tipo: T) {
   return v.strictObject({ tipo: v.literal(tipo), participacaoId: id });
 }
 
@@ -45,10 +45,10 @@ export const esquemaMensagemCliente = v.variant("tipo", [
   semCampos("sair"),
   v.strictObject({ tipo: v.literal("renomear"), nome, avatar }),
   // da mesa
-  comParticipacao("aceitar"),
-  comParticipacao("recusar"),
-  comParticipacao("tirarDoJogo"),
-  comParticipacao("fecharSem"),
+  comAlvo("aceitar"),
+  comAlvo("recusar"),
+  comAlvo("tirarDoJogo"),
+  comAlvo("fecharSem"),
   v.strictObject({
     tipo: v.literal("escalar"),
     participacaoIds: v.pipe(v.array(id), v.maxLength(50)),
