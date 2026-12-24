@@ -1,0 +1,37 @@
+.segmentos {
+  display: inline-grid;
+  color: var(--segmento);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-ligatures: none;
+}
+.segmentos-numero {
+  font-family: var(--fonte-numero), monospace;
+}
+.segmentos-codigo {
+  font-family: var(--fonte-codigo), monospace;
+  letter-spacing: 0.08em;
+}
+.segmentos-fantasma,
+.segmentos-valor {
+  grid-area: 1 / 1;
+  justify-self: end;
+}
+.segmentos-fantasma {
+  color: color-mix(in srgb, var(--segmento) 12%, transparent);
+}
+/* Segmento apagado é desenho, não texto: fica fora do HTML e da regra de contraste. */
+.segmentos-fantasma::before {
+  content: attr(data-segmentos);
+}
+.segmentos-valor {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
+}
+
+/* Sem a transparência, o segmento apagado acenderia: "3" viraria "83". O lugar dele continua. */
+@media (forced-colors: active) {
+  .segmentos-fantasma {
+    visibility: hidden;
+  }
+}

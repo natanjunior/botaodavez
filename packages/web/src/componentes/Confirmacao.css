@@ -1,0 +1,66 @@
+/* Cobre a tela inteira e rola quando a janela não cabe (letra grande, teclado do celular). */
+.janela-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.62);
+}
+/* Margem automática, e não centralizar na grade: assim o topo nunca fica fora de alcance. */
+.janela {
+  width: 100%;
+  max-width: 28rem;
+  margin: auto;
+  padding: 1.25rem;
+  animation: janela-entrar 180ms var(--curva-saida);
+}
+@keyframes janela-entrar {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+.janela-titulo {
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.janela-consequencia {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.janela-campo {
+  margin-top: 1.25rem;
+}
+.janela-dica {
+  margin-top: 0.5rem;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+}
+.janela-dica strong {
+  font-weight: 600;
+  color: var(--tinta);
+}
+/* Metade para cada uma; com texto longo, uma embaixo da outra. */
+.janela-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+.janela-teclas > .tecla {
+  flex: 1 1 7rem;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .janela {
+    animation: none;
+  }
+}

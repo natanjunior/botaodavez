@@ -1,0 +1,143 @@
+import type { CSSProperties } from "react";
+import { Avatar } from "./avatar/Avatar";
+import type { DadosAvatar } from "./avatar/estilos";
+import { Moldura } from "./Display";
+import { ValorSegmentos } from "./Segmentos";
+import { Sinal, TEXTO_SINAL, type TipoSinal } from "./Sinal";
+import "./DisplayLista.css";
+
+export type ItemLista = {
+  id: string;
+  nome: string;
+  avatar?: DadosAvatar;
+  posicao?: string;
+  sinal?: TipoSinal;
+  detalhe?: string;
+  /** Número, com vírgula: sai em segmentos. */
+  valor?: string;
+  destaque?: boolean;
+  apagado?: boolean;
+};
+
+const AVATAR_PEQUENO = 32;
+/** Até aqui, a tela larga aumenta as linhas; acima, divide em colunas. */
+const POUCOS = 6;
+
+/** Destaque e apagado valem em qualquer vidro com um item dentro. */
+export function classesItem(base: string, { destaque, apagado }: ItemLista): string {
+  return `${base}${destaque ? " lista-destaque" : ""}${apagado ? " lista-apagada" : ""}`;
+}
+
+/** O conteúdo de uma linha; quem usa põe a `li`. */
+export function ConteudoItem({ item }: { item: ItemLista }) {
+  const { nome, avatar, posicao, sinal, detalhe, valor } = item;
+  return (
+    <div className="display-item">
+      {posicao && <span className="lista-posicao">{posicao}</span>}
+      {avatar && (
+        <span className="lista-avatar">
+          <Avatar dados={avatar} tamanho={AVATAR_PEQUENO} />
+        </span>
+      )}
+      <span className="lista-nome" title={nome}>
+        {nome}
+      </span>
+      {(sinal || detalhe) && (
+        <span className="lista-apoio">
+          {sinal && <Sinal tipo={sinal} comTexto />}
+          {detalhe && (
+            <span className="lista-detalhe" title={detalhe}>
+              {detalhe}
+            </span>
+          )}
+        </span>
+      )}
+      {valor && (
+        <span className="lista-valor">
+          <ValorSegmentos valor={valor} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Só avatar e sinal; nome e estado ficam para o leitor de tela. */
+function ConteudoCompacto({ item }: { item: ItemLista }) {
+  const { nome, avatar, sinal } = item;
+  return (
+    <>
+      <span className="lista-figura" title={nome} aria-hidden="true">
+        {avatar ? (
+          <Avatar dados={avatar} tamanho={AVATAR_PEQUENO} />
+        ) : (
+          <span className="lista-inicial">{[...nome][0]}</span>
+        )}
+        {sinal && <Sinal tipo={sinal} />}
+      </span>
+      <span className="sr-only">{sinal ? `${nome}, ${TEXTO_SINAL[sinal]}` : nome}</span>
+    </>
+  );
+}
+
+export function DisplayLista({
+  rotulo,
+  itens,
+  modo = "linhas",
+  vazio,
+  carregando = false,
+}: {
+  rotulo: string;
+  itens: readonly ItemLista[];
+  modo?: "linhas" | "compacto";
+  vazio: string;
+  carregando?: boolean;
+}) {
+  const compacto = modo === "compacto";
+  const temItens = itens.length > 0;
+  const tamanho = itens.length > POUCOS ? "lista-muitos" : "lista-poucos";
+  const detalhe = itens.some((item) => item.detalhe) ? " lista-com-detalhe" : "";
+  // Em colunas a ordem desce e depois passa para a coluna ao lado, como num placar.
+  const linhas = {
+    "--linhas-em-2": Math.ceil(itens.length / 2),
+    "--linhas-em-3": Math.ceil(itens.length / 3),
+  } as CSSProperties;
+  // Com itens, o nome da lista já diz o rótulo: impresso, ele seria lido de novo.
+  const rotuloImpresso = <span aria-hidden={temItens || undefined}>{rotulo}</span>;
+  return (
+    <Moldura largo rotulo={rotuloImpresso}>
+      <div className="lista-caixa">
+        <div aria-busy={carregando}>
+          {temItens && (
+            <ul
+              className={
+                compacto ? "lista lista-compacta" : `lista lista-linhas ${tamanho}${detalhe}`
+              }
+              style={compacto ? undefined : linhas}
+              aria-label={rotulo}
+            >
+              {itens.map((item) => (
+                <li
+                  key={item.id}
+                  className={classesItem(compacto ? "lista-ponto" : "lista-linha", item)}
+                >
+                  {compacto ? <ConteudoCompacto item={item} /> : <ConteudoItem item={item} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          {carregando && (
+            <>
+              <span className="lista-fantasma" aria-hidden="true" />
+              <span className="lista-fantasma" aria-hidden="true" />
+            </>
+          )}
+          {!carregando && !temItens && <p className="lista-frase">{vazio}</p>}
+        </div>
+        {/* Sempre na tela e fora do aria-busy: só assim a troca do texto é anunciada. */}
+        <p role="status" className={carregando ? "lista-frase" : undefined}>
+          {carregando && "Carregando…"}
+        </p>
+      </div>
+    </Moldura>
+  );
+}

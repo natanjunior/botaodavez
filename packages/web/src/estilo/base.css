@@ -1,0 +1,26 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "@fontsource/barlow-semi-condensed/latin-400.css";
+@import "@fontsource/barlow-semi-condensed/latin-500.css";
+@import "@fontsource/barlow-semi-condensed/latin-600.css";
+@import "@fontsource/dseg7-classic/700.css";
+@import "@fontsource/dseg14-classic/700.css";
+/* A vitrine tem outra raiz no Vite: sem isto as classes de src/ não são geradas. */
+@source "..";
+
+html {
+  /* Respeita o tamanho de letra escolhido no navegador. */
+  font-size: 100%;
+}
+
+/* O Tailwind dá "bolder", que vira 700: peso que não é carregado e sai sintético. */
+strong,
+b {
+  font-weight: 600;
+}
+
+body {
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--fonte-rotulo);
+}

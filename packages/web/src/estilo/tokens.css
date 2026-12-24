@@ -1,0 +1,148 @@
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* O padrão do Tailwind só olha o sistema; aqui o data-theme também vale. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Um bloco com tom fixo leva data-corpo, em qualquer tema da página. */
+[data-corpo="bege"] {
+  color-scheme: light;
+}
+[data-corpo="chumbo"] {
+  color-scheme: dark;
+}
+
+/* Material: bege amarelado para o tema claro, chumbo para o escuro. */
+:root {
+  --bege-fundo: #bfaa88;
+  --bege-corpo: #cdb999;
+  --bege-linha: #7d6f57;
+  --bege-rebaixo: #e9dcc4;
+  --bege-rebaixo-borda: #6b5f4b;
+  --bege-tinta: #1f1d1a;
+  --bege-tinta-suave: #423a2e;
+  --bege-foco: #8f2b00;
+  --bege-erro: #8f1108;
+}
+:root {
+  --chumbo-fundo: #2c2e32;
+  --chumbo-corpo: #3a3d41;
+  --chumbo-linha: #7d8186;
+  --chumbo-rebaixo: #4f5358;
+  --chumbo-rebaixo-borda: #a3a7ac;
+  --chumbo-tinta: #f0eee9;
+  --chumbo-tinta-suave: #c9cbce;
+  --chumbo-foco: #ff8a4d;
+  --chumbo-erro: #ffb0a8;
+}
+
+/*
+ * Função: é o que as peças usam. O light-dark() só se resolve onde a peça usa o token, com o
+ * color-scheme dela: por isso basta declarar na raiz, e um data-corpo aninhado já vale.
+ */
+:root {
+  --fundo: light-dark(var(--bege-fundo), var(--chumbo-fundo));
+  --corpo: light-dark(var(--bege-corpo), var(--chumbo-corpo));
+  /* Só decorativa: não tem contraste para ser borda de controle. */
+  --linha: light-dark(var(--bege-linha), var(--chumbo-linha));
+  --rebaixo: light-dark(var(--bege-rebaixo), var(--chumbo-rebaixo));
+  --rebaixo-borda: light-dark(var(--bege-rebaixo-borda), var(--chumbo-rebaixo-borda));
+  --tinta: light-dark(var(--bege-tinta), var(--chumbo-tinta));
+  --tinta-suave: light-dark(var(--bege-tinta-suave), var(--chumbo-tinta-suave));
+  --foco: light-dark(var(--bege-foco), var(--chumbo-foco));
+  /* Só sobre --corpo: no fundo bege não chega a 4,5:1. */
+  --erro: light-dark(var(--bege-erro), var(--chumbo-erro));
+  /* Luz na quina de cima e sombra no chão: o relevo de toda peça de plástico. */
+  --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
+  --sombra: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
+}
+
+/* Iguais nos três corpos. */
+:root {
+  --tecla-laranja: #ff4f00;
+  --tecla-laranja-tinta: #141414;
+  --tecla-preta: #232427;
+  --tecla-preta-tinta: #f2f2f2;
+  --tecla-cinza-escura: #55585c;
+  --tecla-cinza-escura-tinta: #ffffff;
+  --tecla-cinza-clara: #c4c2bd;
+  --tecla-cinza-clara-tinta: #1f1d1a;
+  --tecla-branca: #f4f1ea;
+  --tecla-branca-tinta: #1f1d1a;
+  --recorte: #0c0c0d;
+
+  --display: #0c0c0d;
+  /* Linha em destaque: o vidro aceso por trás. */
+  --display-destaque: #33200f;
+  --display-tinta: #f2f2f2;
+  --display-tinta-suave: #b8bcc2;
+  --segmento: #ff7a2e;
+
+  --sinal-verde: #2fd45a;
+  --sinal-ambar: #ffb000;
+  --sinal-vermelho: #ff6b5e;
+  --sinal-azul: #5cb8ff;
+  /* Sozinho tem 2:1 sobre o display: todo sinal apagado leva também o contorno. */
+  --sinal-apagado: #444444;
+  --sinal-contorno: #8a8c90;
+
+  /* Escuro sobre claro também no tema escuro: muita câmera não lê o QR invertido. */
+  --qr-fundo: #ffffff;
+  --qr-tinta: #0c0c0d;
+
+  /* Botão da rodada. Brilho e sombra são o ponto mais claro e o mais escuro de cada tampa. */
+  --amarelo: #ffc21a;
+  --amarelo-brilho: #ffea9c;
+  --amarelo-sombra: #dda200;
+  --verde: #2fd45a;
+  --verde-brilho: #9df5b3;
+  --verde-sombra: #1da746;
+  --vermelho: #d92b20;
+  --vermelho-brilho: #f0483c;
+  --vermelho-sombra: #ae1c12;
+  --dourado: #f4c430;
+  --dourado-brilho: #fde99f;
+  --dourado-sombra: #cb9716;
+  --neutro: #6b6d71;
+  --neutro-brilho: #7b7d81;
+  --neutro-sombra: #5c5e62;
+  /* Depois da rodada, para quem perdeu ou não apertou. */
+  --neutro-escuro: #45474b;
+  --neutro-escuro-brilho: #54565a;
+  --neutro-escuro-sombra: #393b3f;
+  --botao-tinta-escura: #141414;
+  --botao-tinta-clara: #ffffff;
+
+  --fonte-rotulo: "Barlow Semi Condensed", system-ui, sans-serif;
+  --fonte-numero: "DSEG7 Classic";
+  --fonte-codigo: "DSEG14 Classic";
+
+  /* Sai rápido e assenta devagar: a tecla que afunda, o botão da rodada e a janela que entra. */
+  --curva-saida: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-background: var(--fundo);
+  --color-foreground: var(--tinta);
+  --color-primary: var(--tecla-laranja);
+  --color-primary-foreground: var(--tecla-laranja-tinta);
+  --color-border: var(--linha);
+  --color-input: var(--linha);
+  --color-ring: var(--foco);
+}

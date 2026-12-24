@@ -1,0 +1,201 @@
+/*
+ * O botão é o recorte preto, quase sem canto, e nunca se mexe: a área de toque é ele.
+ * A tampa arredondada fica dentro, sobe acima do plástico e joga a sombra por cima do recorte.
+ * Luz de cima, à esquerda.
+ */
+.tecla {
+  --tecla-cor: var(--tecla-preta);
+  --tecla-letra: var(--tecla-preta-tinta);
+  --tecla-brilho: rgb(255 255 255 / 0.3);
+  --tecla-sombra: light-dark(rgb(0 0 0 / 0.42), rgb(0 0 0 / 0.6));
+  --tecla-canto: 0.4375rem;
+  --tecla-curso: 2px;
+
+  display: inline-grid;
+  min-width: var(--tecla-altura);
+  min-height: var(--tecla-altura);
+  padding: 2px 2px 3px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--recorte);
+  color: var(--tecla-letra);
+  font-family: var(--fonte-rotulo);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tecla-tampa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.25rem var(--tecla-lado);
+  border-radius: var(--tecla-canto);
+  background: var(--tecla-cor);
+  text-align: center;
+  box-shadow:
+    inset 1px 1px 1px var(--tecla-brilho),
+    inset -1px -2px 2px rgb(0 0 0 / 0.2),
+    inset 0 -0.75rem 1rem -0.75rem rgb(0 0 0 / 0.16),
+    2px 4px 4px var(--tecla-sombra),
+    6px 12px 14px -3px var(--tecla-sombra);
+  transition:
+    transform 90ms var(--curva-saida),
+    box-shadow 90ms var(--curva-saida);
+}
+
+.tecla-p {
+  --tecla-altura: 2.75rem;
+  --tecla-lado: 0.875rem;
+  font-size: 1rem;
+}
+.tecla-m {
+  --tecla-altura: 3.5rem;
+  --tecla-lado: 1.125rem;
+  --tecla-curso: 3px;
+  font-size: 1.125rem;
+}
+.tecla-g {
+  --tecla-altura: 4.5rem;
+  --tecla-lado: 1.5rem;
+  --tecla-canto: 0.5625rem;
+  --tecla-curso: 3px;
+  font-size: 1.375rem;
+}
+.tecla-quadrada {
+  --tecla-lado: 0;
+  width: var(--tecla-altura);
+}
+
+.tecla-laranja {
+  --tecla-cor: var(--tecla-laranja);
+  --tecla-letra: var(--tecla-laranja-tinta);
+  --tecla-brilho: rgb(255 255 255 / 0.55);
+}
+.tecla-cinza-escura {
+  --tecla-cor: var(--tecla-cinza-escura);
+  --tecla-letra: var(--tecla-cinza-escura-tinta);
+  --tecla-brilho: rgb(255 255 255 / 0.4);
+}
+.tecla-cinza-clara {
+  --tecla-cor: var(--tecla-cinza-clara);
+  --tecla-letra: var(--tecla-cinza-clara-tinta);
+  --tecla-brilho: rgb(255 255 255 / 0.85);
+}
+.tecla-branca {
+  --tecla-cor: var(--tecla-branca);
+  --tecla-letra: var(--tecla-branca-tinta);
+  --tecla-brilho: rgb(255 255 255);
+}
+
+.tecla:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+/* Baixa: no nível do plástico, sem sombra para fora e com a do recorte caindo nela. */
+.tecla:is(.tecla-pressionada, [aria-busy="true"], :active) .tecla-tampa {
+  transform: translateY(var(--tecla-curso));
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    inset 2px 4px 5px rgb(0 0 0 / 0.3);
+}
+
+/* Travada: sem recorte nem relevo, para não parecer só uma tecla de outra cor. */
+.tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+  background: color-mix(in srgb, var(--recorte) 30%, var(--corpo));
+  color: var(--tinta);
+  cursor: not-allowed;
+}
+.tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .tecla-tampa {
+  transform: none;
+  background: color-mix(in srgb, var(--tecla-cor) 16%, var(--corpo));
+  box-shadow: none;
+}
+/* Escolhida e travada: continua afundada, só esmaecida. */
+.tecla.tecla-pressionada:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])
+  .tecla-tampa {
+  transform: translateY(var(--tecla-curso));
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.16),
+    inset 2px 4px 5px rgb(0 0 0 / 0.3);
+}
+.tecla-motivo {
+  display: block;
+  /* Numa fileira que quebra, o motivo desce para a linha de baixo. */
+  width: 100%;
+  margin-top: 0.5rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--tinta);
+}
+
+/* Carregando: três pontos acendem em sequência embaixo do texto, que continua legível. */
+.tecla[aria-busy="true"] {
+  cursor: progress;
+}
+.tecla[aria-busy="true"] .tecla-tampa::after {
+  content: "";
+  position: absolute;
+  bottom: 0.3125rem;
+  left: calc(50% - 0.75rem);
+  width: 1.5rem;
+  height: 0.25rem;
+  background:
+    radial-gradient(circle, currentColor 0.11rem, transparent 0.125rem) 0 0 / 0.5rem 0.25rem;
+  animation: tecla-pontos 1.2s steps(1) infinite;
+}
+@keyframes tecla-pontos {
+  0% {
+    clip-path: inset(0 66.6% 0 0);
+  }
+  33% {
+    clip-path: inset(0 33.3% 0 0);
+  }
+  66% {
+    clip-path: inset(0);
+  }
+}
+
+@media (hover: hover) {
+  .tecla:hover:not(:disabled, [aria-disabled="true"]) .tecla-tampa {
+    background: color-mix(in srgb, var(--tecla-cor) 93%, white);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tecla-tampa {
+    transition: none;
+  }
+  .tecla[aria-busy="true"] .tecla-tampa::after {
+    animation: none;
+  }
+}
+
+/* No alto contraste somem cor e sombra: borda em toda tecla, e a pressionada na cor de seleção. */
+@media (forced-colors: active) {
+  .tecla {
+    border: 1px solid;
+  }
+  .tecla:is(.tecla-pressionada, :active):not(:disabled, [aria-disabled="true"]) .tecla-tampa {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+    border-style: dashed;
+    color: GrayText;
+  }
+  .tecla.tecla-pressionada:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])
+    .tecla-tampa {
+    forced-color-adjust: none;
+    background: GrayText;
+    color: Canvas;
+  }
+}

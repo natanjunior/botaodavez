@@ -1,0 +1,8 @@
+.avatar {
+  display: block;
+  flex: none;
+  border-radius: 0.375rem;
+}
+.avatar-neutro {
+  background: var(--neutro);
+}

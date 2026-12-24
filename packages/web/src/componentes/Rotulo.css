@@ -1,0 +1,12 @@
+/*
+ * Rótulo impresso no plástico, acima de uma peça: campo, display e coluna da linha com ação.
+ * A mesma letra nos três faz um rótulo alinhar com o do lado. Quem usa cuida só do lugar.
+ */
+.rotulo-impresso {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta);
+}

@@ -1,0 +1,63 @@
+.escolha-avatar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+.avatar-atual {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+.avatar-escolhido {
+  display: block;
+  padding: 0.25rem;
+}
+.avatar-grade {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 4.5rem);
+  align-content: start;
+  gap: 0.5rem;
+}
+/* Só afundar seria pouco numa tecla coberta pelo desenho. */
+.avatar-visto {
+  position: absolute;
+  right: 0.125rem;
+  bottom: 0.125rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--recorte);
+  color: var(--display-tinta);
+}
+.avatar-credito {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--tinta-suave);
+}
+.avatar-credito a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.avatar-credito a:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+/* Com espaço, o escolhido fica ao lado da grade, com a tecla embaixo dele. */
+@media (min-width: 40rem) {
+  .escolha-avatar {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 1.75rem;
+  }
+  .avatar-atual {
+    flex-direction: column;
+    align-items: start;
+  }
+  .avatar-credito {
+    grid-column: 1 / -1;
+  }
+}

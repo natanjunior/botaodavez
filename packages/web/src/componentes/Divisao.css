@@ -1,0 +1,20 @@
+/* Sem profundidade: é impressão no plástico, não peça. */
+.divisao {
+  container-type: inline-size;
+  /* O padrão do fieldset é min-content, que vaza em tela estreita. */
+  min-inline-size: 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.25rem;
+}
+/* O navegador interrompe a linha sozinho no espaço da legenda. */
+.divisao-rotulo {
+  margin-inline: auto;
+  padding-inline: 0.625rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--tinta);
+}
