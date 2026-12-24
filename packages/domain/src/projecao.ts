@@ -31,8 +31,11 @@ export type JogadorVisivel = {
   vistoPorUltimo: number | null;
 };
 
+/** Leva nome e avatar: quem saiu ou foi tirado na rodada não está em `jogadores` (Ruling 7). */
 export type ItemOrdemVisivel = {
   participacaoId: string;
+  nome: string;
+  avatar: DadosAvatar;
   posicao: number | null;
   situacao: Resposta["tipo"];
   ms: number | null;
@@ -128,23 +131,23 @@ function projetarEncerrado(estado: EstadoJogo, publico: Publico): Retrato {
     case "telao":
       return retratoFim(estado, () => false);
     case "jogador": {
+      // Pela identidade, como o visitante (Ruling 6): quem jogou, saiu e pediu de novo ainda vê.
       const p = estado.participacoes[publico.participacaoId];
-      if (p?.jaParticipou !== true) return { tipo: "naoExiste" };
-      return retratoFim(estado, mesmaIdentidade(estado, p.identidade));
+      return p === undefined ? { tipo: "naoExiste" } : fimDaIdentidade(estado, p.identidade);
     }
-    case "visitante": {
-      const { identidade } = publico;
-      const participou = Object.values(estado.participacoes).some(
-        (p) => p.identidade === identidade && p.jaParticipou,
-      );
-      if (identidade === null || !participou) return { tipo: "naoExiste" };
-      return retratoFim(estado, mesmaIdentidade(estado, identidade));
-    }
+    case "visitante":
+      return publico.identidade === null
+        ? { tipo: "naoExiste" }
+        : fimDaIdentidade(estado, publico.identidade);
   }
 }
 
-function mesmaIdentidade(estado: EstadoJogo, identidade: string): (id: string) => boolean {
-  return (id) => estado.participacoes[id]?.identidade === identidade;
+/** `fim` se alguma participação da identidade virou `ativo` alguma vez (D-27); senão `naoExiste`. */
+function fimDaIdentidade(estado: EstadoJogo, identidade: string): Retrato {
+  const participacoes = Object.values(estado.participacoes);
+  if (!participacoes.some((p) => p.identidade === identidade && p.jaParticipou))
+    return { tipo: "naoExiste" };
+  return retratoFim(estado, (id) => estado.participacoes[id]?.identidade === identidade);
 }
 
 /**
@@ -203,7 +206,9 @@ function retratoJogo(
     escalacao: [...estado.escalacao],
     bloqueioJogar: organizador ? bloqueioJogar(estado) : null,
     rodada:
-      rodada === null ? null : rodadaVisivel(rodada, organizador ? () => true : (id) => id === eu),
+      rodada === null
+        ? null
+        : rodadaVisivel(estado, rodada, organizador ? () => true : (id) => id === eu),
     ultimosVencedores: ultimosVencedores(estado),
     placar: organizador ? placar(estado) : [],
   };
@@ -214,6 +219,7 @@ function retratoJogo(
  * telão não vê nenhuma outra (`veTempo` sempre falso).
  */
 function rodadaVisivel(
+  estado: EstadoJogo,
   rodada: Rodada,
   veTempo: (participacaoId: string) => boolean,
 ): RodadaVisivel {
@@ -232,16 +238,22 @@ function rodadaVisivel(
         : {
             tipo: resultado.tipo,
             vencedores: [...resultado.vencedores],
-            ordem: resultado.ordem.map((item) => ({
-              participacaoId: item.participacaoId,
-              posicao: item.posicao,
-              situacao: item.resposta.tipo,
-              ms:
-                item.resposta.tipo === "tempo" &&
-                (resultado.vencedores.includes(item.participacaoId) || veTempo(item.participacaoId))
-                  ? item.resposta.ms
-                  : null,
-            })),
+            ordem: resultado.ordem.flatMap((item): ItemOrdemVisivel[] => {
+              const p = estado.participacoes[item.participacaoId];
+              if (p === undefined) return [];
+              const visivel =
+                resultado.vencedores.includes(item.participacaoId) || veTempo(item.participacaoId);
+              return [
+                {
+                  participacaoId: item.participacaoId,
+                  nome: p.nome,
+                  avatar: p.avatar,
+                  posicao: item.posicao,
+                  situacao: item.resposta.tipo,
+                  ms: item.resposta.tipo === "tempo" && visivel ? item.resposta.ms : null,
+                },
+              ];
+            }),
             empate: resultado.empate,
           },
     desempateDe: rodada.desempateDe,

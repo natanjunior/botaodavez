@@ -13,6 +13,7 @@ import {
   jogoCom,
   N,
   ORGANIZADOR,
+  parar,
   pedir,
   Q,
   recusar,
@@ -34,6 +35,11 @@ function visitante(identidade: string | null): Publico {
 }
 function avatar(nome: string): DadosAvatar {
   return { estilo: "fun-emoji", semente: nome };
+}
+/** Id, nome e avatar como o `jogoCom` cria: `"ana"` → `"Ana"`. */
+function quem(id: string): { participacaoId: string; nome: string; avatar: DadosAvatar } {
+  const nome = id.charAt(0).toUpperCase() + id.slice(1);
+  return { participacaoId: id, nome, avatar: avatar(nome) };
 }
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
@@ -142,10 +148,10 @@ test("CEN-43 · telão mostra ordem sem tempos", () => {
     tipo: "vencedor",
     vencedores: ["ana"],
     ordem: [
-      { participacaoId: "ana", posicao: 1, situacao: "tempo", ms: 312 },
-      { participacaoId: "vo", posicao: 2, situacao: "tempo", ms: null },
-      { participacaoId: "pedro", posicao: null, situacao: "queimou", ms: null },
-      { participacaoId: "zeca", posicao: null, situacao: "naoApertou", ms: null },
+      { ...quem("ana"), posicao: 1, situacao: "tempo", ms: 312 },
+      { ...quem("vo"), posicao: 2, situacao: "tempo", ms: null },
+      { ...quem("pedro"), posicao: null, situacao: "queimou", ms: null },
+      { ...quem("zeca"), posicao: null, situacao: "naoApertou", ms: null },
     ],
     empate: null,
   });
@@ -458,10 +464,83 @@ test("retrato do organizador lista pedidos pendentes", () => {
 
 test("nenhum retrato traz a identidade", () => {
   const aberto = revelacao();
-  for (const estado of [aberto, encerrado(aberto)])
-    for (const publico of [ORG, TELAO, eu("ana"), visitante("id-ana")])
-      expect(JSON.stringify(projetar(estado, publico))).not.toContain("id-ana");
   const pendente = aplicar(jogoCom(["vo"]), [[SISTEMA, pedir("ana", "id-ana", "Ana"), 100]]);
-  for (const publico of [ORG, TELAO, eu("ana"), visitante("id-ana")])
-    expect(JSON.stringify(projetar(pendente, publico))).not.toContain("id-ana");
+  for (const estado of [aberto, encerrado(aberto), pendente]) {
+    // as identidades são `id-<id>`; nenhum id de participação começa assim
+    expect(Object.keys(estado.participacoes).some((id) => id.startsWith("id-"))).toBe(false);
+    for (const publico of [ORG, TELAO, eu("ana"), visitante("id-ana")])
+      expect(JSON.stringify(projetar(estado, publico))).not.toContain("id-");
+  }
+});
+
+test("CEN-10 · quem já participou vê o fim mesmo com um pedido novo", () => {
+  const voltou = aplicar(disputar(jogoCom(["ana", "vo"]), "r1", { ana: t(312), vo: t(540) }), [
+    [jogador("ana"), sair(), 5000],
+    [SISTEMA, pedir("ana2", "id-ana", "Ana"), 5100],
+    [SISTEMA, pedir("zeca", "id-zeca", "Zeca"), 5100],
+  ]);
+  const pendente = encerrado(voltou);
+  const fim = retratoFim(pendente, eu("ana2"));
+  expect(fim.tipo).toBe("fim");
+  // a Ana saiu, então não tem linha no placar; o próprio tempo vale pela identidade
+  expect(fim.placar.map((i) => [i.nome, i.melhorMs])).toEqual([["Vo", null]]);
+  expect(projetar(pendente, eu("zeca"))).toEqual({ tipo: "naoExiste" });
+
+  const recusado = encerrado(
+    aplicar(voltou, [
+      [ORGANIZADOR, recusar("ana2"), 5200],
+      [ORGANIZADOR, recusar("zeca"), 5200],
+    ]),
+  );
+  expect(projetar(recusado, eu("ana2")).tipo).toBe("fim");
+  expect(projetar(recusado, eu("zeca"))).toEqual({ tipo: "naoExiste" });
+
+  // aceita de novo: a linha é da participação nova, e o melhorMs é o da identidade
+  const aceita = encerrado(aplicar(voltou, [[ORGANIZADOR, aceitar("ana2"), 5200]]));
+  expect(retratoFim(aceita, eu("ana2")).placar.map((i) => [i.participacaoId, i.melhorMs])).toEqual([
+    ["ana2", 312],
+    ["vo", null],
+  ]);
+});
+
+test("CEN-43 · revelação traz o nome de quem foi tirado no meio da rodada", () => {
+  const e = aplicar(jogoCom(["ana", "vo", "pedro"]), [
+    [ORGANIZADOR, escalar(["ana", "vo", "pedro"]), 0],
+    [ORGANIZADOR, jogar("r1", 0.45), 0],
+    [jogador("ana"), responder("r1", t(312)), 3000],
+    [jogador("vo"), responder("r1", t(540)), 3000],
+    [ORGANIZADOR, tirarDoJogo("pedro"), 3500],
+  ]);
+  const telao = retratoJogo(e, TELAO);
+  expect(telao.jogadores.map((j) => j.participacaoId)).not.toContain("pedro");
+  expect(telao.rodada?.resultado?.ordem.find((i) => i.participacaoId === "pedro")).toEqual({
+    ...quem("pedro"),
+    posicao: null,
+    situacao: "naoApertou",
+    ms: null,
+  });
+});
+
+test("rodada parada: cada um vê só o que pode", () => {
+  const e = aplicar(jogoCom(["ana", "vo", "pedro"]), [
+    [ORGANIZADOR, escalar(["ana", "vo", "pedro"]), 0],
+    [ORGANIZADOR, jogar("r1", 0.45), 0],
+    [jogador("ana"), responder("r1", t(312)), 3000],
+    [jogador("vo"), responder("r1", t(540)), 3000],
+    [ORGANIZADOR, parar(), 3500],
+  ]);
+  const telao = rodadaDe(e, TELAO);
+  expect(telao.estado).toBe("parada");
+  expect(telao.respostas).toEqual({});
+  expect(Object.values(tempos(telao)).every((ms) => ms === null)).toBe(true);
+  expect(JSON.stringify(projetar(e, TELAO))).not.toMatch(/312|540/);
+
+  const vo = rodadaDe(e, eu("vo"));
+  expect(vo.respostas).toEqual({ vo: t(540) });
+  expect(tempos(vo)).toEqual({ ana: null, vo: 540 });
+  expect(JSON.stringify(projetar(e, eu("vo")))).not.toContain("312");
+
+  const mesa = rodadaDe(e, ORG);
+  expect(mesa.respostas).toEqual({ ana: t(312), vo: t(540) });
+  expect(tempos(mesa)).toEqual({ ana: 312, vo: 540 });
 });
