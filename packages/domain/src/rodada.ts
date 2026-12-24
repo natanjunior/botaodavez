@@ -250,6 +250,15 @@ export function fecharSem(estado: EstadoJogo, comando: DoTipo<"fecharSem">, agor
 export function parar(estado: EstadoJogo, agora: number): Saida {
   const rodada = rodadaEmAndamento(estado);
   if (rodada === null) return recusa("semRodada");
+  return { ok: true, ...pararRodada(estado, rodada, agora) };
+}
+
+/** Para a rodada em andamento; usado pelo "Parar" e pelo "Encerrar" (CEN-54). */
+export function pararRodada(
+  estado: EstadoJogo,
+  rodada: Rodada,
+  agora: number,
+): { estado: EstadoJogo; eventos: Evento[] } {
   const { ordem } = calcularResultado(rodada.escalados, rodada.respostas);
   const parada: Rodada = {
     ...rodada,
@@ -258,7 +267,6 @@ export function parar(estado: EstadoJogo, agora: number): Saida {
     resultado: { tipo: "parada", vencedores: [], ordem, empate: null },
   };
   return {
-    ok: true,
     estado: comRodadaTerminada(estado, parada),
     eventos: [{ tipo: "rodadaParada", rodadaId: rodada.id }],
   };

@@ -3,6 +3,7 @@ import { chaveNome, normalizarNome } from "./nome.ts";
 import { naoApertouAoDeixar } from "./rodada.ts";
 import type {
   Comando,
+  DadosAvatar,
   EstadoJogo,
   EstadoParticipacao,
   Evento,
@@ -53,7 +54,7 @@ export function pedirEntrada(
     id: comando.participacaoId,
     identidade: comando.identidade,
     nome,
-    avatar: comando.avatar,
+    avatar: copiarAvatar(comando.avatar),
     estado: organizador ? "ativo" : "pendente",
     presenca: "online",
     presencaDesde: agora,
@@ -137,9 +138,15 @@ export function renomear(
   const nome = normalizarNome(comando.nome);
   if (nome === null) return recusa("nomeInvalido");
   if (nomeEmUso(estado, nome, participacaoId)) return recusa("nomeEmUso");
+  const avatar = copiarAvatar(comando.avatar);
   return {
     ok: true,
-    estado: comParticipacao(estado, { ...p, nome, avatar: comando.avatar }),
-    eventos: [{ tipo: "jogadorRenomeado", participacaoId, nome, avatar: comando.avatar }],
+    estado: comParticipacao(estado, { ...p, nome, avatar }),
+    eventos: [{ tipo: "jogadorRenomeado", participacaoId, nome, avatar }],
   };
+}
+
+/** Campo a campo: um campo a mais no avatar nunca chega aos retratos. */
+function copiarAvatar(avatar: DadosAvatar): DadosAvatar {
+  return { estilo: avatar.estilo, semente: avatar.semente };
 }

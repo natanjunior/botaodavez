@@ -266,3 +266,25 @@ test("reduzir não altera o estado recebido", () => {
 function escalados(estado: EstadoJogo, ids: string[]): EstadoJogo {
   return { ...estado, escalacao: ids };
 }
+
+test("avatar com campo a mais grava só estilo e semente", () => {
+  const comExtra = { estilo: "bottts", semente: "x", segredo: "vaza" };
+  const limpo = { estilo: "bottts", semente: "x" };
+  const pedido = reduzir(
+    criarJogo(base),
+    SISTEMA,
+    pedir("p1", "id-ana", "Ana", { avatar: comExtra }),
+    0,
+  );
+  expect(participacao(ok(pedido), "p1").avatar).toStrictEqual(limpo);
+
+  const renomeado = reduzir(jogoCom(["ana"]), jogador("ana"), renomear("Aninha", comExtra), 10);
+  expect(saidaEventos(renomeado)).toStrictEqual([
+    { tipo: "jogadorRenomeado", participacaoId: "ana", nome: "Aninha", avatar: limpo },
+  ]);
+  expect(participacao(ok(renomeado), "ana").avatar).toStrictEqual(limpo);
+});
+
+function saidaEventos(saida: ReturnType<typeof reduzir>): unknown {
+  return saida.ok ? saida.eventos : saida.recusa;
+}
