@@ -83,3 +83,45 @@ test("emoji composto continua inteiro", () => {
   expect(contarGrafemas(bandeira)).toBe(1);
   expect(normalizarNome("\u2764\uFE0F")).toBe("\u2764\uFE0F");
 });
+
+test("CEN-12 · juntor ou seletor solto não cria um nome diferente", () => {
+  for (const entrada of [
+    "Ana \u200D",
+    "\u200D Ana",
+    "Ana\u200D",
+    "Ana \uFE0F",
+    "Ana\u200D\uFE0F",
+    "Ana \u{E0041}",
+    "Ana\u{E0041}", // tag só monta emoji depois da bandeira preta
+  ]) {
+    expect(normalizarNome(entrada)).toBe("Ana");
+    expect(chaveNome(normalizarNome(entrada) ?? "")).toBe(chaveNome("Ana"));
+  }
+  expect(normalizarNome("a \u200D b")).toBe("a b");
+});
+
+test("CEN-13 · glifo vazio vale como espaço", () => {
+  for (const vazio of ["\u2800", "\u3164", "\u115F", "\u1160", "\uFFA0"]) {
+    expect(normalizarNome(vazio)).toBeNull();
+    expect(normalizarNome(`Ana${vazio}`)).toBe("Ana");
+    expect(normalizarNome(`Ana${vazio} ${vazio}Maria`)).toBe("Ana Maria");
+    expect(chaveNome(`Ana${vazio}`)).toBe(chaveNome("Ana"));
+    expect(chaveNome(`Ana${vazio}Maria`)).toBe(chaveNome("Ana Maria"));
+  }
+});
+
+test("bandeiras diferentes são nomes diferentes", () => {
+  const bandeira = (letras: string) =>
+    `\u{1F3F4}${[...letras].map((l) => String.fromCodePoint(0xe0000 + l.charCodeAt(0))).join("")}\u{E007F}`;
+  const escocia = bandeira("gbsct");
+  const inglaterra = bandeira("gbeng");
+  expect(normalizarNome(escocia)).toBe(escocia);
+  expect(normalizarNome(`Ana ${escocia}`)).toBe(`Ana ${escocia}`);
+  expect(chaveNome(escocia)).not.toBe(chaveNome(inglaterra));
+  expect(chaveNome(escocia)).not.toBe(chaveNome("\u{1F3F4}"));
+});
+
+test("seletor no fim de um emoji fica", () => {
+  expect(normalizarNome("Ana \u2764\uFE0F")).toBe("Ana \u2764\uFE0F");
+  expect(normalizarNome("\u2764\uFE0F Ana")).toBe("\u2764\uFE0F Ana");
+});
