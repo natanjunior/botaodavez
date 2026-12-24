@@ -2,7 +2,7 @@ import { CONFIG_JOGO_PADRAO, type ConfigJogo } from "./config.ts";
 import { aceitar, pedirEntrada, recusar, renomear, sair, tirarDoJogo } from "./entrada.ts";
 import { podeExecutar } from "./permissoes.ts";
 import { mudarPresenca } from "./presenca.ts";
-import { escalar, jogar } from "./rodada.ts";
+import { escalar, fecharSem, jogar, parar, responder, tique } from "./rodada.ts";
 import type { Ator, Comando, EstadoJogo, Participacao, Rodada, Saida } from "./tipos.ts";
 
 /** O servidor passa `nome: nomePadraoJogo(agora)`. */
@@ -30,9 +30,9 @@ export function reduzir(estado: EstadoJogo, ator: Ator, comando: Comando, agora:
     case "recusar":
       return recusar(estado, comando);
     case "sair":
-      return sair(estado, idDoJogador(ator));
+      return sair(estado, idDoJogador(ator), agora);
     case "tirarDoJogo":
-      return tirarDoJogo(estado, comando);
+      return tirarDoJogo(estado, comando, agora);
     case "renomear":
       return renomear(estado, idDoJogador(ator), comando);
     case "conectou":
@@ -44,13 +44,17 @@ export function reduzir(estado: EstadoJogo, ator: Ator, comando: Comando, agora:
     case "jogar":
       return jogar(estado, comando, agora);
     case "parar":
+      return parar(estado, agora);
     case "responder":
+      return responder(estado, idDoJogador(ator), comando, agora);
     case "fecharSem":
+      return fecharSem(estado, comando, agora);
+    case "tique":
+      return tique(estado, agora);
     case "desempatar":
     case "dividirEmpate":
     case "encerrar":
     case "renomearJogo":
-    case "tique":
       throw new Error("não implementado");
   }
 }

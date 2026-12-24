@@ -1,6 +1,7 @@
 import { duracaoAmarelo } from "./config.ts";
 import { rodadaEmAndamento, ultimaRodada } from "./jogo.ts";
-import type { Comando, EstadoJogo, Recusa, Rodada, Saida } from "./tipos.ts";
+import { calcularResultado } from "./resultado.ts";
+import type { Comando, EstadoJogo, Evento, Recusa, Resposta, Rodada, Saida } from "./tipos.ts";
 
 type DoTipo<T extends Comando["tipo"]> = Extract<Comando, { tipo: T }>;
 
@@ -75,4 +76,151 @@ function ignorarEmpatePendente(estado: EstadoJogo): Rodada[] {
   if (ultima?.resultado?.empate !== "pendente") return estado.rodadas;
   const resolvida: Rodada = { ...ultima, resultado: { ...ultima.resultado, empate: "ignorado" } };
   return [...estado.rodadas.slice(0, -1), resolvida];
+}
+
+function recusa(codigo: Recusa["codigo"]): Saida {
+  return { ok: false, recusa: { codigo } };
+}
+
+/** Troca a última rodada, que é sempre a que está em andamento. */
+function comRodada(estado: EstadoJogo, rodada: Rodada): EstadoJogo {
+  return { ...estado, rodadas: [...estado.rodadas.slice(0, -1), rodada] };
+}
+
+/**
+ * Grava as respostas na rodada em andamento e, quando todos os escalados responderam, fecha a
+ * rodada uma vez só. Quem chama já conferiu que cada id é escalado e ainda não respondeu.
+ */
+function registrar(
+  estado: EstadoJogo,
+  rodada: Rodada,
+  novas: [string, Resposta][],
+  agora: number,
+): { estado: EstadoJogo; eventos: Evento[] } {
+  if (novas.length === 0) return { estado, eventos: [] };
+  const respostas = { ...rodada.respostas, ...Object.fromEntries(novas) };
+  const eventos: Evento[] = novas.map(([participacaoId, resposta]) => ({
+    tipo: "respostaRecebida",
+    rodadaId: rodada.id,
+    participacaoId,
+    resposta,
+  }));
+  if (!rodada.escalados.every((id) => respostas[id] !== undefined))
+    return { estado: comRodada(estado, { ...rodada, respostas }), eventos };
+  const resultado = calcularResultado(rodada.escalados, respostas);
+  eventos.push({ tipo: "rodadaFechada", rodadaId: rodada.id, resultado });
+  const fechada: Rodada = { ...rodada, respostas, estado: "fechada", fechadaEm: agora, resultado };
+  return { estado: comRodada(estado, fechada), eventos };
+}
+
+function tempoValido(resposta: Resposta, limiteVerdeMs: number): boolean {
+  if (resposta.tipo !== "tempo") return true;
+  return Number.isInteger(resposta.ms) && resposta.ms >= 0 && resposta.ms <= limiteVerdeMs;
+}
+
+/** Vale em qualquer presença; a primeira resposta é a que vale (B-03). */
+export function responder(
+  estado: EstadoJogo,
+  participacaoId: string,
+  comando: DoTipo<"responder">,
+  agora: number,
+): Saida {
+  const rodada = estado.rodadas.find((r) => r.id === comando.rodadaId);
+  if (rodada === undefined) return recusa("semRodada");
+  if (rodada.estado !== "emAndamento") return recusa("rodadaFechada");
+  if (!rodada.escalados.includes(participacaoId)) return recusa("naoEscalado");
+  if (rodada.respostas[participacaoId] !== undefined) return recusa("respostaDuplicada");
+  if (!tempoValido(comando.resposta, estado.config.limiteVerdeMs))
+    return recusa("respostaInvalida");
+  return { ok: true, ...registrar(estado, rodada, [[participacaoId, comando.resposta]], agora) };
+}
+
+/** A mesa desiste de esperar alguém (D-26). */
+export function fecharSem(estado: EstadoJogo, comando: DoTipo<"fecharSem">, agora: number): Saida {
+  const rodada = rodadaEmAndamento(estado);
+  if (rodada === null) return recusa("semRodada");
+  if (!rodada.escalados.includes(comando.participacaoId)) return recusa("naoEscalado");
+  if (rodada.respostas[comando.participacaoId] !== undefined) return recusa("respostaDuplicada");
+  return {
+    ok: true,
+    ...registrar(estado, rodada, [[comando.participacaoId, { tipo: "naoApertou" }]], agora),
+  };
+}
+
+export function parar(estado: EstadoJogo, agora: number): Saida {
+  const rodada = rodadaEmAndamento(estado);
+  if (rodada === null) return recusa("semRodada");
+  const { ordem } = calcularResultado(rodada.escalados, rodada.respostas);
+  const parada: Rodada = {
+    ...rodada,
+    estado: "parada",
+    fechadaEm: agora,
+    resultado: { tipo: "parada", vencedores: [], ordem, empate: null },
+  };
+  return {
+    ok: true,
+    estado: comRodada(estado, parada),
+    eventos: [{ tipo: "rodadaParada", rodadaId: rodada.id }],
+  };
+}
+
+/**
+ * Quem sai ou é tirado no meio da rodada sem ter respondido conta como `naoApertou`, e a rodada
+ * fecha se era o último (B-10).
+ */
+export function naoApertouAoDeixar(
+  estado: EstadoJogo,
+  participacaoId: string,
+  agora: number,
+): { estado: EstadoJogo; eventos: Evento[] } {
+  const rodada = rodadaEmAndamento(estado);
+  if (
+    rodada === null ||
+    !rodada.escalados.includes(participacaoId) ||
+    rodada.respostas[participacaoId] !== undefined
+  )
+    return { estado, eventos: [] };
+  return registrar(estado, rodada, [[participacaoId, { tipo: "naoApertou" }]], agora);
+}
+
+/** O instante da trava de segurança da rodada: amarelo, limite no verde e folga (decisão 4). */
+function prazoDaRodada(estado: EstadoJogo, rodada: Rodada): number {
+  const { limiteVerdeMs, folgaRodadaMs } = estado.config;
+  return rodada.iniciadaEm + rodada.duracaoAmareloMs + limiteVerdeMs + folgaRodadaMs;
+}
+
+/**
+ * O prazo de cada escalado `online` sem resposta. Quem volta depois do prazo da rodada ganha a
+ * folga a partir do `conectou`, para reenviar o que o celular mediu (CEN-37, CEN-39). Os
+ * `offline` continuam sendo esperados (C-16b) e ficam de fora.
+ */
+function prazosOnline(estado: EstadoJogo, rodada: Rodada): [string, number][] {
+  const prazo = prazoDaRodada(estado, rodada);
+  return rodada.escalados.flatMap((id): [string, number][] => {
+    const p = estado.participacoes[id];
+    if (rodada.respostas[id] !== undefined || p?.presenca !== "online") return [];
+    return [[id, Math.max(prazo, p.presencaDesde + estado.config.folgaRodadaMs)]];
+  });
+}
+
+/**
+ * Quando o servidor deve mandar o próximo `tique`; pode já ter passado (aí é para já). É o único
+ * prazo do domínio.
+ */
+export function proximoPrazo(estado: EstadoJogo): number | null {
+  if (estado.encerrado) return null;
+  const rodada = rodadaEmAndamento(estado);
+  if (rodada === null) return null;
+  const prazos = prazosOnline(estado, rodada).map(([, prazo]) => prazo);
+  return prazos.length === 0 ? null : Math.min(...prazos);
+}
+
+/** A trava de segurança: quem está `online` e passou do prazo fica `naoApertou`. */
+export function tique(estado: EstadoJogo, agora: number): Saida {
+  const rodada = rodadaEmAndamento(estado);
+  if (rodada === null) return { ok: true, estado, eventos: [] };
+  const vencidos = prazosOnline(estado, rodada)
+    .filter(([, prazo]) => agora >= prazo)
+    .map(([id]): [string, Resposta] => [id, { tipo: "naoApertou" }]);
+  return { ok: true, ...registrar(estado, rodada, vencidos, agora) };
 }

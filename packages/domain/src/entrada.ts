@@ -1,5 +1,6 @@
 import { rodadaEmAndamento } from "./jogo.ts";
 import { chaveNome, normalizarNome } from "./nome.ts";
+import { naoApertouAoDeixar } from "./rodada.ts";
 import type {
   Comando,
   EstadoJogo,
@@ -91,19 +92,24 @@ export function recusar(estado: EstadoJogo, comando: DoTipo<"recusar">): Saida {
   };
 }
 
-export function sair(estado: EstadoJogo, participacaoId: string): Saida {
-  return deixarOJogo(estado, participacaoId, "saiu");
+export function sair(estado: EstadoJogo, participacaoId: string, agora: number): Saida {
+  return deixarOJogo(estado, participacaoId, "saiu", agora);
 }
 
-export function tirarDoJogo(estado: EstadoJogo, comando: DoTipo<"tirarDoJogo">): Saida {
-  return deixarOJogo(estado, comando.participacaoId, "removido");
+export function tirarDoJogo(
+  estado: EstadoJogo,
+  comando: DoTipo<"tirarDoJogo">,
+  agora: number,
+): Saida {
+  return deixarOJogo(estado, comando.participacaoId, "removido", agora);
 }
 
-// TODO(Task 5): escalado sem resposta na rodada em andamento fica `naoApertou`.
+/** Escalado sem resposta na rodada em andamento fica `naoApertou` (B-10). */
 function deixarOJogo(
   estado: EstadoJogo,
   participacaoId: string,
   destino: Extract<EstadoParticipacao, "saiu" | "removido">,
+  agora: number,
 ): Saida {
   const p = estado.participacoes[participacaoId];
   if (p?.estado !== "ativo") return recusa("participacaoInexistente");
@@ -116,7 +122,8 @@ function deixarOJogo(
     novo = { ...novo, escalacao };
     eventos.push({ tipo: "escalacaoMudou", escalacao, novos: [] });
   }
-  return { ok: true, estado: novo, eventos };
+  const naRodada = naoApertouAoDeixar(novo, participacaoId, agora);
+  return { ok: true, estado: naRodada.estado, eventos: [...eventos, ...naRodada.eventos] };
 }
 
 export function renomear(
