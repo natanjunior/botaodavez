@@ -64,7 +64,7 @@ export function desempatar(
   comando: DoTipo<"desempatar">,
   agora: number,
 ): Saida {
-  const empate = empatePendente(estado);
+  const empate = rodadaComEmpatePendente(estado);
   if (empate === null) return recusa("semEmpate");
   const escalados = [...empate.resultado.vencedores];
   const bloqueio = bloqueioJogar(estado, escalados);
@@ -72,23 +72,23 @@ export function desempatar(
   return iniciarRodada(
     estado,
     resolverEmpate(estado, empate, "desempatado"),
-    { ...comando, escalados, desempateDe: empate.rodada.id },
+    { ...comando, escalados, desempateDe: empate.id },
     agora,
   );
 }
 
 /** "Os dois ganham": todos os empatados vencem (CEN-48). */
 export function dividirEmpate(estado: EstadoJogo): Saida {
-  const empate = empatePendente(estado);
+  const empate = rodadaComEmpatePendente(estado);
   if (empate === null) return recusa("semEmpate");
   return {
     ok: true,
     estado: { ...estado, rodadas: resolverEmpate(estado, empate, "dividido") },
-    eventos: [{ tipo: "empateDividido", rodadaId: empate.rodada.id }],
+    eventos: [{ tipo: "empateDividido", rodadaId: empate.id }],
   };
 }
 
-/** Acrescenta a rodada às `anteriores`, que já vêm com o empate da última resolvido. */
+/** Acrescenta a rodada às `anteriores`, que já vêm com o empate pendente resolvido. */
 function iniciarRodada(
   estado: EstadoJogo,
   anteriores: Rodada[],
@@ -125,27 +125,43 @@ function iniciarRodada(
   };
 }
 
-type EmpatePendente = { rodada: Rodada; resultado: ResultadoRodada };
+type RodadaEmpatada = Rodada & { resultado: ResultadoRodada };
 
-/** Só o empate da última rodada ainda pode ser decidido. */
-function empatePendente(estado: EstadoJogo): EmpatePendente | null {
-  const rodada = ultimaRodada(estado);
-  if (rodada?.resultado?.empate !== "pendente") return null;
-  return { rodada, resultado: rodada.resultado };
+/** Desempate que acabou sem decidir nada: parado, ou sem ninguém com tempo. */
+function desempateSemResultado(rodada: Rodada): boolean {
+  if (rodada.desempateDe === null) return false;
+  return rodada.estado === "parada" || rodada.resultado?.tipo === "ninguem";
 }
 
-/** As rodadas com o empate da última marcado com o destino dele. */
+function temEmpatePendente(rodada: Rodada): rodada is RodadaEmpatada {
+  return rodada.resultado?.empate === "pendente";
+}
+
+/**
+ * A rodada cujo empate ainda pode ser decidido: a última ou, se a última for um desempate sem
+ * resultado, a que ele tentou desempatar.
+ */
+function rodadaComEmpatePendente(estado: EstadoJogo): RodadaEmpatada | null {
+  const ultima = ultimaRodada(estado);
+  if (ultima === null) return null;
+  const rodada = desempateSemResultado(ultima)
+    ? estado.rodadas.find((r) => r.id === ultima.desempateDe)
+    : ultima;
+  return rodada !== undefined && temEmpatePendente(rodada) ? rodada : null;
+}
+
+/** As rodadas com o empate dessa marcado com o destino dele. */
 function resolverEmpate(
   estado: EstadoJogo,
-  { rodada, resultado }: EmpatePendente,
+  rodada: RodadaEmpatada,
   empate: ResultadoRodada["empate"],
 ): Rodada[] {
-  return comRodada(estado, { ...rodada, resultado: { ...resultado, empate } }).rodadas;
+  return comRodada(estado, { ...rodada, resultado: { ...rodada.resultado, empate } }).rodadas;
 }
 
-/** Jogar de novo sem resolver o empate: ninguém vence a rodada anterior. */
+/** Jogar de novo sem resolver o empate: ninguém vence a rodada empatada. */
 function ignorarEmpatePendente(estado: EstadoJogo): Rodada[] {
-  const empate = empatePendente(estado);
+  const empate = rodadaComEmpatePendente(estado);
   return empate === null ? estado.rodadas : resolverEmpate(estado, empate, "ignorado");
 }
 
@@ -153,9 +169,22 @@ function recusa(codigo: Recusa["codigo"]): Saida {
   return { ok: false, recusa: { codigo } };
 }
 
-/** Troca a última rodada. */
+/** Troca a rodada de mesmo id. */
 function comRodada(estado: EstadoJogo, rodada: Rodada): EstadoJogo {
-  return { ...estado, rodadas: [...estado.rodadas.slice(0, -1), rodada] };
+  return { ...estado, rodadas: estado.rodadas.map((r) => (r.id === rodada.id ? rodada : r)) };
+}
+
+/**
+ * Grava a rodada que acabou de fechar ou parar. Um desempate sem resultado devolve o empate à
+ * rodada original, que volta a `pendente`.
+ */
+function comRodadaTerminada(estado: EstadoJogo, rodada: Rodada): EstadoJogo {
+  const novo = comRodada(estado, rodada);
+  if (!desempateSemResultado(rodada)) return novo;
+  const original = novo.rodadas.find((r) => r.id === rodada.desempateDe);
+  if (original?.resultado == null) return novo;
+  const resultado: ResultadoRodada = { ...original.resultado, empate: "pendente" };
+  return comRodada(novo, { ...original, resultado });
 }
 
 /**
@@ -181,7 +210,7 @@ function registrar(
   const resultado = calcularResultado(rodada.escalados, respostas);
   eventos.push({ tipo: "rodadaFechada", rodadaId: rodada.id, resultado });
   const fechada: Rodada = { ...rodada, respostas, estado: "fechada", fechadaEm: agora, resultado };
-  return { estado: comRodada(estado, fechada), eventos };
+  return { estado: comRodadaTerminada(estado, fechada), eventos };
 }
 
 function tempoValido(resposta: Resposta, limiteVerdeMs: number): boolean {
@@ -230,7 +259,7 @@ export function parar(estado: EstadoJogo, agora: number): Saida {
   };
   return {
     ok: true,
-    estado: comRodada(estado, parada),
+    estado: comRodadaTerminada(estado, parada),
     eventos: [{ tipo: "rodadaParada", rodadaId: rodada.id }],
   };
 }

@@ -197,3 +197,93 @@ test("CEN-50 · toda rodada fica gravada", () => {
   ]);
   expect(e.rodadas[0]?.resultado?.tipo).toBe("ninguem");
 });
+
+/** `r2` é o desempate de `r1`, em andamento. */
+function desempatando(): EstadoJogo {
+  return aplicar(empatado(), [[ORGANIZADOR, desempatar("r2", 0.45), 4000]]);
+}
+
+const SEM_RESULTADO: [string, () => EstadoJogo][] = [
+  [
+    "parado",
+    () =>
+      aplicar(desempatando(), [
+        [jogador("ana"), responder("r2", t(250)), 7000],
+        [ORGANIZADOR, parar(), 7100],
+      ]),
+  ],
+  [
+    "em que todos queimam",
+    () =>
+      aplicar(desempatando(), [
+        [jogador("ana"), responder("r2", Q), 5000],
+        [jogador("pedro"), responder("r2", Q), 5000],
+      ]),
+  ],
+];
+
+for (const [caso, semResultado] of SEM_RESULTADO) {
+  test(`desempate ${caso} devolve o empate`, () => {
+    const e = semResultado();
+    expect(e.rodadas[0]?.resultado?.empate).toBe("pendente");
+
+    const deNovo = ok(reduzir(e, ORGANIZADOR, desempatar("r3", 0.45), 8000));
+    expect(rodadaAtual(deNovo)).toMatchObject({ escalados: ["ana", "pedro"], desempateDe: "r1" });
+    expect(deNovo.rodadas[0]?.resultado?.empate).toBe("desempatado");
+
+    // Um segundo desempate sem resultado também devolve.
+    const parado = aplicar(deNovo, [[ORGANIZADOR, parar(), 8100]]);
+    expect(parado.rodadas[0]?.resultado?.empate).toBe("pendente");
+
+    const saida = reduzir(parado, ORGANIZADOR, dividirEmpate(), 9000);
+    const dividido = ok(saida);
+    expect(saida.ok && saida.eventos).toEqual([{ tipo: "empateDividido", rodadaId: "r1" }]);
+    expect(dividido.rodadas[0]?.resultado?.empate).toBe("dividido");
+    expect(vitorias(dividido)).toEqual({ ana: 1, pedro: 1, vo: 0 });
+    expect(reduzir(dividido, ORGANIZADOR, desempatar("r4", 0.45), 9100)).toEqual(SEM_EMPATE);
+    expect(reduzir(dividido, ORGANIZADOR, dividirEmpate(), 9100)).toEqual(SEM_EMPATE);
+  });
+
+  test(`jogar depois de um desempate ${caso} ignora o empate`, () => {
+    const e = aplicar(semResultado(), [[ORGANIZADOR, jogar("r3", 0.45), 8000]]);
+    expect(e.rodadas[0]?.resultado?.empate).toBe("ignorado");
+    expect(vitorias(e)).toEqual({ ana: 0, pedro: 0, vo: 0 });
+  });
+}
+
+test("desempate com vencedor mantém a original desempatada", () => {
+  const e = aplicar(desempatando(), [
+    [jogador("ana"), responder("r2", t(250)), 7000],
+    [jogador("pedro"), responder("r2", Q), 7000],
+  ]);
+  expect(e.rodadas[0]?.resultado?.empate).toBe("desempatado");
+  expect(vitorias(e)).toEqual({ ana: 1, pedro: 0, vo: 0 });
+  expect(reduzir(e, ORGANIZADOR, dividirEmpate(), 8000)).toEqual(SEM_EMPATE);
+});
+
+test("desempate que quem ficou abandona devolve o empate", () => {
+  const e = aplicar(desempatando(), [
+    [jogador("ana"), sair(), 5000],
+    [jogador("pedro"), sair(), 5100],
+  ]);
+  expect(rodadaAtual(e).resultado?.tipo).toBe("ninguem");
+  expect(e.rodadas[0]?.resultado?.empate).toBe("pendente");
+});
+
+test("três empatados: o desempate espera todos ficarem online", () => {
+  const tres = disputar(jogoCom(["ana", "vo", "pedro"]), "r1", {
+    ana: t(300),
+    vo: t(300),
+    pedro: t(300),
+  });
+  const doisFora = aplicar(tres, [
+    [jogador("vo"), desconectou(), 3500],
+    [jogador("pedro"), desconectou(), 3500],
+  ]);
+  expect(reduzir(doisFora, ORGANIZADOR, desempatar("r2", 0.45), 4000)).toEqual({
+    ok: false,
+    recusa: { codigo: "escaladoIndisponivel", ids: ["vo", "pedro"] },
+  });
+  const todos = ok(reduzir(tres, ORGANIZADOR, desempatar("r2", 0.45), 4000));
+  expect(rodadaAtual(todos).escalados).toEqual(["ana", "vo", "pedro"]);
+});

@@ -24,17 +24,19 @@ function venceram(rodada: Rodada): string[] {
  */
 export function placar(estado: EstadoJogo): ItemPlacar[] {
   const identidadeDe = (id: string): string | undefined => estado.participacoes[id]?.identidade;
-  const vitorias = new Map<string | undefined, number>();
-  const melhores = new Map<string | undefined, number>();
+  const vitorias = new Map<string, number>();
+  const melhores = new Map<string, number>();
   for (const rodada of estado.rodadas) {
     if (rodada.estado !== "fechada") continue;
     for (const id of venceram(rodada)) {
       const identidade = identidadeDe(id);
+      if (identidade === undefined) continue;
       vitorias.set(identidade, (vitorias.get(identidade) ?? 0) + 1);
     }
     for (const [id, resposta] of Object.entries(rodada.respostas)) {
       if (resposta.tipo !== "tempo") continue;
       const identidade = identidadeDe(id);
+      if (identidade === undefined) continue;
       melhores.set(identidade, Math.min(resposta.ms, melhores.get(identidade) ?? resposta.ms));
     }
   }
