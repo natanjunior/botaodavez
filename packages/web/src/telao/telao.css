@@ -78,3 +78,14 @@
   gap: 1.5rem;
   min-width: 0;
 }
+
+/* Fim: o placar | o melhor tempo da noite (sozinho, o placar ocupa tudo). */
+.telao-fim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(18rem, 26vw, 30rem));
+  gap: 1.5rem;
+  align-items: start;
+}
+.telao-fim > :only-child {
+  grid-column: 1 / -1;
+}
