@@ -1,0 +1,87 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import type { ResultadoEntrar } from "./sessao.ts";
+import { TelaLogin } from "./TelaLogin.tsx";
+
+function montar(entrar: (email: string, senha: string) => Promise<ResultadoEntrar>) {
+  const espiao = vi.fn(entrar);
+  render(<TelaLogin sessao={{ entrar: espiao }} />);
+  return espiao;
+}
+
+function tecla() {
+  return screen.getByRole("button", { name: "ENTRAR" });
+}
+
+async function preencher(email = "o@x.com", senha = "segredo") {
+  const usuario = userEvent.setup();
+  if (email) await usuario.type(screen.getByLabelText("E-MAIL"), email);
+  if (senha) await usuario.type(screen.getByLabelText("SENHA"), senha);
+  return usuario;
+}
+
+test("ENTRAR travada com campo vazio", async () => {
+  const entrar = montar(async () => "ok");
+  expect(screen.getByRole("heading", { name: "ENTRAR COMO ORGANIZADOR" })).toBeDefined();
+  expect(tecla().getAttribute("aria-disabled")).toBe("true");
+
+  const usuario = await preencher("o@x.com", "");
+  expect(tecla().getAttribute("aria-disabled")).toBe("true");
+  await usuario.click(tecla());
+  expect(entrar).not.toHaveBeenCalled();
+
+  await usuario.type(screen.getByLabelText("SENHA"), "segredo");
+  expect(tecla().getAttribute("aria-disabled")).toBeNull();
+  await usuario.click(tecla());
+  expect(entrar).toHaveBeenCalledWith("o@x.com", "segredo");
+});
+
+test("ENTRAR carregando enquanto espera", async () => {
+  let responder: (r: ResultadoEntrar) => void = () => {};
+  const entrar = montar(
+    () =>
+      new Promise<ResultadoEntrar>((r) => {
+        responder = r;
+      }),
+  );
+  const usuario = await preencher();
+  await usuario.click(tecla());
+  expect(tecla().getAttribute("aria-busy")).toBe("true");
+  expect(tecla().getAttribute("aria-disabled")).toBe("true");
+
+  // um segundo toque enquanto espera não manda de novo
+  await usuario.click(tecla());
+  expect(entrar).toHaveBeenCalledTimes(1);
+
+  responder("credenciais");
+  expect(await screen.findByText("E-mail ou senha não conferem.")).toBeDefined();
+  expect(tecla().getAttribute("aria-busy")).toBeNull();
+});
+
+test.each([
+  ["credenciais", "E-mail ou senha não conferem."],
+  ["indisponivel", "Não deu para entrar agora. Tenta de novo em instantes."],
+  ["limite", "Muitas tentativas. Espera um pouco e tenta de novo."],
+] as const)(
+  "credenciais, indisponível e limite mostram os textos (%s)",
+  async (resultado, texto) => {
+    montar(async () => resultado);
+    const usuario = await preencher();
+    await usuario.click(tecla());
+    expect(await screen.findByText(texto)).toBeDefined();
+  },
+);
+
+test("a ajuda diz que a conta é criada por quem cuida", () => {
+  montar(async () => "ok");
+  expect(screen.getByText("Não tem conta? Peça para quem cuida do Botão da Vez.")).toBeDefined();
+  expect(screen.queryByText(/criar conta/i)).toBeNull();
+});
+
+test("Enter no campo de senha envia", async () => {
+  const entrar = montar(async () => "ok");
+  const usuario = await preencher();
+  await usuario.type(screen.getByLabelText("SENHA"), "{Enter}");
+  expect(entrar).toHaveBeenCalledWith("o@x.com", "segredo");
+});
