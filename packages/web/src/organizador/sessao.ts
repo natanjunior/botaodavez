@@ -6,6 +6,7 @@ import {
   isAuthSessionMissingError,
   type Session,
 } from "@supabase/auth-js";
+import { comPrazo } from "../conexao/ola.ts";
 import { CHAVE_SESSAO } from "./constantesSessao.ts";
 
 // Sem React e sem `import.meta.env`: roda em Node no teste de integração.
@@ -35,23 +36,6 @@ const PRAZO_SAIR_MS = 3000;
 
 /** As chaves que o auth-js grava junto da sessão (usuário à parte e verificador do PKCE). */
 const SUFIXOS = ["", "-user", "-code-verifier"];
-
-/** Rejeita com `Error("prazo")` se a promessa não acabar em `ms`; a mensagem nunca leva dado. */
-function comPrazo<T>(promessa: Promise<T>, ms: number): Promise<T> {
-  return new Promise<T>((resolver, rejeitar) => {
-    const relogio = setTimeout(() => rejeitar(new Error("prazo")), ms);
-    promessa.then(
-      (valor) => {
-        clearTimeout(relogio);
-        resolver(valor);
-      },
-      (erro: unknown) => {
-        clearTimeout(relogio);
-        rejeitar(erro);
-      },
-    );
-  });
-}
 
 /** Pelo tipo e pelo status do erro do auth-js, nunca pela mensagem. */
 function resultadoDoErro(erro: AuthError): ResultadoEntrar {

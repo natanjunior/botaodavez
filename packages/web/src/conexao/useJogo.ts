@@ -18,6 +18,8 @@ export type Jogo = {
   /** Número da conexão em que `retrato` chegou; 0 antes do primeiro. */
   conexaoN: number;
   estado: EstadoConexao;
+  /** A `gravacao` do envelope do último retrato; `null` antes do primeiro e a cada nova conexão do efeito. */
+  gravacao: Gravacao;
   /** O código do último fechamento, ou `null` se a conexão está aberta ou nunca fechou. */
   fechamento: number | null;
   enviar(m: MensagemCliente): boolean;
@@ -31,12 +33,14 @@ export type Jogo = {
   reabrir(): void;
 };
 
-type RetratoDaConexao = { retrato: Retrato | null; conexaoN: number };
+export type Gravacao = "ok" | "atrasada" | "falhou" | null;
 
-const SEM_RETRATO: RetratoDaConexao = { retrato: null, conexaoN: 0 };
+type RetratoDaConexao = { retrato: Retrato | null; conexaoN: number; gravacao: Gravacao };
+
+const SEM_RETRATO: RetratoDaConexao = { retrato: null, conexaoN: 0, gravacao: null };
 
 /** Sem `VITE_URL_SERVIDOR`, o servidor é a própria origem da página. */
-function urlPadrao(): string {
+export function urlDoServidor(): string {
   return import.meta.env.VITE_URL_SERVIDOR || window.location.origin;
 }
 
@@ -47,6 +51,8 @@ export function useJogo(p: {
   ola: () => Ola | Promise<Ola>;
   /** Chamado no ouvinte, fora do React e antes de o retrato virar estado. */
   aoRetrato?: (r: Retrato, meta: MetaMensagem) => void;
+  /** Chamado no ouvinte a cada mudança da conexão, mesmo repetida (dois 4401 seguidos: duas vezes). */
+  aoMudarEstado?: (e: EstadoConexao, codigoFechamento: number | null) => void;
   urlServidor?: string;
   WebSocket?: typeof WebSocket;
 }): Jogo {
@@ -55,10 +61,12 @@ export function useJogo(p: {
   ola.current = p.ola;
   const aoRetrato = useRef(p.aoRetrato);
   aoRetrato.current = p.aoRetrato;
+  const aoMudarEstado = useRef(p.aoMudarEstado);
+  aoMudarEstado.current = p.aoMudarEstado;
   const conexao = useRef<Conexao | null>(null);
   /** Os contadores de recusa e de erro: nunca zeram, nem no `reabrir` nem na troca de código. */
   const contagem = useRef({ recusas: 0, erros: 0 });
-  const [{ retrato, conexaoN }, setRetrato] = useState<RetratoDaConexao>(SEM_RETRATO);
+  const [{ retrato, conexaoN, gravacao }, setRetrato] = useState<RetratoDaConexao>(SEM_RETRATO);
   const [estado, setEstado] = useState<EstadoConexao>("conectando");
   const [fechamento, setFechamento] = useState<number | null>(null);
   const [ultimaRecusa, setUltimaRecusa] = useState<RecusaContada | null>(null);
@@ -73,7 +81,7 @@ export function useJogo(p: {
     setUltimaRecusa(null);
     setUltimoErro(null);
     const c = criarConexao({
-      urlServidor: urlServidor ?? urlPadrao(),
+      urlServidor: urlServidor ?? urlDoServidor(),
       codigo,
       ola: () => ola.current(),
       ...(WebSocket === undefined ? {} : { WebSocket }),
@@ -82,7 +90,7 @@ export function useJogo(p: {
     c.ouvir((m, meta) => {
       if (m.tipo === "retrato") {
         aoRetrato.current?.(m.retrato, meta);
-        setRetrato({ retrato: m.retrato, conexaoN: meta.conexao });
+        setRetrato({ retrato: m.retrato, conexaoN: meta.conexao, gravacao: m.gravacao });
       } else if (m.tipo === "recusa") {
         contagem.current.recusas += 1;
         setUltimaRecusa({ ...m.recusa, n: contagem.current.recusas });
@@ -99,6 +107,7 @@ export function useJogo(p: {
     c.aoMudarEstado((e, codigoFechamento) => {
       setEstado(e);
       setFechamento(codigoFechamento);
+      aoMudarEstado.current?.(e, codigoFechamento);
     });
     return () => {
       conexao.current = null;
@@ -115,6 +124,7 @@ export function useJogo(p: {
     retrato,
     conexaoN,
     estado,
+    gravacao,
     fechamento,
     enviar,
     ultimaRecusa,
