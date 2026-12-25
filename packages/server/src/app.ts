@@ -1,8 +1,30 @@
 import { serve, type WebSocketServerLike } from "@hono/node-server";
 import { Hono } from "hono";
+import type { Sql } from "postgres";
 import type { WebSocketServer } from "ws";
 import type { Config } from "./config.ts";
 import type { Log } from "./log.ts";
+import type { Salao } from "./salao.ts";
+
+/** Tempo máximo para as filas gravarem o que falta ao fechar. */
+const ESPERA_FILAS_AO_FECHAR_MS = 5000;
+
+/**
+ * O `aoFechar` do servidor, na ordem: o `close` do HTTP já parou de aceitar conexões; derruba os
+ * sockets, espera as filas, para os timers do salão e fecha o banco. O `close` termina depois.
+ */
+export function fecharEmOrdem(p: {
+  ws: { encerrar(): void };
+  salao: Pick<Salao, "aguardarFilas" | "parar">;
+  sql: Pick<Sql, "end">;
+}): () => Promise<void> {
+  return async () => {
+    p.ws.encerrar();
+    await p.salao.aguardarFilas(ESPERA_FILAS_AO_FECHAR_MS);
+    p.salao.parar();
+    await p.sql.end({ timeout: 5 });
+  };
+}
 
 export function criarServidor(p: {
   config: Config;
