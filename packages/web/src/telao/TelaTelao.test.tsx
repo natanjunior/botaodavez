@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
 import { type Som, type Tocador, trocarTocadorDaPagina } from "../aparelho/sons.ts";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { TelaTelao } from "./TelaTelao.tsx";
@@ -557,4 +558,25 @@ test("FIM do telão mostra 1º, 1º, 3º", async () => {
   fazer(ORG, { tipo: "encerrar" });
   const linhas = [...lista("PLACAR").querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["1ºAna1 vitória", "1ºBia1 vitória", "3ºCaio0 vitórias"]);
+});
+
+test("o telão não mostra o aviso na revelação", async () => {
+  marcarVersaoNova();
+  const versaoNova = "Tem versão nova do Botão da Vez.";
+  jogoCom(["ana", "pedro"]);
+  await abrirTelao();
+  expect(screen.getByText(versaoNova, { selector: ".aviso-texto" })).toBeDefined();
+  escalar(["ana", "pedro"]);
+  jogar("r1");
+  expect(screen.queryByText(versaoNova, { selector: ".aviso-texto" })).toBeNull();
+  responder("ana", "r1", t(312));
+  relogioFalso();
+  responder("pedro", "r1", Q);
+  // a pausa "E O VENCEDOR É…": a rodada acabou, mas a revelação ainda ocupa o telão
+  expect(titulos()).toEqual(["E O VENCEDOR É…"]);
+  expect(screen.queryByText(versaoNova, { selector: ".aviso-texto" })).toBeNull();
+  passar(PAUSA_MS);
+  expect(titulos()).toEqual(["ANA VENCEU!"]);
+  expect(screen.getByText(versaoNova, { selector: ".aviso-texto" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
 });

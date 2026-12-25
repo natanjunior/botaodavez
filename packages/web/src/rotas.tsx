@@ -11,10 +11,41 @@ import {
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { AvisoVersao } from "./aparelho/AvisoVersao.tsx";
+import { marcarAppQuebrado } from "./aparelho/versao.ts";
 import { TelaInicio } from "./jogador/TelaInicio.tsx";
 import { TelaJogo } from "./jogador/TelaJogo.tsx";
+import { NOME_PRODUTO } from "./jogador/textos.ts";
 
-const raiz = createRootRoute({ component: Outlet });
+/**
+ * Uma rota que lançou erro ao carregar ou desenhar (spec E6 §6.5, D-92): nunca a tela branca. O
+ * caso de verdade é o pedaço preguiçoso (mesa, telão) que sumiu depois que outra aba trocou o SW,
+ * e um *chunk* que sumiu chega aqui por dois caminhos (o `lazyRouteComponent` do TanStack,
+ * `lazyRouteComponent.js:30-38`):
+ *
+ * 1. erro de *module not found* (o `import()` rejeita com a mensagem do navegador): o
+ *    `lazyRouteComponent` **recarrega a página uma vez** antes de chegar aqui, guardando
+ *    `tanstack_router_reload:<mensagem>` no `sessionStorage`; na segunda falha, o erro chega a este
+ *    componente. Com o SW servindo o `index.html` novo, o recarregar costuma bastar;
+ * 2. com o `vite:preloadError` cancelado (o `preventDefault` do `aparelho/pwa.ts`), o
+ *    `__vitePreload` resolve `undefined`, e o acesso ao export vira `TypeError`, que vem direto
+ *    para cá sem recarregar; o `marcarAppQuebrado` já foi chamado pelo ouvinte.
+ *
+ * Aqui não há rodada nesta aba: o "Atualize o app" aparece com a ATUALIZAR (que recarrega), a não
+ * ser que outra aba esteja numa rodada.
+ */
+function ErroDaRota() {
+  useEffect(() => marcarAppQuebrado(), []);
+  return (
+    <main className="jogador">
+      <h1 className="sr-only">{NOME_PRODUTO}</h1>
+      <AvisoVersao livre semRodada precisaAtualizar={false} />
+    </main>
+  );
+}
+
+const raiz = createRootRoute({ component: Outlet, errorComponent: ErroDaRota });
 
 const inicio = createRoute({
   getParentRoute: () => raiz,

@@ -1,13 +1,17 @@
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
+  __trocarRecarregar,
   __zerarVersao,
   atualizadorDaVersao,
   definirAtualizador,
   definirRegistro,
   estadoDaVersao,
   INTERVALO_VERIFICAR_TIPO_MS,
+  marcarAppQuebrado,
   marcarVersaoNova,
   pedirVerificacao,
+  useVersaoNova,
 } from "./versao.ts";
 
 function registroFalso() {
@@ -77,4 +81,38 @@ test("definirAtualizador guarda a função de atualizar", () => {
   expect(atualizadorDaVersao()).toBeNull();
   definirAtualizador(atualizar);
   expect(atualizadorDaVersao()).toBe(atualizar);
+});
+
+test("atualizar com versão esperando chama o atualizador com recarregar", () => {
+  const atualizar = vi.fn((_recarregar: boolean) => Promise.resolve());
+  const recarregar = vi.fn();
+  __trocarRecarregar(recarregar);
+  definirAtualizador(atualizar);
+  marcarVersaoNova();
+  const { result } = renderHook(() => useVersaoNova());
+  result.current.atualizar();
+  expect(atualizar).toHaveBeenCalledExactlyOnceWith(true);
+  expect(recarregar).not.toHaveBeenCalled();
+});
+
+test("atualizar com o app quebrado recarrega", () => {
+  const atualizar = vi.fn((_recarregar: boolean) => Promise.resolve());
+  const recarregar = vi.fn();
+  __trocarRecarregar(recarregar);
+  definirAtualizador(atualizar);
+  marcarAppQuebrado();
+  const { result } = renderHook(() => useVersaoNova());
+  expect(result.current).toMatchObject({ disponivel: false, appQuebrado: true });
+  result.current.atualizar();
+  expect(recarregar).toHaveBeenCalledTimes(1);
+  expect(atualizar).not.toHaveBeenCalled();
+});
+
+test("useVersaoNova redesenha quando a versão nova chega", () => {
+  const { result } = renderHook(() => useVersaoNova());
+  expect(result.current).toMatchObject({ disponivel: false, appQuebrado: false });
+  act(() => marcarVersaoNova());
+  expect(result.current.disponivel).toBe(true);
+  act(() => marcarAppQuebrado());
+  expect(result.current).toMatchObject({ disponivel: true, appQuebrado: true });
 });

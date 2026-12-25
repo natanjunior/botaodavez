@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
@@ -118,6 +119,8 @@ export function TelaJogos({ api, aoAbrir }: { api: ApiJogos; aoAbrir(codigo: str
       }
     >
       <div className="organizador-pilha">
+        {/* a lista não tem rodada: recarregar aqui não tira ninguém de nada */}
+        <AvisoVersao livre semRodada precisaAtualizar={false} />
         {erro !== null && <Aviso tipo="alerta" texto={erro} />}
         {/* `role="group"`: um `<div>` sem papel não pode levar `aria-label`; `<fieldset>` é de formulário */}
         {/* biome-ignore lint/a11y/useSemanticElements: um grupo que só recebe o foco devolvido, sem campos */}

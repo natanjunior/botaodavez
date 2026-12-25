@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { ApiJogos } from "./api.ts";
@@ -257,4 +258,33 @@ test("o cabeçalho mostra o nome do jogo do retrato", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal 2026");
   receber(ws, envelope(retratoJogo({ nomeJogo: "Natal da família" })));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal da família");
+});
+
+test("a mesa não mostra o aviso com rodada em andamento", async () => {
+  marcarVersaoNova();
+  const versaoNova = "Tem versão nova do Botão da Vez.";
+  const { ws } = await montar();
+  receber(ws, envelope());
+  const aviso = screen.getByText(versaoNova, AVISO);
+  // no topo, antes do rack
+  expect(
+    aviso.compareDocumentPosition(rack() as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  const rodada = {
+    id: "r1",
+    numero: 1,
+    estado: "emAndamento" as const,
+    duracaoAmareloMs: 1500,
+    escalados: [],
+    respondeu: [],
+    respostas: {},
+    resultado: null,
+    desempateDe: null,
+  };
+  receber(ws, envelope(retratoJogo({ rodada })));
+  expect(screen.queryByText(versaoNova, AVISO)).toBeNull();
+  expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+  receber(ws, envelope(retratoJogo({ rodada: { ...rodada, estado: "fechada" } })));
+  expect(screen.getByText(versaoNova, AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
 });

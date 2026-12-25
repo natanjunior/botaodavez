@@ -1,5 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
@@ -113,6 +115,15 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const avisos: ReactNode[] = [];
   if (situacao === "reconectando")
     avisos.push(<Aviso key="reconectando" tipo="reconectando" texto={RECONECTANDO} />);
+  // a mesa só fica ocupada com a rodada em andamento (D-85); a escalação pronta não conta
+  avisos.push(
+    <AvisoVersao
+      key="versao"
+      livre={livreNaMesa(retrato)}
+      semRodada={semRodada(retrato)}
+      precisaAtualizar={jogo.precisaAtualizar}
+    />,
+  );
   if (jogo.gravacao === "atrasada")
     avisos.push(<Aviso key="gravacao" tipo="info" texto={GRAVACAO_ATRASADA} />);
   if (jogo.gravacao === "falhou")

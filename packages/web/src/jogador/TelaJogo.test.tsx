@@ -19,6 +19,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { lerToken } from "../conexao/token.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { esquecerMemorias } from "./memoriaDaPagina.ts";
@@ -791,4 +792,72 @@ test("CEN-54 · fim de jogo mostra o placar e VOLTAR AO INÍCIO navega sem manda
   await usuario.click(screen.getByRole("button", { name: "VOLTAR AO INÍCIO" }));
   await waitFor(() => expect(roteador.state.location.pathname).toBe("/"));
   expect(ws.enviadas.length).toBe(enviadas);
+});
+
+const VERSAO_NOVA = "Tem versão nova do Botão da Vez.";
+
+/** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
+const NO_AVISO = { selector: ".aviso-texto" } as const;
+
+test("CEN-21 · o escalado não vê o aviso de versão nova na sala", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(screen.getByText("VOCÊ FOI ESCALADO!")).toBeDefined();
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+  // nem no resultado, com a escalação mantida para a próxima
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ estado: "fechada" }) }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+});
+
+test("quem não está escalado vê o aviso na sala", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["pedro"] }));
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+  // a rodada começa: some, e nunca na rodada, nem para quem só assiste
+  receber(ws, retratoJogo({ escalacao: ["pedro"], rodada: rodada({ escalados: ["pedro"] }) }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  // escalado para a próxima: também não
+  receber(ws, retratoJogo({ escalacao: ["ana"] }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  receber(ws, retratoJogo({ escalacao: [] }));
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+});
+
+test("o aviso de versão nova aparece no FIM e fora do jogo", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana"] }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  // fora do jogo (o organizador tirou): a tela de entrar, com o aviso
+  receber(ws, { tipo: "fora", motivo: "removido", codigo: CODIGO, nomeJogo: "Natal 2026" });
+  expect(await screen.findByText("Você saiu do jogo")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  receber(ws, {
+    tipo: "fim",
+    nomeJogo: "Natal 2026",
+    placar: [],
+    posicoes: [],
+    melhorDaNoite: null,
+    eu: null,
+  });
+  expect(await screen.findByText("FIM DE JOGO!")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("o aviso de versão nova aparece no carregando e no aguardando", async () => {
+  marcarVersaoNova();
+  montar();
+  const ws = await abrirConexao();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  receber(ws, {
+    tipo: "aguardando",
+    codigo: CODIGO,
+    nomeJogo: "Natal 2026",
+    nome: "Ana",
+    avatar: { estilo: "fun-emoji", semente: "Ana" },
+  });
+  expect(await screen.findByText("Aguardando o organizador aceitar…")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
 });

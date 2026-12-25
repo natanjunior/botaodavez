@@ -39,6 +39,12 @@ export const REMOVIDO = "Você saiu do jogo";
 export const ERRO_PROGRAMA = "Algo deu errado. Recarrega a página.";
 export const RECONECTANDO = "Reconectando…";
 
+/** Versão nova do app (spec E6 §6.5, D-85): o aviso, a tecla e o rack de quem não pode seguir. */
+export const VERSAO_NOVA = "Tem versão nova do Botão da Vez.";
+export const ATUALIZE_O_APP_TEXTO = "Atualize o app para continuar jogando.";
+export const ATUALIZAR = "ATUALIZAR";
+export const ATUALIZE_O_APP = "ATUALIZE O APP";
+
 export const FORA_DESTA = "Você ficou fora desta rodada";
 export const FORA_DESTA_APOIO = "Espera a próxima";
 export const EMPATE_APOIO = "O organizador vai decidir";

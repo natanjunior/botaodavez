@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import type { ApiJogos, JogoDaLista, RespostaApi } from "./api.ts";
 import { TelaJogos } from "./TelaJogos.tsx";
 
@@ -241,4 +242,13 @@ test("semSessao não mostra aviso: o portão troca pelo login", async () => {
   await listar.responder(erro("semSessao"));
   expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
   expect(screen.getByText("Carregando…")).toBeDefined();
+});
+
+test("a lista de jogos mostra o aviso de versão nova com ATUALIZAR", async () => {
+  marcarVersaoNova();
+  await comJogos(VO);
+  expect(
+    screen.getByText("Tem versão nova do Botão da Vez.", { selector: ".aviso-texto" }),
+  ).toBeDefined();
+  expect(tecla("ATUALIZAR")).toBeDefined();
 });

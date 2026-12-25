@@ -1,6 +1,8 @@
 import { normalizarCodigo, type Retrato } from "@bdv/domain";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { livreNoCelular, semRodada } from "../aparelho/momento.ts";
 import { apagarPerfil, guardarPerfil } from "../aparelho/perfil.ts";
 import { useSons } from "../aparelho/sons.ts";
 import { useVisibilidade } from "../aparelho/useVisibilidade.ts";
@@ -67,6 +69,7 @@ export function TelaJogo({ codigo, WebSocket, urlServidor }: { codigo: string } 
   if (normalizado === null) {
     return (
       <Pagina>
+        <AvisoVersao livre semRodada precisaAtualizar={false} />
         <FormularioCodigo
           key={codigo}
           inicial={codigo}
@@ -198,6 +201,16 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
 
   const aviso =
     jogo.estado === "reconectando" ? <Aviso tipo="reconectando" texto={RECONECTANDO} /> : null;
+  // Em todo `return` daqui (D-85: o FIM e fora do jogo também), logo depois do "Reconectando…". No
+  // formulário de erro, o retrato `jogo` guardado é velho: ali ninguém está em rodada.
+  const noFormulario = encerrado || tela.tipo === "naoExiste";
+  const versao = (
+    <AvisoVersao
+      livre={noFormulario || livreNoCelular(retrato)}
+      semRodada={noFormulario || semRodada(retrato)}
+      precisaAtualizar={jogo.precisaAtualizar}
+    />
+  );
 
   function aoEntrarCodigo(digitado: string) {
     if (digitado === codigo) {
@@ -218,6 +231,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   if (encerrado || tela.tipo === "naoExiste") {
     return (
       <Pagina>
+        {versao}
         <FormularioCodigo inicial={codigo} erro={CODIGO_INEXISTENTE} aoEntrar={aoEntrarCodigo} />
       </Pagina>
     );
@@ -228,6 +242,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       return (
         <Pagina>
           {aviso}
+          {versao}
           <p className="jogador-carregando" role="status">
             {CARREGANDO}
           </p>
@@ -241,12 +256,17 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
             texto={ERRO_PROGRAMA}
             acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
           />
+          {versao}
         </Pagina>
       );
     case "entrar":
       return (
         <>
-          {aviso && <div className="jogador-faixa">{aviso}</div>}
+          {/* a faixa vazia some pelo CSS (`:empty`): o aviso de versão pode não ter o que mostrar */}
+          <div className="jogador-faixa">
+            {aviso}
+            {versao}
+          </div>
           <TelaEntrar
             key={chaveEntrar}
             cabecalho={cabecalhoDe(retrato, codigo)}
@@ -265,6 +285,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
             <DisplayCodigo codigo={cabecalho.codigo} />
           </Bloco>
           {aviso}
+          {versao}
           <ModuloAguardando nome={tela.nome} avatar={tela.avatar} />
         </Pagina>
       );
@@ -273,6 +294,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       if (retrato?.tipo !== "fim") return null;
       return (
         <Pagina>
+          {versao}
           <ModuloFim retrato={retrato} aoVoltar={() => void navegar({ to: "/" })} />
         </Pagina>
       );
@@ -290,6 +312,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
         setMudo={setMudo}
       />
       {aviso}
+      {versao}
       <div ref={modulo}>{moduloDoMomento(tela, retratoJogo)}</div>
       <ListaJogadores
         retrato={retratoJogo}
