@@ -7,6 +7,8 @@ export default defineConfig({
   testDir: "e2e",
   forbidOnly: noCI,
   retries: noCI ? 1 : 0,
+  // Instável é falha: a retentativa só serve para o relatório mostrar qual teste oscilou.
+  failOnFlakyTests: noCI,
   reporter: noCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
   projects: [

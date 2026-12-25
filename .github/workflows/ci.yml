@@ -11,6 +11,32 @@ jobs:
   verificar:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # A mesma chave do job e2e, para o build conferido aqui ser o mesmo que o e2e testa.
+      - run: pnpm build
+        env:
+          VITE_CHAVE_PUBLICA_SUPABASE: chave-publica-do-e2e
+      - run: pnpm --filter @bdv/web build:vitrine
+      # Confere que todo cenário tem teste (só lista os testes, sem navegador).
+      - run: pnpm cenarios
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
     # O build do e2e precisa de uma chave pública do Auth; o Auth falso do e2e não a confere, então
     # não é segredo.
     env:
@@ -23,23 +49,21 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm build
       - run: pnpm --filter @bdv/web build:vitrine
       - run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm e2e
+      - run: pnpm e2e --shard=${{ matrix.shard }}
+      # Nome único por fatia: o upload-artifact falha com nome repetido.
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ strategy.job-index }}
           path: playwright-report/
           if-no-files-found: ignore
 
   integracao:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
