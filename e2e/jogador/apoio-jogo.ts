@@ -49,7 +49,8 @@ export async function entrarNoJogo(page: Page, codigo: string, nome: string): Pr
   await page.goto(`/${codigo}`);
   await page.getByRole("textbox", { name: "NOME" }).fill(nome);
   await page.getByRole("button", { name: "ENTRAR", exact: true }).click();
-  await expect(page.getByText("Aguardando o organizador aceitar…")).toBeVisible();
+  // exato: a região viva do display repete a frase com o nome junto
+  await expect(page.getByText("Aguardando o organizador aceitar…", { exact: true })).toBeVisible();
 }
 
 /** Os contextos abertos à mão: o Playwright só fecha sozinho o do fixture `page`. */
