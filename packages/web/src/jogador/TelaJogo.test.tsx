@@ -495,6 +495,28 @@ test("CEN-60 · trava de tela ativa escalado e na rodada, solta na sala", async 
   expect(travas[0]?.release).toHaveBeenCalledOnce();
 });
 
+test("fechamento 4410 com o último retrato escalado solta a trava de tela", async () => {
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  const travas: TravaFalsa[] = [];
+  const pedido = vi.fn(async () => {
+    const trava = new TravaFalsa();
+    travas.push(trava);
+    return trava;
+  });
+  Object.defineProperty(navigator, "wakeLock", { value: { request: pedido }, configurable: true });
+  const assentar = () => act(async () => {});
+
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  await assentar();
+  expect(pedido).toHaveBeenCalledTimes(1);
+
+  // o jogo foi apagado: o `useJogo` guarda o retrato velho, mas a tela é o formulário (D-64)
+  act(() => ws.fecharDoServidor(4410));
+  expect(await screen.findByText(ERRO_CODIGO)).toBeDefined();
+  await assentar();
+  expect(travas[0]?.release).toHaveBeenCalledOnce();
+});
+
 test("rodada nova remonta o módulo da rodada", async () => {
   const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
   relogioFalso();
@@ -652,6 +674,19 @@ test("CEN-16 · SAIR DO JOGO pede confirmação e manda sair", async () => {
   expect(ultimaEnviada(ws)).toEqual({ tipo: "sair" });
   receber(ws, { tipo: "fora", motivo: "saiu", codigo: CODIGO, nomeJogo: "Natal 2026" });
   expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+});
+
+test("tirado com a janela Sair do jogo? aberta, voltar ao jogo não a reabre", async () => {
+  const { ws, usuario } = await noJogo();
+  await usuario.click(screen.getByRole("button", { name: "SAIR DO JOGO" }));
+  expect(screen.getByRole("alertdialog", { name: "Sair do jogo?" })).toBeDefined();
+  // a mesa tirou: a tela de entrar no lugar do jogo
+  receber(ws, { tipo: "fora", motivo: "removido", codigo: CODIGO, nomeJogo: "Natal 2026" });
+  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  // pediu de novo e foi aceito na mesma página
+  receber(ws, retratoJogo());
+  await screen.findByRole("button", { name: "SAIR DO JOGO" });
+  expect(screen.queryByRole("alertdialog", { name: "Sair do jogo?" })).toBeNull();
 });
 
 test("CEN-49 · jogar outra vez sai do resultado para a rodada nova", async () => {

@@ -155,11 +155,16 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
 
   // Uma rodada em andamento assume o módulo do meio: o bloco fecha e não volta depois dela. Sair
   // da tela do jogo (tirado, fim) também fecha: voltar ao jogo não reabre o bloco esquecido.
-  const rodadaAssumiu =
-    tela.tipo === "rodada" || tela.tipo === "espectador" || (retrato !== null && !retratoJogo);
+  const foraDoJogo = retrato !== null && !retratoJogo;
+  const rodadaAssumiu = tela.tipo === "rodada" || tela.tipo === "espectador" || foraDoJogo;
   useEffect(() => {
     if (rodadaAssumiu) setTrocarNomeAberto(false);
   }, [rodadaAssumiu]);
+  // A janela "Sair do jogo?" também não sobrevive à saída da tela do jogo: aceito de novo na mesma
+  // página, ela não reabre sozinha.
+  useEffect(() => {
+    if (foraDoJogo) setSaindo(false);
+  }, [foraDoJogo]);
 
   // O retrato trouxe o meu nome e avatar pedidos: fecha o bloco e guarda o que veio nele.
   useEffect(() => {
@@ -184,9 +189,12 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     setTrocarNomeAberto(false);
     setFocarTrocar(true);
   }
-  // D-64: só o escalado (ou quem está na rodada) mantém a tela acesa
+  // D-64: só o escalado (ou quem está na rodada) mantém a tela acesa. No formulário de erro
+  // (4404/4410, `jogoEncerrado`), o retrato `jogo` guardado pelo `useJogo` é velho: solta.
   useWakeLock(
-    (euId !== null && retratoJogo?.escalacao.includes(euId) === true) || tela.tipo === "rodada",
+    tela.tipo !== "naoExiste" &&
+      !encerrado &&
+      ((euId !== null && retratoJogo?.escalacao.includes(euId) === true) || tela.tipo === "rodada"),
   );
 
   const aviso =
