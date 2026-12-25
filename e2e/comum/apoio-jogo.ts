@@ -21,21 +21,35 @@ export const WAKE_LOCK_REAL: Record<string, boolean> = {
   "celular-iphone": true,
 };
 
+/** O corpo do `addInitScript` da sonda: o mesmo para a página e para o contexto. */
+function criarSonda(pausa: number): void {
+  const sonda: Sonda = {
+    sons: [],
+    travaTela: "solta",
+    confetes: 0,
+    respostas: 0,
+    pausaRevelacaoMs: pausa,
+  };
+  window.__bdvSonda = sonda;
+}
+
 /** Cria a sonda (D-68) antes de a página carregar; a pausa da revelação sai encurtada. */
 export async function prepararSonda(
   page: Page,
   { pausaRevelacaoMs = 300 }: { pausaRevelacaoMs?: number } = {},
 ): Promise<void> {
-  await page.addInitScript((pausa) => {
-    const sonda: Sonda = {
-      sons: [],
-      travaTela: "solta",
-      confetes: 0,
-      respostas: 0,
-      pausaRevelacaoMs: pausa,
-    };
-    window.__bdvSonda = sonda;
-  }, pausaRevelacaoMs);
+  await page.addInitScript(criarSonda, pausaRevelacaoMs);
+}
+
+/**
+ * A sonda em toda página do contexto, também nas que o app abre (o `window.open` do ABRIR TELÃO
+ * vira outra `page`, que o `page.addInitScript` não alcança). Chame antes do primeiro `goto`.
+ */
+export async function prepararSondaDoContexto(
+  contexto: BrowserContext,
+  { pausaRevelacaoMs = 300 }: { pausaRevelacaoMs?: number } = {},
+): Promise<void> {
+  await contexto.addInitScript(criarSonda, pausaRevelacaoMs);
 }
 
 export async function lerSonda(page: Page): Promise<Sonda> {
@@ -55,6 +69,11 @@ export async function entrarNoJogo(page: Page, codigo: string, nome: string): Pr
 
 /** Os contextos abertos à mão: o Playwright só fecha sozinho o do fixture `page`. */
 const contextos = new Set<BrowserContext>();
+
+/** Põe um contexto aberto à mão na lista que a fixture `fecharContextos` fecha no fim do teste. */
+export function registrarContexto(contexto: BrowserContext): void {
+  contextos.add(contexto);
+}
 
 /**
  * O `test` dos specs do jogador: uma fixture automática fecha, ao fim de cada teste, os contextos
@@ -98,7 +117,7 @@ export async function paginaDoAparelho(
     ...(serviceWorkers === undefined ? {} : { serviceWorkers }),
     baseURL: ORIGEM_E2E,
   });
-  contextos.add(contexto);
+  registrarContexto(contexto);
   return contexto.newPage();
 }
 

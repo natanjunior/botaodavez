@@ -17,18 +17,32 @@ export default defineConfig({
     {
       name: "celular-android",
       use: { ...devices["Pixel 7"] },
-      testIgnore: /organizador\/(?!celular-)/,
+      testIgnore: [/organizador\/(?!celular-)/, /festa\//],
     },
     {
       name: "celular-iphone",
       use: { ...devices["iPhone 14"] },
-      testIgnore: /organizador\/(?!celular-)/,
+      testIgnore: [/organizador\/(?!celular-)/, /festa\//],
     },
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
       // o jogador é de celular: o desktop não roda e2e/jogador/ nem os `organizador/celular-*`
-      testIgnore: [/jogador\//, /organizador\/celular-/],
+      testIgnore: [/jogador\//, /organizador\/celular-/, /festa\//],
+    },
+    // a festa (spec E6 §6.2): a mesa e o telão em tela grande; os celulares abrem contextos com o
+    // aparelho do motor (`e2e/festa/apoio-festa.ts`). Um projeto por motor: um projeto tem um
+    // navegador só. O `testMatch` troca o padrão `*.spec.ts`: só `/festa\//` faria do
+    // `apoio-festa.ts` um arquivo de teste
+    {
+      name: "festa-android",
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      testMatch: /festa\/.*\.spec\.ts$/,
+    },
+    {
+      name: "festa-iphone",
+      use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } },
+      testMatch: /festa\/.*\.spec\.ts$/,
     },
   ],
   webServer: [
