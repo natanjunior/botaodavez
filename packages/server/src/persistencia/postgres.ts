@@ -182,6 +182,18 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
           estado = excluded.estado,
           pedido_em = excluded.pedido_em,
           ja_participou = excluded.ja_participou`;
+      // Quem entra nasce online sem evento de presença: a entrada é a primeira transição, para
+      // que uma queda do processo seja registrada na carga.
+      if (antes === undefined && p.presenca === "online")
+        await tx`
+          insert into presenca (participacao, para, em)
+          select ${p.id}, 'online', ${instante(p.pedidoEm)}::timestamptz
+          where not exists (
+            select 1 from presenca
+            where participacao = ${p.id}
+              and para = 'online'
+              and em = ${instante(p.pedidoEm)}::timestamptz
+          )`;
     }
 
     // Em ordem de número: o desempate referencia a rodada original, gravada antes.

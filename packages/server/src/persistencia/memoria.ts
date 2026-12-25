@@ -46,6 +46,8 @@ export function criarRepositorioMemoria(): RepositorioMemoria {
         criadoEm: p.agora,
         ultimaPresenca: new Map(),
       });
+      const guardado = exigir(p.estado.codigo);
+      registrarEntradas(guardado, { ...p.estado, participacoes: {} }, p.estado);
       return "ok";
     },
 
@@ -90,10 +92,11 @@ export function criarRepositorioMemoria(): RepositorioMemoria {
         }));
     },
 
-    async gravar(_anterior, novo, eventos) {
+    async gravar(anterior, novo, eventos) {
       verificar();
       const guardado = exigir(novo.codigo);
       guardado.estado = structuredClone(novo);
+      registrarEntradas(guardado, anterior, novo);
       for (const evento of eventos)
         if (evento.tipo === "presencaMudou")
           guardado.ultimaPresenca.set(evento.participacaoId, { para: evento.para, em: evento.em });
@@ -110,6 +113,13 @@ export function criarRepositorioMemoria(): RepositorioMemoria {
       exigir(codigo).segredoTelao = segredo;
     },
   };
+
+  /** Como no Postgres: participação nova que nasce online grava a transição em `pedidoEm`. */
+  function registrarEntradas(guardado: Guardado, anterior: EstadoJogo, novo: EstadoJogo): void {
+    for (const p of Object.values(novo.participacoes))
+      if (!(p.id in anterior.participacoes) && p.presenca === "online")
+        guardado.ultimaPresenca.set(p.id, { para: "online", em: p.pedidoEm });
+  }
 
   function verificar(): void {
     if (repo.foraDoAr) throw new BancoIndisponivel();

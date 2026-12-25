@@ -175,7 +175,10 @@ test("ida e volta preserva participações, avatar, ordem e escalação", async 
     semente: "s-ana",
   });
   expect(carregado.escalacao).toEqual(["b-id", "c-id"]);
-  expect(carregado).toEqual(comoCarregado(estado, t(9000)));
+  // os três nasceram online no pedido e nunca caíram: vistos no instante da carga
+  expect(carregado).toEqual(
+    comoCarregado(estado, t(9000), { "c-id": t(9000), "a-id": t(9000), "b-id": t(9000) }),
+  );
 });
 
 test("CEN-50 · toda rodada fica gravada", async () => {
@@ -254,19 +257,23 @@ test("presença grava só transições e vistoPorUltimo volta", async () => {
     [jogador("vo"), CONECTOU, t(2600)],
   ]);
   expect(await presencas("ana")).toEqual([
+    ["online", t(0)],
     ["offline", t(1000)],
     ["online", t(2000)],
     ["offline", t(3000)],
   ]);
   expect(await presencas("vo")).toEqual([
+    ["online", t(0)],
     ["offline", t(1500)],
     ["online", t(2500)],
   ]);
-  expect(await presencas("bia")).toEqual([]);
+  expect(await presencas("bia")).toEqual([["online", t(0)]]);
 
   const carregado = await carregar("K7M4Q", t(9000));
-  // vo estava online quando o processo caiu: visto no instante da carga
-  expect(carregado).toEqual(comoCarregado(estado, t(9000), { ana: t(3000), vo: t(9000) }));
+  // vo e bia estavam online quando o processo caiu: vistos no instante da carga
+  expect(carregado).toEqual(
+    comoCarregado(estado, t(9000), { ana: t(3000), vo: t(9000), bia: t(9000) }),
+  );
 });
 
 test("carregar fecha sessões abertas, reabre a dos ativos e põe todos offline", async () => {
@@ -294,11 +301,19 @@ test("carregar fecha sessões abertas, reabre a dos ativos e põe todos offline"
   ]);
   expect(await sessoes("bia")).toEqual([]);
   expect(await presencas("ana")).toEqual([
+    ["online", t(100)],
     ["offline", t(200)],
     ["online", t(300)],
     ["offline", t(5000)],
   ]);
-  expect(await presencas("vo")).toEqual([["offline", t(400)]]);
+  expect(await presencas("vo")).toEqual([
+    ["online", t(100)],
+    ["offline", t(400)],
+  ]);
+  expect(await presencas("bia")).toEqual([
+    ["online", t(150)],
+    ["offline", t(5000)],
+  ]);
 });
 
 test("carregar jogo apagado não grava nada", async () => {
@@ -312,8 +327,27 @@ test("carregar jogo apagado não grava nada", async () => {
   expect((await repo.carregarJogo("K7M4Q", t(5000)))?.apagado).toBe(true);
   expect(await sessoes("ana")).toEqual([[t(100), null]]);
   expect(await presencas("ana")).toEqual([
+    ["online", t(100)],
     ["offline", t(200)],
     ["online", t(300)],
+  ]);
+});
+
+test("participação nova grava online em pedido_em", async () => {
+  const inicial = await novoJogo();
+  const pediu = reduzir(inicial, SISTEMA, pedir("ana", "Ana"), t(100));
+  if (!pediu.ok) throw new Error("pedido recusado");
+  await repo.gravar(inicial, pediu.estado, pediu.eventos, t(100));
+  // a fila tentando de novo a mesma gravação não duplica a linha
+  await repo.gravar(inicial, pediu.estado, pediu.eventos, t(100));
+  await aplicar(pediu.estado, [[ORGANIZADOR, aceitar("ana"), t(200)]]);
+  expect(await presencas("ana")).toEqual([["online", t(100)]]);
+
+  const carregado = await carregar("K7M4Q", t(9000));
+  expect(carregado.participacoes.ana?.vistoPorUltimo).toBe(t(9000));
+  expect(await presencas("ana")).toEqual([
+    ["online", t(100)],
+    ["offline", t(9000)],
   ]);
 });
 

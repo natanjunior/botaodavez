@@ -72,7 +72,8 @@ test("carregar devolve o que gravar gravou", async () => {
     ...p5.estado.participacoes.vo,
     presenca: "offline",
     presencaDesde: 9000,
-    vistoPorUltimo: null,
+    // nasceu online no pedido e nunca caiu: o processo caiu com ela online
+    vistoPorUltimo: 9000,
   });
   // a carga é uma cópia: mexer nela não muda o que está guardado
   if (estado) estado.nome = "Outro";
@@ -80,6 +81,36 @@ test("carregar devolve o que gravar gravou", async () => {
   expect(await repo.listarJogos("org-1")).toEqual([
     { codigo: "K7M4Q", nome: "Ceia", encerrado: false, rodadas: 0, criadoEm: 0 },
   ]);
+});
+
+test("participação nova grava online em pedido_em", async () => {
+  const repo = criarRepositorioMemoria();
+  const inicial = criarJogo({ codigo: "K7M4Q", nome: "Natal" });
+  await repo.criarJogo({ estado: inicial, organizadorId: "org-1", segredoTelao: "s1", agora: 0 });
+  const pediu = aplicar(inicial, SISTEMA, pedir("ana", "Ana"), 100);
+  await repo.gravar(inicial, pediu.estado, pediu.eventos, 100);
+  const caiu = aplicar(
+    pediu.estado,
+    { tipo: "jogador", participacaoId: "ana" },
+    { tipo: "desconectou" },
+    200,
+  );
+  await repo.gravar(pediu.estado, caiu.estado, caiu.eventos, 200);
+  expect((await repo.carregarJogo("K7M4Q", 9000))?.estado.participacoes.ana?.vistoPorUltimo).toBe(
+    200,
+  );
+
+  const outro = criarJogo({ codigo: "B2C3D", nome: "Outro" });
+  const comBia = aplicar(outro, SISTEMA, pedir("bia", "Bia"), 400);
+  await repo.criarJogo({
+    estado: comBia.estado,
+    organizadorId: "org-1",
+    segredoTelao: "s",
+    agora: 400,
+  });
+  expect((await repo.carregarJogo("B2C3D", 9000))?.estado.participacoes.bia?.vistoPorUltimo).toBe(
+    9000,
+  );
 });
 
 test("fora do ar, todo método rejeita com BancoIndisponivel", async () => {
