@@ -124,6 +124,39 @@ describe("ipDe", () => {
     );
   });
 
+  it("IPv4 mapeado em IPv6 é a mesma chave do IPv4", () => {
+    for (const mapeado of ["::ffff:1.2.3.4", "::FFFF:1.2.3.4", "::ffff:102:304"]) {
+      expect(ipDe({}, mapeado, null, 1)).toBe("1.2.3.4");
+      expect(ipDe({ [XFF]: mapeado }, "10.0.0.1", XFF, 1)).toBe("1.2.3.4");
+    }
+    expect(ipDe({}, "1.2.3.4", null, 1)).toBe("1.2.3.4");
+  });
+
+  it("IPv6 vale pelo prefixo /64", () => {
+    const de = (ip: string) => ipDe({}, ip, null, 1);
+    expect(de("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(de("2001:0DB8:0001:0002:ffff:ffff:ffff:ffff")).toBe("2001:db8:1:2::/64");
+    expect(de("2001:db8:1:3::1")).toBe("2001:db8:1:3::/64");
+    expect(de("2001:db8::1")).toBe("2001:db8:0:0::/64");
+    expect(de("::1")).toBe("0:0:0:0::/64");
+    expect(de("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
+    expect(de("64:ff9b::1.2.3.4")).toBe("64:ff9b:0:0::/64");
+  });
+
+  it("tira a porta e os colchetes do valor do cabeçalho", () => {
+    const de = (valor: string) => ipDe({ [XFF]: valor }, "10.0.0.1", XFF, 1);
+    expect(de("1.2.3.4:5678")).toBe("1.2.3.4");
+    expect(de("[2001:db8:1:2::1]:443")).toBe("2001:db8:1:2::/64");
+    expect(de("[2001:db8:1:2::1]")).toBe("2001:db8:1:2::/64");
+  });
+
+  it("lixo no cabeçalho cai no endereço do socket, normalizado", () => {
+    for (const lixo of ["lixo", "1.2.3.4:porta", "999.1.1.1", "[1.2.3.4]:80", "lixo:80"]) {
+      expect(ipDe({ [XFF]: lixo }, "::ffff:10.0.0.1", XFF, 1)).toBe("10.0.0.1");
+    }
+    expect(ipDe({ [XFF]: "lixo" }, "tambem-lixo", XFF, 1)).toBe("desconhecido");
+  });
+
   it("sem configuração, lista curta ou valor vazio, vale o remoto", () => {
     const cabecalhos = { [XFF]: "1.1.1.1" };
     expect(ipDe(cabecalhos, "10.0.0.1", null, 1)).toBe("10.0.0.1");

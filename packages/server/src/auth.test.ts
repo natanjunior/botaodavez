@@ -1,11 +1,4 @@
-import {
-  type CryptoKey,
-  createLocalJWKSet,
-  exportJWK,
-  generateKeyPair,
-  type JWTPayload,
-  SignJWT,
-} from "jose";
+import { type CryptoKey, createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
 import { criarVerificadorJwt, hashToken, segredoIgual } from "./auth.ts";
 
@@ -22,7 +15,7 @@ beforeAll(async () => {
 });
 
 /** JWT ES256 no formato do Supabase; `claims` sobrescreve o que o teste quiser quebrar. */
-function assinar(claims: JWTPayload = {}): Promise<string> {
+function assinar(claims: Record<string, unknown> = {}): Promise<string> {
   const agora = Math.floor(Date.now() / 1000);
   return new SignJWT({
     iss: `${URL_SUPABASE}/auth/v1`,
@@ -76,6 +69,16 @@ describe("criarVerificadorJwt", () => {
     expect(await verificar(await assinar({ aud: "anon" }))).toBeNull();
     expect(await verificar(await assinar({ exp: passado }))).toBeNull();
     expect(await verificar(await assinar({ sub: "" }))).toBeNull();
+  });
+
+  it("verificador devolve null para JWT sem validade", async () => {
+    // undefined some na serialização: o token sai sem a claim
+    expect(await verificar(await assinar({ exp: undefined }))).toBeNull();
+  });
+
+  it("verificador devolve null para sub que não é texto", async () => {
+    expect(await verificar(await assinar({ sub: 5 }))).toBeNull();
+    expect(await verificar(await assinar({ sub: undefined }))).toBeNull();
   });
 
   it("verificador devolve null sem lançar quando o JWKS falha", async () => {

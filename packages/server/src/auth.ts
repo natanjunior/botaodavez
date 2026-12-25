@@ -27,11 +27,14 @@ export function criarVerificadorJwt(
     issuer: `${urlSupabase}/auth/v1`,
     audience: "authenticated",
     algorithms: ["ES256"],
+    // o jose só confere o `exp` quando ele vem: exigir fecha o token sem validade
+    requiredClaims: ["exp"],
   };
   return async (jwt) => {
     try {
       const { payload } = await jwtVerify(jwt, jwks, opcoes);
-      return payload.sub || null;
+      // o tipo diz texto, mas a claim vem do token e não é conferida pelo jose
+      return typeof payload.sub === "string" && payload.sub !== "" ? payload.sub : null;
     } catch {
       return null;
     }

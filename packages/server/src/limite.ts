@@ -1,4 +1,5 @@
 /** Limites de taxa (baldes de fichas) e IP do cliente. Spec §6.9. */
+import { isIP } from "node:net";
 
 /** Uma ficha vale um minuto em ms: assim a reposição é conta de inteiros, sem arredondamento. */
 const FICHA = 60_000;
@@ -110,9 +111,48 @@ export function criarLimites(
   };
 }
 
+/** Os 8 grupos de um IPv6 já validado pelo `isIP`. */
+function gruposIpv6(ip: string): number[] {
+  // o final pode vir como IPv4 (`::ffff:1.2.3.4`): vira dois grupos
+  const hex = ip.replace(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/, (_, a, b, c, d) =>
+    [Number(a) * 256 + Number(b), Number(c) * 256 + Number(d)].map((n) => n.toString(16)).join(":"),
+  );
+  const [antes = "", depois] = hex.split("::");
+  const ler = (parte: string): number[] =>
+    parte === "" ? [] : parte.split(":").map((grupo) => Number.parseInt(grupo, 16));
+  const inicio = ler(antes);
+  if (depois === undefined) return inicio;
+  const fim = ler(depois);
+  return [...inicio, ...Array<number>(8 - inicio.length - fim.length).fill(0), ...fim];
+}
+
 /**
- * IP do cliente. Com `cabecalhoIp`, vale o valor de número `saltosProxy` contado do fim da lista,
- * o que o proxy confiável acrescentou: o começo da lista é escrito pelo cliente.
+ * Endereço na forma que vira chave de limite, ou `null` se não for IP. Aceita porta (`a.b.c.d:p`,
+ * `[v6]:p`). IPv4 mapeado em IPv6 vira o IPv4; o resto do IPv6 vale pelo /64, que é o que cada
+ * assinante recebe e dentro do qual troca de endereço à vontade.
+ */
+function normalizarIp(valor: string): string | null {
+  const texto = valor.trim();
+  const semPorta = /^([^:]+):\d+$/.exec(texto)?.[1];
+  if (semPorta !== undefined) return isIP(semPorta) === 4 ? semPorta : null;
+  const entreColchetes = /^\[(.*)\](?::\d+)?$/.exec(texto)?.[1];
+  if (entreColchetes !== undefined && isIP(entreColchetes) !== 6) return null;
+  const ip = entreColchetes ?? texto;
+  const versao = isIP(ip);
+  if (versao !== 6) return versao === 4 ? ip : null;
+
+  const grupos = gruposIpv6(ip.replace(/%.*$/, ""));
+  const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = grupos;
+  if ((a | b | c | d | e) === 0 && f === 0xffff) {
+    return [g >> 8, g & 0xff, h >> 8, h & 0xff].join(".");
+  }
+  return `${[a, b, c, d].map((n) => n.toString(16)).join(":")}::/64`;
+}
+
+/**
+ * IP do cliente, normalizado. Com `cabecalhoIp`, vale o valor de número `saltosProxy` contado do
+ * fim da lista, o que o proxy confiável acrescentou: o começo da lista é escrito pelo cliente.
+ * Sem um IP válido ali, vale o do socket.
  */
 export function ipDe(
   cabecalhos: Headers | Record<string, string | string[] | undefined>,
@@ -120,10 +160,10 @@ export function ipDe(
   cabecalhoIp: string | null,
   saltosProxy: number,
 ): string {
-  const doSocket = remoto ?? "desconhecido";
-  if (!cabecalhoIp) return doSocket;
+  const doSocket = (): string => normalizarIp(remoto ?? "") ?? "desconhecido";
+  if (!cabecalhoIp) return doSocket();
   const nome = cabecalhoIp.toLowerCase();
   const bruto = cabecalhos instanceof Headers ? cabecalhos.get(nome) : cabecalhos[nome];
   const lista = (Array.isArray(bruto) ? bruto.join(",") : (bruto ?? "")).split(",");
-  return lista[lista.length - saltosProxy]?.trim() || doSocket;
+  return normalizarIp(lista[lista.length - saltosProxy] ?? "") ?? doSocket();
 }
