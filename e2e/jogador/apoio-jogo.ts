@@ -128,3 +128,48 @@ export async function tocarBotao(page: Page): Promise<void> {
     .getByRole("button", { name: "JÁ!" })
     .dispatchEvent("pointerdown", { button: 0, pointerType: "touch", isPrimary: true });
 }
+
+export type FormaDoBotao = { texto: string; simbolo: string | null; anel: string | null };
+
+/**
+ * Espera o botão da rodada mostrar `texto` e devolve texto, símbolo e anel lidos de uma vez, dentro
+ * da página: o amarelo do e2e dura só 1,5 s, e um `expect` atrás do outro pode perdê-lo (ou ler
+ * metade de um estado e metade do outro) com vários WebKit abertos. Para não perder o amarelo,
+ * chame **antes** do `mesa.jogar()` e espere a promessa depois. Com `tocar`, encosta o dedo
+ * (`pointerdown`, sem soltar) no mesmo quadro em que viu o texto.
+ */
+export async function noBotao(
+  page: Page,
+  texto: string,
+  { tocar = false, prazoMs = 10_000 }: { tocar?: boolean; prazoMs?: number } = {},
+): Promise<FormaDoBotao> {
+  const lido = await page.waitForFunction(
+    ({ esperado, encostar }) => {
+      const b = document.querySelector<HTMLButtonElement>("button.botao-rodada");
+      const atual = b?.querySelector(".botao-rodada-texto")?.textContent ?? null;
+      if (b == null || atual !== esperado) return null;
+      const forma = {
+        texto: atual,
+        simbolo: b.querySelector("[data-simbolo]")?.getAttribute("data-simbolo") ?? null,
+        anel: b.querySelector("[data-anel]")?.getAttribute("data-anel") ?? null,
+      };
+      if (encostar) {
+        b.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            cancelable: true,
+            button: 0,
+            pointerType: "touch",
+            isPrimary: true,
+          }),
+        );
+      }
+      return forma;
+    },
+    { esperado: texto, encostar: tocar },
+    { timeout: prazoMs },
+  );
+  const forma = await lido.jsonValue();
+  if (forma === null) throw new Error(`O botão da rodada não mostrou ${texto}`);
+  return forma;
+}
