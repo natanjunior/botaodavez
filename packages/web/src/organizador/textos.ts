@@ -110,6 +110,48 @@ export function continuamEmpatados(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} continuam empatados.`;
 }
 
+// Mesa: blocos PEDIDOS PARA ENTRAR e JOGADORES
+export const PEDIDOS_PARA_ENTRAR = "PEDIDOS PARA ENTRAR";
+export const ACEITAR = "ACEITAR";
+export const RECUSAR = "RECUSAR";
+export const COLUNAS_PEDIDOS = ["Pedido", "Resposta"] as const;
+export const JOGADORES = "JOGADORES";
+export const COLUNAS_JOGADORES = ["Jogador", "Escalação", "Jogo"] as const;
+export const ESCALAR = {
+  acoes: ["ESCALAR", "REMOVER"],
+  estados: ["NÃO ESCALADO", "ESCALADO"],
+} as const;
+export const SEM_JOGADORES = "Ninguém entrou ainda. Mostre o QR para a família.";
+export const TIRAR = "TIRAR";
+
+/** "PEDIDOS PARA ENTRAR · 2". */
+export function pedidosParaEntrar(n: number): string {
+  return `${PEDIDOS_PARA_ENTRAR} · ${n}`;
+}
+
+/** O nome da tecla para o leitor de tela: "ACEITAR Ana". */
+export function comNome(tecla: string, nome: string): string {
+  return `${tecla} ${nome}`;
+}
+
+/** "Ana pediu para entrar" · "Ana e Pedro pediram para entrar" (região viva). */
+export function pediuParaEntrar(nomes: readonly string[]): string {
+  return `${juntarNomes(nomes)} ${nomes.length === 1 ? "pediu" : "pediram"} para entrar`;
+}
+
+/** O nome da lixeira da linha. */
+export function tirarDoJogo(nome: string): string {
+  return `Tirar ${nome} do jogo`;
+}
+
+export function perguntaTirar(nome: string): string {
+  return `Tirar ${nome} do jogo?`;
+}
+
+export function consequenciaDeTirar(nome: string): string {
+  return `${nome} sai da sala, mas pode pedir para entrar de novo.`;
+}
+
 // Meus jogos
 export const NOVO_JOGO = "NOVO JOGO";
 export const ABRIR = "ABRIR";
