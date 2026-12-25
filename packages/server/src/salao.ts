@@ -13,8 +13,9 @@ const ESPERA_FILAS_MS = 50;
 
 export type Salao = {
   /**
-   * null = não existe ou apagado. Lança BancoIndisponivel (também depois do `parar`). `liberar`
-   * desfaz a reserva.
+   * null = não existe ou apagado. Lança BancoIndisponivel se o banco não responde e, depois do
+   * `parar`, para o jogo que ainda teria de carregar (o já carregado segue sendo devolvido, com o
+   * cérebro desligado). `liberar` desfaz a reserva.
    */
   obter(codigo: string): Promise<{
     cerebro: Cerebro;
@@ -27,7 +28,10 @@ export type Salao = {
   vivo(codigo: string): Cerebro | null;
   esquecer(codigo: string): void; // desliga e remove (apagar)
   trocarSegredo(codigo: string, segredo: string): void;
-  /** Cancela a varredura e as novas tentativas de todas as filas; nada mais é agendado. */
+  /**
+   * Cancela a varredura e as novas tentativas de todas as filas e desliga os cérebros (nenhum
+   * `tique` roda depois); nada mais é agendado.
+   */
   parar(): void;
   /** Quantas filas de jogos esquecidos ainda gravam (para testes e diagnóstico). */
   filasSoltas(): number;
@@ -39,6 +43,7 @@ type Jogo = {
   organizadorId: string;
   segredoTelao: string;
   reservas: number;
+  /** O último `obter`/`liberar` ou a última varredura em que o jogo ainda não estava ocioso. */
   ultimoUso: number;
 };
 
@@ -140,9 +145,12 @@ export function criarSalao(p: {
 
   function varrer(): void {
     const agora = deps.agora();
-    for (const [codigo, jogo] of [...vivos])
-      if (jogo.reservas === 0 && jogo.cerebro.ocioso() && agora - jogo.ultimoUso >= ociosoMs)
-        descarregar(codigo);
+    for (const [codigo, jogo] of [...vivos]) {
+      // Em uso (cliente, rodada, timer ou fila): os 10 min contam de quando ficar ocioso, e não
+      // do último `obter`, que pode ter sido horas antes.
+      if (!jogo.cerebro.ocioso()) jogo.ultimoUso = agora;
+      else if (jogo.reservas === 0 && agora - jogo.ultimoUso >= ociosoMs) descarregar(codigo);
+    }
     for (const fila of soltas) if (fila.vazia() || fila.desistiu()) soltas.delete(fila);
     cancelarVarredura = deps.agendar(varrer, VARREDURA_MS);
   }
@@ -194,7 +202,10 @@ export function criarSalao(p: {
       parado = true;
       cancelarVarredura?.();
       cancelarVarredura = null;
-      for (const jogo of vivos.values()) jogo.fila.parar();
+      for (const jogo of vivos.values()) {
+        jogo.fila.parar();
+        jogo.cerebro.desligar();
+      }
       for (const fila of soltas) fila.parar();
       soltas.clear();
     },

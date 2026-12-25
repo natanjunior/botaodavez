@@ -161,10 +161,12 @@ test("não descarrega com timer", async () => {
   m.deps.relogio.avancar(11 * MIN);
   await assentar();
   expect(m.salao.vivo("K7M4Q")).toBe(cerebro);
-  // o tique fecha a rodada aos ~20 min; na varredura seguinte, já ocioso, descarrega
+  // o tique fecha a rodada aos ~20 min; os 10 min de ócio contam dali
   m.deps.relogio.avancar(11 * MIN);
   await assentar();
   m.deps.relogio.avancar(MIN);
+  expect(m.salao.vivo("K7M4Q")).toBe(cerebro);
+  m.deps.relogio.avancar(9 * MIN);
   expect(m.salao.vivo("K7M4Q")).toBeNull();
 });
 
@@ -180,7 +182,10 @@ test("não descarrega com fila cheia", async () => {
   m.repo.foraDoAr = false;
   m.deps.relogio.avancar(8000);
   await assentar();
+  // a fila esvaziou: os 10 min de ócio contam dali
   m.deps.relogio.avancar(MIN);
+  expect(m.salao.vivo("K7M4Q")).toBe(cerebro);
+  m.deps.relogio.avancar(10 * MIN);
   expect(m.salao.vivo("K7M4Q")).toBeNull();
   expect((await m.repo.carregarJogo("K7M4Q", 0))?.estado.nome).toBe("Ceia");
 });
@@ -195,6 +200,21 @@ test("descarrega depois de 10 min ocioso", async () => {
   // a próxima chamada carrega um cérebro novo, com outra carga
   const outro = await obterLiberado(m.salao);
   expect(outro).not.toBe(cerebro);
+});
+
+test("os 10 min de ócio contam de quando o último cliente sai", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  const telao = clienteFalso("telao", m.deps.relogio);
+  cerebro.entrar(telao, { papel: "telao" });
+  m.deps.relogio.avancar(120 * MIN);
+  cerebro.sair(telao);
+  m.deps.relogio.avancar(MIN);
+  expect(m.salao.vivo("K7M4Q")).toBe(cerebro);
+  m.deps.relogio.avancar(8 * MIN);
+  expect(m.salao.vivo("K7M4Q")).toBe(cerebro);
+  m.deps.relogio.avancar(MIN);
+  expect(m.salao.vivo("K7M4Q")).toBeNull();
 });
 
 test("jogo reservado não é descarregado", async () => {
@@ -283,6 +303,22 @@ test("parar cancela a varredura e as novas tentativas das filas", async () => {
   m.deps.relogio.avancar(10 * MIN);
   await assentar();
   expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("parar desliga os cérebros: o prazo da rodada passa sem tique nem gravação", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  comecarRodada(m, cerebro);
+  await assentar();
+  const antes = cerebro.estado();
+  const gravar = vi.spyOn(m.repo, "gravar");
+  m.salao.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+  m.deps.relogio.avancar(60 * MIN);
+  await assentar();
+  expect(cerebro.estado()).toBe(antes);
+  expect(rodadaEmAndamento(cerebro.estado())).not.toBeNull();
+  expect(gravar).not.toHaveBeenCalled();
 });
 
 test("esquecido: entrar fecha com 4410 e comando não grava", async () => {
