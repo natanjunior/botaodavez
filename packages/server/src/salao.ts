@@ -2,7 +2,7 @@ import { retomar } from "@bdv/domain";
 import { type Cerebro, criarCerebro } from "./cerebro/cerebro.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
 import { criarFila, type Fila, LIMITE_FILA } from "./persistencia/fila.ts";
-import type { Repositorio } from "./persistencia/repositorio.ts";
+import { BancoIndisponivel, type Repositorio } from "./persistencia/repositorio.ts";
 
 /** A varredura que descarrega os jogos ociosos roda a cada minuto. */
 export const VARREDURA_MS = 60_000;
@@ -12,7 +12,10 @@ export const OCIOSO_MS = 600_000;
 const ESPERA_FILAS_MS = 50;
 
 export type Salao = {
-  /** null = não existe ou apagado. Lança BancoIndisponivel. `liberar` desfaz a reserva. */
+  /**
+   * null = não existe ou apagado. Lança BancoIndisponivel (também depois do `parar`). `liberar`
+   * desfaz a reserva.
+   */
   obter(codigo: string): Promise<{
     cerebro: Cerebro;
     organizadorId: string;
@@ -99,6 +102,15 @@ export function criarSalao(p: {
         if (cargas.get(codigo) !== carga) {
           if (jogo !== null) soltar(jogo);
           return null;
+        }
+        // Parado durante a carga: a fila já nasceu parada (ou para aqui), o jogo não fica vivo e
+        // quem esperava recebe `BancoIndisponivel` (o cliente reconecta noutro processo).
+        if (parado) {
+          cargas.delete(codigo);
+          if (jogo === null) return null;
+          jogo.fila.parar();
+          jogo.cerebro.desligar();
+          throw new BancoIndisponivel();
         }
         if (jogo === null) cargas.delete(codigo);
         else vivos.set(codigo, jogo);

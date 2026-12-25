@@ -340,3 +340,35 @@ test("fila de jogo esquecido que desistiu sai do salão e não para mais nada", 
   m.deps.relogio.avancar(MIN);
   expect(m.salao.filasSoltas()).toBe(0);
 });
+
+test("fila que voltou a tentar depois de desistir segue ao alcance do parar", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  const gravar = vi.spyOn(m.repo, "gravar");
+  for (let i = 0; i < 5; i += 1) gravar.mockRejectedValueOnce(new Error("violação"));
+  gravar.mockRejectedValue(new BancoIndisponivel());
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  for (const espera of [0, 500, 1000, 2000, 4000]) {
+    m.deps.relogio.avancar(espera);
+    await assentar();
+  }
+  expect(gravar).toHaveBeenCalledTimes(5);
+  // desistiu; o banco cai, e um comando novo faz a fila voltar a tentar
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia 2" });
+  await assentar();
+  expect(gravar).toHaveBeenCalledTimes(6);
+  m.salao.esquecer("K7M4Q");
+  expect(m.salao.filasSoltas()).toBe(1);
+  m.salao.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("parar durante a carga: o jogo não fica vivo e a fila nasce parada", async () => {
+  const m = await montar();
+  const pendente = m.salao.obter("K7M4Q");
+  m.salao.parar();
+  await expect(pendente).rejects.toBeInstanceOf(BancoIndisponivel);
+  expect(m.salao.vivo("K7M4Q")).toBeNull();
+  await assentar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});

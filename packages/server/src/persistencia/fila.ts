@@ -25,7 +25,10 @@ type Situacao = ReturnType<Gravador["situacao"]>;
 export type Fila = Gravador & {
   /** Para de vez: cancela a próxima tentativa e não grava, agenda nem avisa mais nada (`fechar()`). */
   parar(): void;
-  /** Desistiu de um erro que não é de conexão e não vai tentar sozinha (só com um `enfileirar`). */
+  /**
+   * Desistiu de um erro que não é de conexão e está quieta: não vai tentar sozinha (só com um
+   * `enfileirar`, que a tira desse estado mesmo antes de gravar).
+   */
   desistiu(): boolean;
 };
 
@@ -142,7 +145,8 @@ export function criarFila(p: {
     },
     situacao,
     vazia: () => !emCurso && !temPendencia(),
-    desistiu: () => desistiu,
+    // Voltou a tentar depois de um `enfileirar`: não conta como desistida.
+    desistiu: () => desistiu && !emCurso,
     parar() {
       parado = true;
       cancelarEspera?.();
