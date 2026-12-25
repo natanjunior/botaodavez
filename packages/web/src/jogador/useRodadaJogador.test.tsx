@@ -1,0 +1,356 @@
+import type { MensagemCliente, Retrato, RodadaVisivel } from "@bdv/domain";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Sonda } from "../aparelho/sonda.ts";
+import { esquecerMemorias, memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
+import { useRodadaJogador } from "./useRodadaJogador.ts";
+
+type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+type Props = Parameters<typeof useRodadaJogador>[0];
+
+const CODIGO = "K7M4Q";
+
+function rodada(parcial: Partial<RodadaVisivel> = {}): RodadaVisivel {
+  return {
+    id: "r1",
+    numero: 1,
+    estado: "emAndamento",
+    duracaoAmareloMs: 1500,
+    escalados: ["ana", "pedro"],
+    respondeu: [],
+    respostas: {},
+    resultado: null,
+    desempateDe: null,
+    ...parcial,
+  };
+}
+
+function retratoJogo(r: RodadaVisivel): RetratoJogo {
+  return {
+    tipo: "jogo",
+    codigo: CODIGO,
+    nomeJogo: "Noite",
+    publico: "jogador",
+    eu: "ana",
+    jogadores: [],
+    pedidos: [],
+    escalacao: ["ana", "pedro"],
+    bloqueioJogar: null,
+    empate: null,
+    rodada: r,
+    ultimosVencedores: [],
+    placar: [],
+  };
+}
+
+/** Monta o hook com a chegada da rodada `atras` ms antes de agora (gravada na memória, como o `aoRetrato`). */
+function montar(p: { atras?: number; enviar?: () => boolean; r?: RodadaVisivel } = {}) {
+  const r = p.r ?? rodada();
+  memoriaDe(CODIGO).chegadaDaRodada.set(r.id, performance.now() - (p.atras ?? 0));
+  const enviar = vi.fn<(m: MensagemCliente) => boolean>(p.enviar ?? (() => true));
+  const tocar = vi.fn();
+  const props: Props = {
+    codigo: CODIGO,
+    rodada: r,
+    eu: "ana",
+    conexaoN: 1,
+    foraDesta: false,
+    enviar,
+    ultimaRecusa: null,
+    tocar,
+  };
+  const hook = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
+  return { ...hook, enviar, tocar, props };
+}
+
+function avancar(ms: number) {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
+}
+
+/** Leva o hook até o quadro do verde e devolve o instante do quadro. */
+function ateOVerde(amareloRestante: number): number {
+  avancar(amareloRestante);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  return performance.now();
+}
+
+function mudarVisibilidade(valor: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { value: valor, configurable: true });
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+function responder(resposta: unknown, rodadaId = "r1") {
+  return { tipo: "responder", rodadaId, resposta };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "performance",
+    ],
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  esquecerMemorias();
+  delete window.__bdvSonda;
+  Reflect.deleteProperty(document, "visibilityState");
+});
+
+test("CEN-27 · amarelo contado da chegada, verde no quadro", () => {
+  const { result } = montar({ atras: 400 });
+  expect(result.current.estado).toBe("amarelo");
+  avancar(1099);
+  expect(result.current.estado).toBe("amarelo");
+  avancar(1);
+  // o setTimeout acabou, mas o verde só vale no quadro
+  expect(result.current.estado).toBe("amarelo");
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  expect(result.current.estado).toBe("verde");
+});
+
+test("volta depois do amarelo com um retrato novo no meio é não apertou", () => {
+  const { result, rerender, props, enviar } = montar();
+  avancar(500);
+  // um retrato novo (Pedro respondeu) chega no meio do amarelo, com outra chegada
+  const nova = rodada({ respondeu: ["pedro"] });
+  registrarRetrato(memoriaDe(CODIGO), retratoJogo(nova), {
+    conexao: 1,
+    chegada: performance.now(),
+  });
+  rerender({ ...props, rodada: nova });
+  mudarVisibilidade("hidden");
+  // 1600 ms desde a chegada original; seriam 1100 desde a do retrato novo
+  avancar(1100);
+  mudarVisibilidade("visible");
+  expect(result.current.estado).toBe("naoApertou");
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+});
+
+test("remontar no amarelo continua da chegada original", () => {
+  const primeira = montar();
+  avancar(1000);
+  primeira.unmount();
+  const { result } = renderHook((q: Props) => useRodadaJogador(q), {
+    initialProps: primeira.props,
+  });
+  expect(result.current.estado).toBe("amarelo");
+  avancar(499);
+  expect(result.current.estado).toBe("amarelo");
+  avancar(1);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  expect(result.current.estado).toBe("verde");
+});
+
+test("CEN-28 · tempo = toque − quadro e responder enviado na hora", () => {
+  const { result, enviar } = montar();
+  const inicioVerde = ateOVerde(1500);
+  expect(result.current.estado).toBe("verde");
+  act(() => result.current.apertar(inicioVerde + 312.4));
+  expect(result.current.estado).toBe("apertou");
+  expect(result.current.tempoMs).toBe(312);
+  expect(enviar).toHaveBeenCalledTimes(1);
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "tempo", ms: 312 }));
+  const local = memoriaDe(CODIGO).respostas.get("r1");
+  expect(local).toEqual({
+    resposta: { tipo: "tempo", ms: 312 },
+    confirmada: false,
+    enviadaNaConexao: 1,
+  });
+});
+
+test("CEN-29 · toque no amarelo queima, envia queimou e toca queimou depois de guardar", () => {
+  const { result, enviar, tocar } = montar();
+  const guardadaAoTocar: unknown[] = [];
+  tocar.mockImplementation(() =>
+    guardadaAoTocar.push(memoriaDe(CODIGO).respostas.get("r1")?.resposta),
+  );
+  avancar(700);
+  act(() => result.current.apertar(performance.now()));
+  expect(result.current.estado).toBe("queimou");
+  expect(result.current.tempoMs).toBeNull();
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "queimou" }));
+  expect(tocar).toHaveBeenCalledTimes(1);
+  expect(tocar).toHaveBeenCalledWith("queimou");
+  expect(guardadaAoTocar).toEqual([{ tipo: "queimou" }]);
+  // o amarelo não segue: nada de verde depois
+  avancar(20000);
+  expect(result.current.estado).toBe("queimou");
+  expect(enviar).toHaveBeenCalledTimes(1);
+});
+
+test("toque entre o fim do amarelo e o quadro queima", () => {
+  const { result, enviar } = montar();
+  avancar(1500);
+  act(() => result.current.apertar(performance.now()));
+  expect(result.current.estado).toBe("queimou");
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "queimou" }));
+});
+
+test("toque com carimbo anterior ao quadro, tratado depois dele, queima", () => {
+  const { result, enviar } = montar();
+  const inicioVerde = ateOVerde(1500);
+  expect(result.current.estado).toBe("verde");
+  act(() => result.current.apertar(inicioVerde - 1));
+  expect(result.current.estado).toBe("queimou");
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "queimou" }));
+  expect(enviar).not.toHaveBeenCalledWith(responder({ tipo: "tempo", ms: 0 }));
+});
+
+test("toque depois de 10 s com o timer atrasado é não apertou", () => {
+  const { result, enviar } = montar();
+  const inicioVerde = ateOVerde(1500);
+  act(() => result.current.apertar(inicioVerde + 10500));
+  expect(result.current.estado).toBe("naoApertou");
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+});
+
+test("CEN-32 · 10 s sem toque é não apertou", () => {
+  const { result, enviar } = montar();
+  ateOVerde(1500);
+  avancar(9999);
+  expect(result.current.estado).toBe("verde");
+  expect(enviar).not.toHaveBeenCalled();
+  avancar(1);
+  expect(result.current.estado).toBe("naoApertou");
+  expect(enviar).toHaveBeenCalledTimes(1);
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+});
+
+test("CEN-35 · toque duplo não muda nada", () => {
+  const { result, enviar } = montar();
+  const inicioVerde = ateOVerde(1500);
+  act(() => result.current.apertar(inicioVerde + 250));
+  act(() => result.current.apertar(inicioVerde + 260));
+  avancar(20000);
+  expect(result.current.estado).toBe("apertou");
+  expect(result.current.tempoMs).toBe(250);
+  expect(enviar).toHaveBeenCalledTimes(1);
+});
+
+test("D-58 · oculta e volta no amarelo continua; volta depois dele, não apertou; oculta no verde, não apertou", () => {
+  // volta ainda dentro do amarelo: o verde vem no que faltava, contado da chegada
+  const a = montar();
+  avancar(500);
+  mudarVisibilidade("hidden");
+  avancar(5000);
+  expect(a.result.current.estado).toBe("amarelo");
+  a.unmount();
+  esquecerMemorias();
+
+  const b = montar();
+  avancar(300);
+  mudarVisibilidade("hidden");
+  avancar(400);
+  mudarVisibilidade("visible");
+  expect(b.result.current.estado).toBe("amarelo");
+  avancar(799);
+  expect(b.result.current.estado).toBe("amarelo");
+  avancar(1);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  expect(b.result.current.estado).toBe("verde");
+  expect(b.enviar).not.toHaveBeenCalled();
+  b.unmount();
+  esquecerMemorias();
+
+  // volta depois do fim do amarelo
+  const c = montar();
+  avancar(500);
+  mudarVisibilidade("hidden");
+  avancar(1000);
+  mudarVisibilidade("visible");
+  expect(c.result.current.estado).toBe("naoApertou");
+  expect(c.enviar).toHaveBeenCalledTimes(1);
+  expect(c.enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+  c.unmount();
+  esquecerMemorias();
+
+  // oculta no verde e volta logo
+  const d = montar();
+  ateOVerde(1500);
+  mudarVisibilidade("hidden");
+  avancar(10);
+  mudarVisibilidade("visible");
+  expect(d.result.current.estado).toBe("naoApertou");
+  expect(d.enviar).toHaveBeenCalledTimes(1);
+  expect(d.enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+  // o timer do limite foi cancelado: nada sai de novo
+  avancar(20000);
+  expect(d.enviar).toHaveBeenCalledTimes(1);
+});
+
+test("CEN-36 · rodada parada cancela os timers", () => {
+  const { result, rerender, props, enviar } = montar();
+  avancar(700);
+  rerender({ ...props, rodada: rodada({ estado: "parada" }) });
+  avancar(20000);
+  expect(enviar).not.toHaveBeenCalled();
+  expect(result.current.estado).not.toBe("verde");
+  // parada no verde também
+  esquecerMemorias();
+  const outra = montar({ r: rodada({ id: "r2" }) });
+  ateOVerde(1500);
+  outra.rerender({ ...outra.props, rodada: rodada({ id: "r2", estado: "parada" }) });
+  avancar(20000);
+  expect(outra.enviar).not.toHaveBeenCalled();
+});
+
+test("nenhum som no verde", () => {
+  const { result, tocar } = montar();
+  const inicioVerde = ateOVerde(1500);
+  avancar(2000);
+  expect(tocar).not.toHaveBeenCalled();
+  act(() => result.current.apertar(inicioVerde + 2100));
+  expect(tocar).not.toHaveBeenCalled();
+});
+
+test("o responder conta na sonda", () => {
+  const sonda: Sonda = { sons: [], travaTela: "solta", confetes: 0, respostas: 0 };
+  window.__bdvSonda = sonda;
+  const { result } = montar();
+  const inicioVerde = ateOVerde(1500);
+  act(() => result.current.apertar(inicioVerde + 200));
+  expect(sonda.respostas).toBe(1);
+});
+
+test("enviar que devolve false deixa a resposta sem conexão de envio", () => {
+  const { result } = montar({ enviar: () => false });
+  const inicioVerde = ateOVerde(1500);
+  act(() => result.current.apertar(inicioVerde + 200));
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.enviadaNaConexao).toBeNull();
+  expect(result.current.estado).toBe("apertou");
+});
+
+test("sem chegada na memória usa a da montagem e a grava", () => {
+  const props: Props = {
+    codigo: CODIGO,
+    rodada: rodada(),
+    eu: "ana",
+    conexaoN: 1,
+    foraDesta: false,
+    enviar: vi.fn(() => true),
+    ultimaRecusa: null,
+    tocar: vi.fn(),
+  };
+  const agora = performance.now();
+  const { result } = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
+  expect(memoriaDe(CODIGO).chegadaDaRodada.get("r1")).toBe(agora);
+  expect(result.current.estado).toBe("amarelo");
+});
