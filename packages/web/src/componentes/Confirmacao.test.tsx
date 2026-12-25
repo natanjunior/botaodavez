@@ -13,7 +13,7 @@ function Exemplo({
   onFechar,
 }: {
   digitar?: typeof JOGO;
-  onConfirmar?: () => void;
+  onConfirmar?: (digitado: string) => void;
   onFechar?: () => void;
 }) {
   const [aberta, setAberta] = useState(false);
@@ -171,4 +171,13 @@ test.each([
   await userEvent.click(tecla("REMOVER"));
   await waitFor(() => expect(document.activeElement).toBe(titulo));
   expect(titulo.getAttribute("tabindex")).toBe("-1");
+});
+
+test("onConfirmar recebe o texto como foi digitado", async () => {
+  const aoConfirmar = vi.fn();
+  render(<Exemplo digitar={JOGO} onConfirmar={aoConfirmar} />);
+  await abrir();
+  await userEvent.type(campo(), "  natal 2026 ");
+  await userEvent.click(tecla("APAGAR"));
+  expect(aoConfirmar).toHaveBeenCalledExactlyOnceWith("  natal 2026 ");
 });

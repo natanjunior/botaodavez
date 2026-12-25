@@ -59,6 +59,16 @@
   color: var(--tinta-suave);
 }
 
+/* Meus jogos: o grupo recebe o foco quando a linha apagada some. */
+.organizador-lista {
+  min-width: 0;
+}
+.organizador-lista:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
 .rack,
 .rack-principal,
 .rack-lateral {

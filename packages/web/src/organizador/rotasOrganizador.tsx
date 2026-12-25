@@ -5,19 +5,28 @@
  */
 import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
+import { criarApiJogos } from "./api.ts";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
-import { JOGO_NAO_EXISTE, MESA, MEUS_JOGOS } from "./textos.ts";
+import { sessaoDaPagina } from "./sessaoDaPagina.ts";
+import { TelaJogos } from "./TelaJogos.tsx";
+import { JOGO_NAO_EXISTE, MESA } from "./textos.ts";
 
 const rotaMesa = getRouteApi("/mesa/$codigo");
 
-/** `/mesa`: Meus jogos (a lista chega na Task 7). */
+/** `/mesa`: Meus jogos. */
 export function RotaJogos() {
+  const navegar = useNavigate();
+  const api = useMemo(() => criarApiJogos({ sessao: sessaoDaPagina() }), []);
+
   return (
     <PaginaOrganizador voltar={false}>
-      <Bloco titulo={MEUS_JOGOS}>{null}</Bloco>
+      <TelaJogos
+        api={api}
+        aoAbrir={(codigo) => void navegar({ to: "/mesa/$codigo", params: { codigo } })}
+      />
     </PaginaOrganizador>
   );
 }

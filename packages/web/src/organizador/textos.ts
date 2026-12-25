@@ -1,7 +1,7 @@
 /** Os textos das telas do organizador (spec E5). */
 
-import type { ErroApi } from "./api.ts";
-import { juntarNomes } from "./formato.ts";
+import type { ErroApi, JogoDaLista } from "./api.ts";
+import { juntarNomes, rodadasDoJogo } from "./formato.ts";
 import type { ResultadoEntrar } from "./sessao.ts";
 
 /** Recusa ou erro que a pessoa não tem como entender nem resolver: tentar de novo. */
@@ -96,4 +96,33 @@ export function dividirN(n: number): string {
 /** "Ana e Pedro continuam empatados." (D-79). */
 export function continuamEmpatados(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} continuam empatados.`;
+}
+
+// Meus jogos
+export const NOVO_JOGO = "NOVO JOGO";
+export const ABRIR = "ABRIR";
+export const APAGAR = "APAGAR";
+export const SEM_JOGOS = "Nenhum jogo ainda. Toque em NOVO JOGO para começar.";
+export const CAMPO_NOME_OU_CODIGO = "Nome ou código do jogo";
+
+/** "K7M4Q · 12 rodadas · encerrado": o código em letra comum dentro da linha (D-69). */
+export function detalheDoJogo({ codigo, rodadas, encerrado }: JogoDaLista): string {
+  return `${codigo} · ${rodadasDoJogo(rodadas)}${encerrado ? " · encerrado" : ""}`;
+}
+
+/** O nome da lixeira da linha. */
+export function apagarJogo(nome: string): string {
+  return `Apagar ${nome}`;
+}
+
+export function perguntaApagar(nome: string): string {
+  return `Apagar o ${nome}?`;
+}
+
+/** A consequência pelo número de rodadas (D-76). */
+export function consequenciaDeApagar(rodadas: number): string {
+  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele some para sempre.";
+  return rodadas === 1
+    ? "Isso apaga a única rodada para sempre."
+    : `Isso apaga as ${rodadas} rodadas para sempre.`;
 }
