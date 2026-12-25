@@ -100,31 +100,35 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
   expect([antes, nomePadraoDeHoje()]).toContain(await nomeDoDia.textContent());
   await renomear(mesa, "Natal 2026");
 
+  // 2. o telão: ABRIR TELÃO abre outra aba do mesmo navegador, com a sonda do contexto
+  const novaAba = mesa.context().waitForEvent("page");
+  await tecla(mesa, "ABRIR TELÃO").click();
+  const telao = await novaAba;
+  await telao.waitForLoadState();
+  const qr = telao.getByRole("img", { name: `QR code para entrar em ${ORIGEM_E2E}/${codigo}` });
+  await expect(qr).toBeVisible();
+  await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
+  await expect(
+    telao.getByRole("heading", { level: 1, name: "Natal 2026", exact: true }),
+  ).toBeVisible();
+  // sem LIGAR SOM o rufar não toca (D-72). Só o Chromium prova o áudio liberado (como o CEN-53
+  // do desktop): o WebKit do Playwright no Windows nem tem `AudioContext`, e lá a tecla continua
+  // LIGAR SOM. A sonda registra os sons nos dois motores
+  const liberaAudio = testInfo.project.name === "festa-android";
+  await tecla(telao, "LIGAR SOM").click();
+  if (liberaAudio) await expect(tecla(telao, "DESLIGAR SOM")).toBeVisible();
+  await mesa.bringToFront();
+
+  // 3. a Vó Maria pelo QR do telão (CEN-07), a Ana e o Pedro pelo código digitado (CEN-06), e
+  // o Fulano, que a mesa recusa (CEN-62)
+  const link = await lerQr(qr);
+  expect(link).toBe(`${ORIGEM_E2E}/${codigo}`);
+
+  // o observador só depois do QR: o `lerQr` prende o processo do teste por segundos (o retrato
+  // de pixels atravessa o protocolo número a número), e um socket aberto sem responder ao
+  // batimento (2,5 s) é derrubado pelo servidor
   const observador = await observar(codigo);
   try {
-    // 2. o telão: ABRIR TELÃO abre outra aba do mesmo navegador, com a sonda do contexto
-    const novaAba = mesa.context().waitForEvent("page");
-    await tecla(mesa, "ABRIR TELÃO").click();
-    const telao = await novaAba;
-    await telao.waitForLoadState();
-    const qr = telao.getByRole("img", { name: `QR code para entrar em ${ORIGEM_E2E}/${codigo}` });
-    await expect(qr).toBeVisible();
-    await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
-    await expect(
-      telao.getByRole("heading", { level: 1, name: "Natal 2026", exact: true }),
-    ).toBeVisible();
-    // sem LIGAR SOM o rufar não toca (D-72). Só o Chromium prova o áudio liberado (como o CEN-53
-    // do desktop): o WebKit do Playwright no Windows nem tem `AudioContext`, e lá a tecla continua
-    // LIGAR SOM. A sonda registra os sons nos dois motores
-    const liberaAudio = testInfo.project.name === "festa-android";
-    await tecla(telao, "LIGAR SOM").click();
-    if (liberaAudio) await expect(tecla(telao, "DESLIGAR SOM")).toBeVisible();
-    await mesa.bringToFront();
-
-    // 3. a Vó Maria pelo QR do telão (CEN-07), a Ana e o Pedro pelo código digitado (CEN-06), e
-    // o Fulano, que a mesa recusa (CEN-62)
-    const link = await lerQr(qr);
-    expect(link).toBe(`${ORIGEM_E2E}/${codigo}`);
     const vo = await pessoa(browser, "celular");
     await vo.goto(link);
     await expect(vo.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
@@ -186,17 +190,23 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
       linha(telao, "JOGADORES", "Ana").getByText("Já apertou", { exact: true }),
     ).toBeVisible();
     await expect(telao.locator("main")).not.toContainText(TEMPO);
-    // o Pedro e a Vó Maria tocam depois, cada um logo depois de ver a Ana (o verde dura 10 s)
-    for (const [outro, id] of [
-      [pedro, idPedro],
-      [vo, idVo],
-    ] as const) {
-      const rival = itens(outro, "RIVAIS").filter({ hasText: "Ana" });
-      await expect(rival).toContainText("Já apertou");
-      await expect(rival).not.toContainText(TEMPO);
-      await noBotao(outro, "JÁ!", { tocar: true });
-      await observador.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
-    }
+    // o Pedro e a Vó Maria tocam depois, cada um logo depois de ver a Ana. Os dois ao mesmo
+    // tempo: o verde dura 10 s, e no WebKit com as outras jornadas da festa rodando juntas, um
+    // depois do outro passava disso
+    await Promise.all(
+      (
+        [
+          [pedro, idPedro],
+          [vo, idVo],
+        ] as const
+      ).map(async ([outro, id]) => {
+        const rival = itens(outro, "RIVAIS").filter({ hasText: "Ana" });
+        await expect(rival).toContainText("Já apertou");
+        await expect(rival).not.toContainText(TEMPO);
+        await noBotao(outro, "JÁ!", { tocar: true });
+        await observador.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
+      }),
+    );
 
     // cada celular vê o próprio tempo na hora (CEN-28), o mesmo que o servidor guardou
     const primeira = await comTempos(observador, [idAna, idPedro, idVo]);

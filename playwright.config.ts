@@ -43,6 +43,10 @@ export default defineConfig({
       name: "festa-iphone",
       use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } },
       testMatch: /festa\/.*\.spec\.ts$/,
+      // uma jornada do WebKit por vez: cada uma abre de 4 a 6 contextos, e duas juntas deixam
+      // cada ação tão lenta que o verde (10 s) acaba antes do toque e o amarelo (1,5 s) passa
+      // sem ser visto
+      workers: 1,
     },
   ],
   webServer: [
