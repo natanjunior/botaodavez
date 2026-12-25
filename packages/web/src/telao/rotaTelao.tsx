@@ -1,13 +1,33 @@
-import { LINK_INVALIDO } from "./textos.ts";
-
 /**
  * A rota do telão (`/t/<codigo>#<segredo>`), carregada por `lazyRouteComponent` no `rotas.tsx`.
- * Até a Task 15 montar a `TelaTelao`, todo link mostra que não vale.
+ * O código e o segredo vêm do roteador (`getRouteApi` e `useLocation`), nunca do
+ * `window.location`: com o `createMemoryHistory` dos testes, ele não segue a rota.
  */
+import { normalizarCodigo } from "@bdv/domain";
+import { getRouteApi, useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { TelaTelao } from "./TelaTelao.tsx";
+
+const rotaTelao = getRouteApi("/t/$codigo");
+
+/** O código em minúsculas vira o certo, mantendo o fragmento; inválido não conecta. */
 export function RotaTelao() {
-  return (
-    <main className="telao">
-      <p>{LINK_INVALIDO}</p>
-    </main>
-  );
+  const { codigo } = rotaTelao.useParams();
+  // o TanStack Router guarda o `hash` sem o "#"
+  const hash = useLocation({ select: (l) => l.hash });
+  const navegar = useNavigate();
+  const normalizado = normalizarCodigo(codigo);
+
+  useEffect(() => {
+    if (normalizado !== null && normalizado !== codigo)
+      void navegar({
+        to: "/t/$codigo",
+        params: { codigo: normalizado },
+        hash: true,
+        replace: true,
+      });
+  }, [codigo, normalizado, navegar]);
+
+  if (normalizado === null) return <TelaTelao codigo={codigo} segredo={null} />;
+  return <TelaTelao key={normalizado} codigo={normalizado} segredo={hash === "" ? null : hash} />;
 }

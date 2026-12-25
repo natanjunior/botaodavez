@@ -10,6 +10,11 @@ export function entreEm(origem: string, codigo: string): string {
   return `Entre em ${origem}/${codigo}`;
 }
 
+/** O nome do QR para o leitor de tela. */
+export function qrPara(origem: string, codigo: string): string {
+  return `QR code para entrar em ${origem}/${codigo}`;
+}
+
 export const ULTIMO_VENCEDOR = "ÚLTIMO VENCEDOR";
 export const ULTIMOS_VENCEDORES = "ÚLTIMOS VENCEDORES";
 export const VALENDO = "VALENDO!";

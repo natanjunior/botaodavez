@@ -63,3 +63,57 @@ test("rota /t/K7M4Q sem segredo mostra o link inválido", async () => {
     await screen.findByText("Esse link de telão não vale mais. Peça o link novo na mesa."),
   ).toBeDefined();
 });
+
+const SEGREDO = "abcdefghijklmnopqrstuv"; // 22 caracteres base64url
+
+test("rota /t/K7M4Q#<segredo válido> abre o telão com o segredo do roteador", async () => {
+  WebSocketFalso.instancias = [];
+  vi.stubGlobal("WebSocket", WebSocketFalso);
+  try {
+    abrir(`/t/K7M4Q#${SEGREDO}`);
+    await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+    const ws = WebSocketFalso.ultima();
+    expect(ws.url).toContain("/ws/K7M4Q");
+    ws.abrir();
+    await waitFor(() => expect(ws.enviadas).toHaveLength(1));
+    expect(JSON.parse(ws.enviadas[0] ?? "{}")).toEqual({
+      tipo: "ola",
+      papel: "telao",
+      segredo: SEGREDO,
+    });
+    expect(WebSocketFalso.instancias).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("rota /t/<código inválido> mostra o link inválido sem abrir o socket", async () => {
+  WebSocketFalso.instancias = [];
+  vi.stubGlobal("WebSocket", WebSocketFalso);
+  try {
+    abrir(`/t/abc#${SEGREDO}`);
+    expect(
+      await screen.findByText("Esse link de telão não vale mais. Peça o link novo na mesa."),
+    ).toBeDefined();
+    expect(WebSocketFalso.instancias).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test("rota /t/k7m4q#<segredo> vai para o código certo mantendo o segredo", async () => {
+  WebSocketFalso.instancias = [];
+  vi.stubGlobal("WebSocket", WebSocketFalso);
+  try {
+    const roteador = criarRoteador(
+      createMemoryHistory({ initialEntries: [`/t/k7m4q#${SEGREDO}`] }),
+    );
+    render(<App roteador={roteador} />);
+    await waitFor(() => expect(roteador.state.location.pathname).toBe("/t/K7M4Q"));
+    expect(roteador.state.location.hash).toBe(SEGREDO);
+    await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+    expect(WebSocketFalso.ultima().url).toContain("/ws/K7M4Q");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

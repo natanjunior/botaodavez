@@ -1,0 +1,147 @@
+import type { ItemOrdemVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
+import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
+import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
+import { DisplayMensagem, type TomMensagem } from "../componentes/DisplayMensagem.tsx";
+import { emSegundos } from "../jogador/formato.ts";
+import type { MemoriaJogo } from "../jogador/memoriaDaPagina.ts";
+import {
+  apoioEmpate,
+  E_O_VENCEDOR,
+  EMPATE,
+  NAO_APERTOU,
+  NINGUEM_VENCEU,
+  ORDEM_DE_CHEGADA,
+  posicaoN,
+  QUEIMOU,
+  RODADA_PARADA,
+  SEM_ORDEM,
+  venceu,
+} from "../jogador/textos.ts";
+import { useRevelacao } from "../jogador/useRevelacao.ts";
+import { juntarNomes } from "../organizador/formato.ts";
+import { venceram } from "../organizador/textos.ts";
+
+type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+type Resultado = NonNullable<RodadaVisivel["resultado"]>;
+
+type Mensagem = {
+  tom: TomMensagem;
+  titulo: string;
+  apoio?: string;
+  valor?: string;
+  avatar?: DadosAvatar;
+};
+
+/** A frase grande do resultado (spec §6.9; D-66 nos estados do empate). */
+function mensagemDo(resultado: Resultado | null): Mensagem {
+  if (resultado === null || resultado.tipo === "parada")
+    return { tom: "parada", titulo: RODADA_PARADA };
+  const nomes = resultado.vencedores.flatMap(
+    (id) => resultado.ordem.find((i) => i.participacaoId === id)?.nome ?? [],
+  );
+  switch (resultado.tipo) {
+    case "vencedor": {
+      const item = resultado.ordem.find((i) => i.participacaoId === resultado.vencedores[0]);
+      const valor = emSegundos(item?.ms ?? null);
+      return {
+        tom: "vitoria",
+        titulo: venceu(item?.nome ?? ""),
+        ...(item === undefined ? {} : { avatar: item.avatar }),
+        ...(valor === "" ? {} : { valor }),
+      };
+    }
+    case "ninguem":
+      return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
+    case "empate":
+      switch (resultado.empate) {
+        case "dividido":
+          return { tom: "vitoria", titulo: venceram(nomes) };
+        case "ignorado":
+          return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
+        case "desempatado":
+          return { tom: "empate", titulo: EMPATE, apoio: juntarNomes(nomes) };
+        default:
+          return { tom: "empate", titulo: EMPATE, apoio: apoioEmpate(juntarNomes(nomes)) };
+      }
+  }
+}
+
+const ORDEM_DA_SITUACAO: Record<ItemOrdemVisivel["situacao"], number> = {
+  tempo: 0,
+  queimou: 1,
+  naoApertou: 2,
+};
+
+/** A ordem de chegada sem tempo nenhum (o do vencedor está na frase); QUEIMOU e NÃO APERTOU por último (D-26). */
+function itensDaOrdem(resultado: Resultado | null): ItemLista[] {
+  return [...(resultado?.ordem ?? [])]
+    .sort((a, b) => ORDEM_DA_SITUACAO[a.situacao] - ORDEM_DA_SITUACAO[b.situacao])
+    .map((i) => {
+      const detalhe =
+        i.situacao === "queimou" ? QUEIMOU : i.situacao === "naoApertou" ? NAO_APERTOU : undefined;
+      return {
+        id: i.participacaoId,
+        nome: i.nome,
+        avatar: i.avatar,
+        ...(i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
+        ...(detalhe === undefined ? {} : { detalhe }),
+      };
+    });
+}
+
+function ResultadoNaTela({ retrato }: { retrato: RetratoJogo }) {
+  const resultado = retrato.rodada?.resultado ?? null;
+  return (
+    <div className="telao-palco">
+      <DisplayMensagem {...mensagemDo(resultado)} />
+      <DisplayLista rotulo={ORDEM_DE_CHEGADA} itens={itensDaOrdem(resultado)} vazio={SEM_ORDEM} />
+    </div>
+  );
+}
+
+/**
+ * A revelação (CEN-43, 52, 53): com pausa, "E O VENCEDOR É…" e o rufar; depois o resultado, e a
+ * vitória e o confete só para um vencedor ou um empate dividido. Sem pausa (o telão abriu depois
+ * do fim), o resultado direto, sem som (D-57, D-72). O `aoRevelar` lê o retrato do fim da pausa.
+ */
+export function TelaoRevelacao({
+  retrato,
+  rodadaId,
+  comPausa,
+  memoria,
+  aoComecar,
+  aoVitoria,
+}: {
+  retrato: RetratoJogo;
+  rodadaId: string;
+  comPausa: boolean;
+  memoria: MemoriaJogo;
+  /** O rufar, no começo da pausa. */
+  aoComecar(): void;
+  /** A vitória e o confete. */
+  aoVitoria(): void;
+}) {
+  const { emPausa } = useRevelacao({
+    memoria,
+    rodadaId,
+    comPausa,
+    aoComecar,
+    aoRevelar() {
+      const resultado = retrato.rodada?.id === rodadaId ? retrato.rodada.resultado : null;
+      if (resultado?.tipo === "vencedor" || resultado?.empate === "dividido") aoVitoria();
+    },
+  });
+  if (emPausa) {
+    return (
+      <div className="telao-palco">
+        <DisplayMensagem tom="aguardando" titulo={E_O_VENCEDOR} />
+      </div>
+    );
+  }
+  return <ResultadoNaTela retrato={retrato} />;
+}
+
+/** A rodada parada: "RODADA PARADA", sem pausa e sem som. */
+export function TelaoParada({ retrato }: { retrato: RetratoJogo }) {
+  return <ResultadoNaTela retrato={retrato} />;
+}
