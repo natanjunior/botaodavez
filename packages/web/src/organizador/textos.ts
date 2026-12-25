@@ -1,5 +1,6 @@
 /** Os textos das telas do organizador (spec E5). */
 
+import { LIMITE_NOME_JOGO } from "@bdv/domain";
 import type { ErroApi, JogoDaLista } from "./api.ts";
 import { juntarNomes, rodadasDoJogo } from "./formato.ts";
 import type { ResultadoEntrar } from "./sessao.ts";
@@ -136,4 +137,37 @@ export function consequenciaDeApagar(rodadas: number): string {
   return rodadas === 1
     ? "Isso apaga a única rodada para sempre."
     : `Isso apaga as ${rodadas} rodadas para sempre.`;
+}
+
+// Mesa: bloco JOGO
+export const JOGO = "JOGO";
+export const QR_DO_JOGO = "QR para entrar no jogo";
+export const LINK_PARA_ENTRAR = "LINK PARA ENTRAR";
+export const COPIAR_LINK = "COPIAR LINK";
+export const LINK_COPIADO = "Link copiado";
+export const NOME_DO_JOGO = "NOME DO JOGO";
+export const RENOMEAR = "RENOMEAR";
+export const SALVAR = "SALVAR";
+export const CANCELAR = "CANCELAR";
+export const NOME_DO_JOGO_INVALIDO = `Esse nome não vale. Tenta outro (até ${LIMITE_NOME_JOGO} letras).`;
+export const TELAO = "TELÃO";
+export const LINK_DO_TELAO = "LINK DO TELÃO";
+export const ABRIR_TELAO = "ABRIR TELÃO";
+export const COPIAR_LINK_TELAO = "COPIAR LINK DO TELÃO";
+export const TROCAR_LINK_TELAO = "TROCAR LINK DO TELÃO";
+export const PERGUNTA_TROCAR_LINK = "Trocar o link do telão?";
+export const CONSEQUENCIA_TROCAR_LINK =
+  "O telão aberto agora sai do ar e só volta com o link novo.";
+export const TROCAR = "TROCAR";
+export const ENCERRAR_JOGO = "ENCERRAR JOGO";
+export const ENCERRAR = "ENCERRAR";
+
+export function perguntaEncerrar(nome: string): string {
+  return `Encerrar o ${nome}?`;
+}
+
+export function consequenciaDeEncerrar(rodadaEmAndamento: boolean): string {
+  const base =
+    "Os celulares e o telão mostram o FIM DE JOGO, e ninguém mais entra. Isso não dá para desfazer.";
+  return rodadaEmAndamento ? `${base} A rodada em andamento para sem vencedor.` : base;
 }

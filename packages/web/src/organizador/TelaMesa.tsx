@@ -6,6 +6,7 @@ import { Tecla } from "../componentes/Tecla.tsx";
 import { chaveDaMesa, memoriaDe } from "../jogador/memoriaDaPagina.ts";
 import { ERRO_PROGRAMA, RECONECTANDO } from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos } from "./api.ts";
+import { BlocoJogo } from "./BlocoJogo.tsx";
 import { BlocoPlacar } from "./BlocoPlacar.tsx";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
@@ -32,20 +33,19 @@ type PropsMesa = {
 
 /**
  * A mesa de controle (T9, spec §6.4): a conexão, os avisos do topo e o rack. Só monta com
- * sessão (o portão da `PaginaOrganizador`). Os blocos RODADA, PEDIDOS PARA ENTRAR, JOGADORES e
- * JOGO chegam nas Tasks 9 a 11; aqui, o PLACAR e o fim de jogo.
+ * sessão (o portão da `PaginaOrganizador`). Os blocos RODADA, PEDIDOS PARA ENTRAR e JOGADORES
+ * chegam nas Tasks 10 e 11; aqui, o JOGO, o PLACAR e o fim de jogo.
  */
 export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
   const navegar = useNavigate();
-  // O BlocoJogo (Task 9) lê e troca o link do telão por ela.
-  const _apiJogos = useMemo(() => api ?? criarApiJogos({ sessao }), [api, sessao]);
+  const apiJogos = useMemo(() => api ?? criarApiJogos({ sessao }), [api, sessao]);
   const conexao = useConexaoDaMesa({
     codigo,
     sessao,
     ...(WebSocket === undefined ? {} : { WebSocket }),
     ...(urlServidor === undefined ? {} : { urlServidor }),
   });
-  const { jogo, situacao, recusaGenerica, conectada } = conexao;
+  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada } = conexao;
   const retrato = jogo.retrato;
   // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
   useTituloDaPagina(retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null);
@@ -93,7 +93,14 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
           {/* RODADA (Task 11), PEDIDOS PARA ENTRAR e JOGADORES (Task 10) */}
         </div>
         <div className="rack-lateral">
-          {/* JOGO (Task 9) */}
+          <BlocoJogo
+            retrato={retrato}
+            api={apiJogos}
+            comandar={comandar}
+            nomeInvalido={nomeInvalido}
+            semConexao={vista.semConexao}
+            rodadaEmAndamento={vista.fase === "emAndamento"}
+          />
           <BlocoPlacar placar={vista.placar} />
         </div>
       </div>
