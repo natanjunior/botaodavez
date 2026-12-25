@@ -1,9 +1,9 @@
 /** O que os testes da mesa repetem: entrar como organizador, abrir a mesa e o telão. */
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 import { prepararSonda, test as testeDoJogador } from "../jogador/apoio-jogo.ts";
 import { EMAIL_E2E, JWT_E2E, ORIGEM_E2E, SENHA_E2E, SERVIDOR_E2E } from "../jogador/constantes.ts";
 import { type FalsoAuth, instalarFalsoAuth } from "./falsoAuth.ts";
-import { fecharRobos } from "./robo.ts";
+import { criarRobo, fecharRobos, type Robo } from "./robo.ts";
 
 /**
  * O `test` dos specs da mesa: o do jogador (que fecha os contextos abertos à mão) e, ao fim de cada
@@ -35,6 +35,24 @@ export async function entrarComoOrganizador(page: Page): Promise<FalsoAuth> {
 export async function abrirMesaNaPagina(page: Page, codigo: string): Promise<void> {
   await page.goto(`/mesa/${codigo}`);
   await expect(page.getByRole("heading", { level: 2, name: /^RODADA/ })).toBeVisible();
+}
+
+/** A linha do jogador no bloco JOGADORES, achada pelo nome inteiro. */
+export function linhaDoJogador(page: Page, nome: string): Locator {
+  return page
+    .getByRole("group", { name: "JOGADORES", exact: true })
+    .getByRole("listitem")
+    .filter({ has: page.getByTitle(nome, { exact: true }) });
+}
+
+/** Um robô pede para entrar e a mesa o aceita pela tecla da tela. */
+export async function entrarPelaMesa(page: Page, codigo: string, nome: string): Promise<Robo> {
+  const robo = await criarRobo(codigo, nome);
+  await robo.pedir();
+  await page.getByRole("button", { name: `ACEITAR ${nome}`, exact: true }).click();
+  await robo.esperar((r) => r.tipo === "jogo");
+  await expect(linhaDoJogador(page, nome)).toBeVisible();
+  return robo;
 }
 
 /** Uma aba nova do contexto com a sonda, aberta no link do telão. */
