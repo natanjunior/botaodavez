@@ -215,6 +215,8 @@ beforeEach(() => {
   WebSocketFalso.instancias = [];
   desenhos.cabecalho = 0;
   desenhos.lista = 0;
+  // o jsdom não desenha em canvas (o confete do resultado)
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => null);
 });
 
 afterEach(() => {
@@ -650,4 +652,81 @@ test("CEN-16 · SAIR DO JOGO pede confirmação e manda sair", async () => {
   expect(ultimaEnviada(ws)).toEqual({ tipo: "sair" });
   receber(ws, { tipo: "fora", motivo: "saiu", codigo: CODIGO, nomeJogo: "Natal 2026" });
   expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+});
+
+test("CEN-49 · jogar outra vez sai do resultado para a rodada nova", async () => {
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  relogioFalso();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  ateOVerde();
+  apertar(performance.now() + 312);
+  receber(
+    ws,
+    retratoJogo({
+      escalacao: ["ana", "pedro"],
+      rodada: rodada({
+        estado: "fechada",
+        respondeu: ["ana", "pedro"],
+        respostas: { ana: { tipo: "tempo", ms: 312 } },
+        resultado: {
+          tipo: "vencedor",
+          vencedores: ["ana"],
+          ordem: [
+            {
+              participacaoId: "ana",
+              nome: "Ana",
+              avatar: ANA.avatar,
+              posicao: 1,
+              situacao: "tempo",
+              ms: 312,
+            },
+            {
+              participacaoId: "pedro",
+              nome: "Pedro",
+              avatar: PEDRO.avatar,
+              posicao: null,
+              situacao: "queimou",
+              ms: null,
+            },
+          ],
+          empate: null,
+        },
+      }),
+    }),
+  );
+  // vista em andamento nesta conexão: a revelação com pausa
+  expect(screen.getByText("E O VENCEDOR É…")).toBeDefined();
+  act(() => {
+    vi.advanceTimersByTime(1500);
+  });
+  expect(screen.getByText("ANA VENCEU!")).toBeDefined();
+  expect(screen.getByRole("button", { name: "VOCÊ GANHOU!" })).toBeDefined();
+
+  // jogar outra vez: a mesma escalação numa rodada nova
+  receber(
+    ws,
+    retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ id: "r2", numero: 2 }) }),
+  );
+  expect(screen.queryByText("ANA VENCEU!")).toBeNull();
+  expect(screen.getByRole("heading", { name: "RODADA 2" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "ESPERA" })).toBeDefined();
+});
+
+test("CEN-54 · fim de jogo mostra o placar e VOLTAR AO INÍCIO navega sem mandar mensagem", async () => {
+  const { ws, roteador, usuario } = await noJogo();
+  receber(ws, {
+    tipo: "fim",
+    nomeJogo: "Natal 2026",
+    placar: [
+      { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, vitorias: 2, melhorMs: 287 },
+    ],
+    melhorDaNoite: { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, ms: 287 },
+    eu: "ana",
+  });
+  expect(await screen.findByText("FIM DE JOGO!")).toBeDefined();
+  expect(screen.getByRole("list", { name: "PLACAR" })).toBeDefined();
+  const enviadas = ws.enviadas.length;
+  await usuario.click(screen.getByRole("button", { name: "VOLTAR AO INÍCIO" }));
+  await waitFor(() => expect(roteador.state.location.pathname).toBe("/"));
+  expect(ws.enviadas.length).toBe(enviadas);
 });

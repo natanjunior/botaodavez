@@ -68,6 +68,28 @@ export function venceu(nome: string): string {
   return `${nome.toLocaleUpperCase("pt-BR")} VENCEU!`;
 }
 
+export const ORDEM_DE_CHEGADA = "ORDEM DE CHEGADA";
+export const PLACAR = "PLACAR";
+export const MELHOR_DA_NOITE = "MELHOR TEMPO DA NOITE";
+export const QUEIMOU = "QUEIMOU";
+export const NAO_APERTOU = "NÃO APERTOU";
+
+/** `2` → `"2º"`. */
+export function posicaoN(posicao: number): string {
+  return `${posicao}º`;
+}
+/** O botão de quem perdeu, com a posição: `"PERDEU · 2º"`. */
+export function perdeuNa(posicao: number): string {
+  return `PERDEU · ${posicaoN(posicao)}`;
+}
+/** O apoio do empate pendente: os nomes e quem decide. */
+export function apoioEmpate(nomes: string): string {
+  return `${nomes} · ${EMPATE_APOIO}`;
+}
+export function vitorias(n: number): string {
+  return n === 1 ? "1 vitória" : `${n} vitórias`;
+}
+
 export const ACOES_SOM = ["LIGAR SOM", "DESLIGAR SOM"] as const;
 export const ESTADOS_SOM = ["SOM DESLIGADO", "SOM LIGADO"] as const;
 

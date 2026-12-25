@@ -9,7 +9,6 @@ import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayCodigo } from "../componentes/Display.tsx";
-import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
 import { olaDoJogador } from "../conexao/ola.ts";
@@ -21,6 +20,8 @@ import { ListaJogadores } from "./ListaJogadores.tsx";
 import { ModuloAguardando } from "./ModuloAguardando.tsx";
 import { ModuloEscalado } from "./ModuloEscalado.tsx";
 import { ModuloEspectador } from "./ModuloEspectador.tsx";
+import { ModuloFim } from "./ModuloFim.tsx";
+import { ModuloResultado } from "./ModuloResultado.tsx";
 import { ModuloRodada, type RetratoNaRodada } from "./ModuloRodada.tsx";
 import { ModuloSala } from "./ModuloSala.tsx";
 import { memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
@@ -30,14 +31,10 @@ import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
 import {
   CARREGANDO,
   CODIGO_INEXISTENTE,
-  E_O_VENCEDOR,
   ERRO_PROGRAMA,
-  FIM_DE_JOGO,
   NOME_PRODUTO,
   RECARREGAR,
   RECONECTANDO,
-  RODADA_PARADA,
-  rodadaN,
   SAIR_DO_JOGO,
   SAIR_JOGO,
   TROCAR_DEPOIS,
@@ -105,9 +102,8 @@ function naRodada(r: RetratoJogo): r is RetratoNaRodada {
 function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & Opcoes) {
   const navegar = useNavigate();
   const { tocar, mudo, setMudo } = useSons();
-  // Sobe a cada confete pedido por um efeito (virada para `dividido`); a Task 11 lê o valor e o
-  // passa ao `ModuloResultado`.
-  const [, setConfeteExtra] = useState(0);
+  // Sobe a cada confete pedido por um efeito (virada para `dividido`); o `ModuloResultado` o lê.
+  const [confeteExtra, setConfeteExtra] = useState(0);
   /** A recusa `jogoEncerrado` na entrada: mostra o formulário, como o `naoExiste` (§6.2). */
   const [encerrado, setEncerrado] = useState(false);
   /** Chave da `TelaEntrar`: nova a cada "outra pessoa", para os campos começarem limpos. */
@@ -267,10 +263,10 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       );
     }
     case "fim":
-      // Task 11: o `ModuloFim`
+      if (retrato?.tipo !== "fim") return null;
       return (
         <Pagina>
-          <DisplayMensagem tom="vitoria" titulo={FIM_DE_JOGO} />
+          <ModuloFim retrato={retrato} aoVoltar={() => void navegar({ to: "/" })} />
         </Pagina>
       );
   }
@@ -346,14 +342,15 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
         );
       case "resultado":
       case "parada":
-        // Task 11: o `ModuloResultado`, que recebe o `confeteExtra`
         return (
-          <Bloco titulo={rodadaN(r.rodada?.numero ?? 0)}>
-            <DisplayMensagem
-              tom={t.tipo === "parada" ? "parada" : "aguardando"}
-              titulo={t.tipo === "parada" ? RODADA_PARADA : E_O_VENCEDOR}
-            />
-          </Bloco>
+          <ModuloResultado
+            key={t.rodadaId}
+            codigo={codigo}
+            retrato={r}
+            tela={t}
+            tocar={tocar}
+            confeteExtra={confeteExtra}
+          />
         );
       case "trocarNome":
         if (eu === null) return null;
