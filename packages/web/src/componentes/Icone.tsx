@@ -14,6 +14,7 @@ import Minus from "lucide-react/icons/minus";
 import OctagonX from "lucide-react/icons/octagon-x";
 import Plus from "lucide-react/icons/plus";
 import RotateCw from "lucide-react/icons/rotate-cw";
+import Share from "lucide-react/icons/share";
 import Smartphone from "lucide-react/icons/smartphone";
 import Star from "lucide-react/icons/star";
 import Trash2 from "lucide-react/icons/trash-2";
@@ -52,7 +53,8 @@ export type NomeIcone =
   | "trofeu"
   | "igual"
   | "ninguem"
-  | "parar";
+  | "parar"
+  | "compartilhar";
 
 type Desenho = ComponentType<{ size: string; "aria-hidden": "true"; className: string }>;
 
@@ -83,6 +85,8 @@ const ICONES: Record<NomeIcone, Desenho> = {
   igual: Equal,
   ninguem: Ban,
   parar: OctagonX,
+  // o desenho que o Safari usa no Compartilhar: quem procura o botão reconhece (spec E6 §6.5)
+  compartilhar: Share,
 };
 
 /**

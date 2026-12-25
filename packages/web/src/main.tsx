@@ -1,5 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// primeiro: o `beforeinstallprompt` chega antes de qualquer tela montar
+import "./aparelho/instalar.ts";
 import { App } from "./App.tsx";
 import { registrarPwa } from "./aparelho/pwa.ts";
 import "./estilo/base.css";

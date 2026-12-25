@@ -27,6 +27,7 @@ import { ModuloResultado } from "./ModuloResultado.tsx";
 import { ModuloRodada, type RetratoNaRodada } from "./ModuloRodada.tsx";
 import { ModuloSala } from "./ModuloSala.tsx";
 import { memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
+import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import { TelaEntrar } from "./TelaEntrar.tsx";
 import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
@@ -338,6 +339,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
           </Tecla>
         </div>
       )}
+      {/* no pé, só na sala: nunca escalado, na rodada ou assistindo (D-86) */}
+      {tela.tipo === "sala" && <TeclaInstalar />}
       <Confirmacao
         aberta={saindo}
         onFechar={() => setSaindo(false)}

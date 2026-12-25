@@ -211,3 +211,15 @@ test("CEN-06 · aguardando mostra o nome com o avatar", () => {
   expect(screen.getByText("Aguardando o organizador aceitar…")).toBeDefined();
   expect(screen.getByText("Ana")).toBeDefined();
 });
+
+test("a tela de entrar mostra INSTALAR O APP no pé", () => {
+  montar();
+  expect(screen.queryByRole("button", { name: "INSTALAR O APP" })).toBeNull();
+  const evento = Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() });
+  act(() => {
+    window.dispatchEvent(evento);
+  });
+  const tecla = screen.getByRole("button", { name: "INSTALAR O APP" });
+  const botoes = screen.getAllByRole("button");
+  expect(botoes[botoes.length - 1]).toBe(tecla);
+});

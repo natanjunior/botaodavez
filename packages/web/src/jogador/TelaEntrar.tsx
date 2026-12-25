@@ -12,6 +12,7 @@ import { Tecla } from "../componentes/Tecla.tsx";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { ESTILO_AVATAR, SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
 import { motivoDoNome } from "./formato.ts";
+import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import {
   CAMPO_NOME,
   ENTRAR,
@@ -168,6 +169,7 @@ export function TelaEntrar({
           />
         </>
       )}
+      <TeclaInstalar />
     </main>
   );
 }

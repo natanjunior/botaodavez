@@ -1,7 +1,7 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { App } from "../App.tsx";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { criarRoteador } from "../rotas.tsx";
@@ -28,4 +28,14 @@ test("a tela de entrar mostra o aviso de versão nova com ATUALIZAR", async () =
     await screen.findByText("Tem versão nova do Botão da Vez.", { selector: ".aviso-texto" }),
   ).toBeDefined();
   expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("a tela do código mostra INSTALAR O APP no pé", async () => {
+  render(<App roteador={criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))} />);
+  await screen.findByRole("button", { name: "ENTRAR" });
+  const evento = Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() });
+  act(() => {
+    window.dispatchEvent(evento);
+  });
+  expect(screen.getByRole("button", { name: "INSTALAR O APP" })).toBeDefined();
 });

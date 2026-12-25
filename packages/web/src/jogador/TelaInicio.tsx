@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { FormularioCodigo } from "./FormularioCodigo.tsx";
+import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import { NOME_PRODUTO } from "./textos.ts";
 
 /** A rota `/`: só o formulário do código, sem conexão. */
@@ -14,6 +15,7 @@ export function TelaInicio() {
       <FormularioCodigo
         aoEntrar={(codigo) => void navegar({ to: "/$codigo", params: { codigo } })}
       />
+      <TeclaInstalar />
     </main>
   );
 }

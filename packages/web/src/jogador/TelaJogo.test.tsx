@@ -861,3 +861,21 @@ test("o aviso de versão nova aparece no carregando e no aguardando", async () =
   expect(await screen.findByText("Aguardando o organizador aceitar…")).toBeDefined();
   expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
 });
+
+test("a sala mostra INSTALAR O APP e o escalado não", async () => {
+  const { ws } = await noJogo();
+  act(() => {
+    window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() }));
+  });
+  const instalar = () => screen.queryByRole("button", { name: "INSTALAR O APP" });
+  expect(instalar()).not.toBeNull();
+  // escalado, na rodada e assistindo: nunca
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo({ rodada: rodada({ id: "r2", escalados: ["pedro", "maria"] }) }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo());
+  expect(instalar()).not.toBeNull();
+});

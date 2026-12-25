@@ -45,6 +45,13 @@ export const ATUALIZE_O_APP_TEXTO = "Atualize o app para continuar jogando.";
 export const ATUALIZAR = "ATUALIZAR";
 export const ATUALIZE_O_APP = "ATUALIZE O APP";
 
+/** INSTALAR O APP (spec E6 §6.5, D-86): a tecla e os passos do iPhone. */
+export const INSTALAR_O_APP = "INSTALAR O APP";
+export const INSTALAR_NO_IPHONE = "INSTALAR NO IPHONE";
+export const PASSO_COMPARTILHAR = "Toque em Compartilhar";
+export const PASSO_ADICIONAR = "Depois em Adicionar à Tela de Início";
+export const FECHAR = "FECHAR";
+
 export const FORA_DESTA = "Você ficou fora desta rodada";
 export const FORA_DESTA_APOIO = "Espera a próxima";
 export const EMPATE_APOIO = "O organizador vai decidir";
