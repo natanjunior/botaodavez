@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ApiJogos, criarApiJogos, type JogoDaLista } from "./api.ts";
-import { PRAZO_JWT_MS } from "./constantesSessao.ts";
+import { PRAZO_API_MS, PRAZO_JWT_MS } from "./constantesSessao.ts";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { NOME_MUDOU, textoDoErroApi } from "./textos.ts";
 
@@ -56,6 +56,7 @@ const jogo = (codigo: string, criadoEm: number): JogoDaLista => ({
 const naoAutenticado: Resposta = { status: 401, corpo: { erro: "naoAutenticado" } };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -186,6 +187,7 @@ describe("criarApiJogos", () => {
     expect(textoDoErroApi("semCodigo")).toBe("Não deu para criar o jogo agora. Tenta de novo.");
     expect(textoDoErroApi("limite")).toBe("Muitos pedidos seguidos. Espera um pouco.");
     expect(textoDoErroApi("outro")).toBe("Algo deu errado. Tenta de novo.");
+    expect(textoDoErroApi("rede")).toBe("Algo deu errado. Tenta de novo.");
     expect(NOME_MUDOU).toBe("O nome desse jogo mudou. Confira e tente de novo.");
   });
 
@@ -213,7 +215,90 @@ describe("criarApiJogos", () => {
   it("nada de JWT em erro", async () => {
     const { api } = montar(["rede"]);
     const resultado = await api.listar();
-    expect(resultado).toEqual({ ok: false, erro: "outro" });
+    expect(resultado).toEqual({ ok: false, erro: "rede" });
     expect(JSON.stringify(resultado)).not.toContain(JWT);
+  });
+});
+
+/** Um `fetch` que só termina quando o `signal` do pedido é abortado. */
+const semResposta: typeof fetch = (_entrada, init) =>
+  new Promise<Response>((_resolver, rejeitar) => {
+    init?.signal?.addEventListener("abort", () =>
+      rejeitar(new DOMException("abortado", "AbortError")),
+    );
+  });
+
+/** O resultado do pedido, ou `"pendente"`, lido depois de avançar o relógio falso. */
+function acompanhar(pedido: Promise<unknown>) {
+  const estado: { resultado: unknown } = { resultado: "pendente" };
+  void pedido.then((r) => {
+    estado.resultado = r;
+  });
+  return estado;
+}
+
+describe("prazos da API", () => {
+  it("fetch que rejeita vira rede", async () => {
+    const { api, sessao } = montar(["rede"]);
+    expect(await api.criar()).toEqual({ ok: false, erro: "rede" });
+    expect(sessao.sair).not.toHaveBeenCalled();
+  });
+
+  it("fetch que rejeita depois do 401 também vira rede", async () => {
+    const { api } = montar([naoAutenticado, "rede"]);
+    expect(await api.listar()).toEqual({ ok: false, erro: "rede" });
+  });
+
+  it("fetch sem resposta em 10 s vira rede", async () => {
+    vi.useFakeTimers();
+    expect(PRAZO_API_MS).toBe(10_000);
+    const api = criarApiJogos({ sessao: sessaoFalsa(), urlServidor: BASE, fetch: semResposta });
+    const pedido = acompanhar(api.listar());
+    await vi.advanceTimersByTimeAsync(PRAZO_API_MS - 1);
+    expect(pedido.resultado).toBe("pendente");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(pedido.resultado).toEqual({ ok: false, erro: "rede" });
+  });
+
+  it("corpo que não chega em 10 s também vira rede", async () => {
+    vi.useFakeTimers();
+    const semCorpo: typeof fetch = async (_entrada, init) => {
+      const corpo = new ReadableStream({
+        start(controle) {
+          init?.signal?.addEventListener("abort", () => controle.error(new Error("abortado")));
+        },
+      });
+      return new Response(corpo, { status: 200 });
+    };
+    const api = criarApiJogos({ sessao: sessaoFalsa(), urlServidor: BASE, fetch: semCorpo });
+    const pedido = acompanhar(api.listar());
+    await vi.advanceTimersByTimeAsync(PRAZO_API_MS);
+    expect(pedido.resultado).toEqual({ ok: false, erro: "rede" });
+  });
+
+  it("cada pedido leva um signal com prazo", async () => {
+    vi.useFakeTimers();
+    const sinais: (AbortSignal | null | undefined)[] = [];
+    const servidor = servidorFalso(naoAutenticado, ...Array<Resposta>(5).fill({ status: 204 }));
+    const api = criarApiJogos({
+      sessao: sessaoFalsa(),
+      urlServidor: BASE,
+      fetch: (entrada, init) => {
+        sinais.push(init?.signal);
+        return servidor.buscar(entrada, init);
+      },
+    });
+    await api.listar();
+    await api.criar();
+    await api.apagar("K7M4Q", "Ceia");
+    await api.linkTelao("K7M4Q");
+    await api.trocarLinkTelao("K7M4Q");
+    expect(sinais).toHaveLength(6);
+    expect(new Set(sinais).size).toBe(6);
+    for (const sinal of sinais) expect(sinal).toBeInstanceOf(AbortSignal);
+    // o relógio de cada pedido é limpo no fim
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(PRAZO_API_MS);
+    expect(sinais.some((s) => s?.aborted)).toBe(false);
   });
 });

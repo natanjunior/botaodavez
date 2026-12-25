@@ -1,18 +1,24 @@
 import { type FormEvent, useState } from "react";
+import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { SEM_INTERNET } from "../jogador/textos.ts";
 import type { ResultadoEntrar, Sessao } from "./sessao.ts";
 import {
   AJUDA_CONTA,
   CAMPO_EMAIL,
   CAMPO_SENHA,
+  EMAIL_INVALIDO,
   ENTRAR,
   ENTRAR_COMO_ORGANIZADOR,
   textoDoErroEntrar,
 } from "./textos.ts";
 import "./organizador.css";
+
+/** Algo, um @, um domínio com ponto: o resto quem diz é o Auth. */
+const FORMA_DE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
  * Entrar como organizador (T7, CEN-01): e-mail e senha, sem cadastro (D-54, D-70). O erro fica
@@ -22,12 +28,17 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [esperando, setEsperando] = useState(false);
-  const [erro, setErro] = useState<Exclude<ResultadoEntrar, "ok"> | null>(null);
+  const [erro, setErro] = useState<Exclude<ResultadoEntrar, "ok"> | "email" | null>(null);
+  const online = useOnline();
   const vazio = email.trim() === "" || senha === "";
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
-    if (vazio || esperando) return;
+    if (!online || vazio || esperando) return;
+    if (!FORMA_DE_EMAIL.test(email.trim())) {
+      setErro("email");
+      return;
+    }
     setEsperando(true);
     setErro(null);
     const resultado = await sessao
@@ -41,7 +52,8 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
     <div className="organizador-login">
       <Bloco titulo={ENTRAR_COMO_ORGANIZADOR}>
         <div className="organizador-pilha">
-          <form className="organizador-pilha" onSubmit={enviar}>
+          {/* sem o balão do navegador: quem avisa é o `Aviso` */}
+          <form className="organizador-pilha" noValidate onSubmit={enviar}>
             <CampoTexto
               rotulo={CAMPO_EMAIL}
               tipo="email"
@@ -62,11 +74,18 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
               altura="g"
               aria-disabled={vazio}
               carregando={esperando}
+              motivo={online ? undefined : SEM_INTERNET}
             >
               {ENTRAR}
             </Tecla>
           </form>
-          {erro !== null && <Aviso tipo="alerta" texto={textoDoErroEntrar(erro)} />}
+          {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
+          {erro !== null && (
+            <Aviso
+              tipo="alerta"
+              texto={erro === "email" ? EMAIL_INVALIDO : textoDoErroEntrar(erro)}
+            />
+          )}
           <p className="organizador-ajuda">{AJUDA_CONTA}</p>
         </div>
       </Bloco>

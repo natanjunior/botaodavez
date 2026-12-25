@@ -274,6 +274,24 @@ describe("criarSessao", () => {
     expect(armazenamento.getItem(CHAVE_SESSAO)).not.toBeNull();
   });
 
+  it("renovar sem resposta em 10 s devolve null sem sair", async () => {
+    vi.useFakeTimers();
+    guardar(armazenamento, corpoSessao("velho"));
+    const sessao = nova(criarFetch({ refresh: nunca }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessao.estado().tipo).toBe("com");
+    let resultado: string | null = "pendente";
+    void sessao.renovar().then((r) => {
+      resultado = r;
+    });
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(resultado).toBe("pendente");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(resultado).toBeNull();
+    expect(sessao.estado()).toEqual({ tipo: "com", email: EMAIL });
+    expect(armazenamento.getItem(CHAVE_SESSAO)).not.toBeNull();
+  });
+
   it("sair chama logout com scope=local", async () => {
     guardar(armazenamento, corpoSessao("a"));
     const f = criarFetch({ logout: () => new Response(null, { status: 204 }) });

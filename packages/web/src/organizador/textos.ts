@@ -13,6 +13,8 @@ const ERROS_API: Record<Exclude<ErroApi, "semSessao" | "confirmacao">, string> =
   semCodigo: "Não deu para criar o jogo agora. Tenta de novo.",
   limite: "Muitos pedidos seguidos. Espera um pouco.",
   outro: RECUSA_GENERICA,
+  // Só MEUS JOGOS trata a rede à parte (a T11); nas outras telas é o mesmo aviso.
+  rede: RECUSA_GENERICA,
 };
 
 export function textoDoErroApi(erro: Exclude<ErroApi, "semSessao" | "confirmacao">): string {
@@ -26,6 +28,7 @@ export const ENTRAR_COMO_ORGANIZADOR = "ENTRAR COMO ORGANIZADOR";
 export const CAMPO_EMAIL = "E-MAIL";
 export const CAMPO_SENHA = "SENHA";
 export const ENTRAR = "ENTRAR";
+export const EMAIL_INVALIDO = "Confere o e-mail: falta o @ ou o final.";
 export const AJUDA_CONTA = "Não tem conta? Peça para quem cuida do Botão da Vez.";
 const ERROS_ENTRAR: Record<Exclude<ResultadoEntrar, "ok">, string> = {
   credenciais: "E-mail ou senha não conferem.",

@@ -7,7 +7,7 @@ import {
   type Session,
 } from "@supabase/auth-js";
 import { comPrazo } from "../conexao/ola.ts";
-import { CHAVE_SESSAO } from "./constantesSessao.ts";
+import { CHAVE_SESSAO, PRAZO_API_MS } from "./constantesSessao.ts";
 
 // Sem React e sem `import.meta.env`: roda em Node no teste de integração.
 export { CHAVE_SESSAO, PRAZO_JWT_MS } from "./constantesSessao.ts";
@@ -25,7 +25,7 @@ export type Sessao = {
   sair(): Promise<void>;
   /** O access_token válido (o auth-js renova perto do vencimento), `null` sem sessão. Espera um `renovar()` em curso. Rejeita com `Error("prazo")` depois de `prazoMs`. */
   jwt(prazoMs?: number): Promise<string | null>;
-  /** Força `refreshSession()` uma vez (chamadas simultâneas dividem a mesma). Erro de credencial → `sair()` e `null`; falha de rede → `null` sem sair. */
+  /** Força `refreshSession()` uma vez (chamadas simultâneas dividem a mesma). Erro de credencial → `sair()` e `null`; falha de rede ou sem resposta em `PRAZO_API_MS` → `null` sem sair. */
   renovar(): Promise<string | null>;
   estado(): EstadoSessao;
   assinar(ouvinte: () => void): () => void;
@@ -184,7 +184,8 @@ export function criarSessao(p: {
     renovar() {
       renovando ??= (async () => {
         try {
-          const { data, error } = await cliente.refreshSession();
+          // O auth-js não aceita `signal`: o prazo só larga a espera, sem sair.
+          const { data, error } = await comPrazo(cliente.refreshSession(), PRAZO_API_MS);
           if (error === null && data.session !== null) {
             mudar(estadoDe(data.session));
             return data.session.access_token;

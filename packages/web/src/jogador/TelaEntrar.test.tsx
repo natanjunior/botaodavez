@@ -11,6 +11,7 @@ type Props = Parameters<typeof TelaEntrar>[0];
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
+  Reflect.deleteProperty(navigator, "onLine");
 });
 
 function montar(
@@ -222,4 +223,22 @@ test("a tela de entrar mostra INSTALAR O APP no pé", () => {
   const tecla = screen.getByRole("button", { name: "INSTALAR O APP" });
   const botoes = screen.getAllByRole("button");
   expect(botoes[botoes.length - 1]).toBe(tecla);
+});
+
+test("TelaEntrar offline trava ENTRAR com Sem internet", async () => {
+  Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  const { enviar, usuario } = montar();
+  await usuario.type(campoNome(), "Ana{Enter}");
+  await usuario.click(teclaEntrar());
+  expect(travada()).toBe(true);
+  expect(screen.getByText("Sem internet", { selector: ".tecla-motivo" })).toBeDefined();
+  expect(screen.getByText("Sem internet", { selector: ".aviso-texto" })).toBeDefined();
+  expect(enviar).not.toHaveBeenCalled();
+
+  act(() => {
+    Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(travada()).toBe(false);
+  expect(screen.queryByText("Sem internet", { selector: ".aviso-texto" })).toBeNull();
 });

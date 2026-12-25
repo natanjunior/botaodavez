@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { ResultadoEntrar } from "./sessao.ts";
 import { TelaLogin } from "./TelaLogin.tsx";
 
@@ -84,4 +84,45 @@ test("Enter no campo de senha envia", async () => {
   const usuario = await preencher();
   await usuario.type(screen.getByLabelText("SENHA"), "{Enter}");
   expect(entrar).toHaveBeenCalledWith("o@x.com", "segredo");
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "onLine");
+});
+
+test("login offline trava ENTRAR com Sem internet", async () => {
+  Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  const entrar = montar(async () => "ok");
+  const usuario = await preencher();
+  await usuario.type(screen.getByLabelText("SENHA"), "{Enter}");
+  await usuario.click(tecla());
+  expect(tecla().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Sem internet", { selector: ".tecla-motivo" })).toBeDefined();
+  expect(screen.getByText("Sem internet", { selector: ".aviso-texto" })).toBeDefined();
+  expect(entrar).not.toHaveBeenCalled();
+
+  act(() => {
+    Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(tecla().getAttribute("aria-disabled")).toBeNull();
+  expect(screen.queryByText("Sem internet", { selector: ".aviso-texto" })).toBeNull();
+});
+
+test.each(["organizador", "org@exemplo", "@exemplo.com", "a b@exemplo.com"])(
+  "e-mail sem @ mostra o aviso e não chama entrar (%s)",
+  async (email) => {
+    const entrar = montar(async () => "ok");
+    const usuario = await preencher(email);
+    await usuario.click(tecla());
+    expect(
+      screen.getByText("Confere o e-mail: falta o @ ou o final.", { selector: ".aviso-texto" }),
+    ).toBeDefined();
+    expect(entrar).not.toHaveBeenCalled();
+  },
+);
+
+test("o formulário do login tem noValidate", () => {
+  montar(async () => "ok");
+  expect(screen.getByLabelText("E-MAIL").closest("form")?.noValidate).toBe(true);
 });

@@ -5,6 +5,8 @@ export const NOME_PRODUTO = "Botão da Vez";
 export const CODIGO_INEXISTENTE = "Não achamos esse jogo. Confere o código?";
 export const CAMPO_CODIGO = "Código do jogo";
 export const CAMPO_NOME = "NOME";
+/** Offline nas telas sem jogo (spec E6 §6.6): o aviso e o motivo da ENTRAR travada. */
+export const SEM_INTERNET = "Sem internet";
 
 export function nomeEmUso(nome: string): string {
   return `Já tem alguém com o nome ${nome} nesse jogo. Escolhe outro nome.`;

@@ -1,6 +1,7 @@
 import { LIMITE_BRUTO_NOME, normalizarNome } from "@bdv/domain";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
+import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { EscolhaAvatar } from "../componentes/avatar/EscolhaAvatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
@@ -26,6 +27,7 @@ import {
   OUTRA_PESSOA,
   RECUSADO,
   REMOVIDO,
+  SEM_INTERNET,
 } from "./textos.ts";
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
 import "./jogador.css";
@@ -55,6 +57,8 @@ export function TelaEntrar({
     jogo.ultimaRecusa,
     jogo.ultimoErro,
   );
+
+  const online = useOnline();
 
   const encerrado = useRef(aoJogoEncerrado);
   encerrado.current = aoJogoEncerrado;
@@ -95,7 +99,7 @@ export function TelaEntrar({
   function entrar(evento: FormEvent) {
     evento.preventDefault();
     const limpo = normalizarNome(nome, LIMITE_BRUTO_NOME);
-    if (limpo === null || motivoDoNome(nome) !== null) return;
+    if (!online || limpo === null || motivoDoNome(nome) !== null) return;
     marcarEnvio();
     setNomeEnviado(limpo);
     setEsperando(jogo.enviar({ tipo: "pedirEntrada", nome: limpo, avatar }));
@@ -144,11 +148,12 @@ export function TelaEntrar({
             type="submit"
             cor="laranja"
             altura="g"
-            motivo={motivoDoNome(nome) ?? undefined}
+            motivo={online ? (motivoDoNome(nome) ?? undefined) : SEM_INTERNET}
             carregando={esperando && recusa === null && erro === null}
           >
             {ENTRAR}
           </Tecla>
+          {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
           {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
         </form>
       </Bloco>
