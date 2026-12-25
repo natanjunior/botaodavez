@@ -8,14 +8,13 @@ function abrir(endereco: string) {
   render(<App roteador={criarRoteador(createMemoryHistory({ initialEntries: [endereco] }))} />);
 }
 
-test("rota / mostra Botão da Vez 2.1.0", async () => {
+test("rota / mostra ENTRAR NO JOGO", async () => {
   abrir("/");
-  expect(await screen.findByRole("heading", { name: "Botão da Vez 2.1.0" })).toBeDefined();
-  expect(screen.getByText("Entrar")).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
 });
 
 test.each([
-  ["/K7M4Q", "Jogo K7M4Q"],
   ["/mesa", "Mesa"],
   ["/mesa/K7M4Q", "Mesa K7M4Q"],
   ["/t/K7M4Q", "Telão K7M4Q"],

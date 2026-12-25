@@ -1,0 +1,16 @@
+/* A pilha dos blocos do celular: uma coluna, de 320 a 1440 px. Só arranjo; a cor é das peças. */
+.jogador {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+  padding: 1rem min(1rem, 4vw) 2rem;
+}
+.jogador-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

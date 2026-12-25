@@ -1,0 +1,72 @@
+/** Todos os textos do jogador (D-68). Teclas em maiúsculas (D-40); avisos ao pé da letra. */
+
+export const NOME_PRODUTO = "Botão da Vez";
+
+export const CODIGO_INEXISTENTE = "Não achamos esse jogo. Confere o código?";
+export const CAMPO_CODIGO = "Código do jogo";
+export const CAMPO_NOME = "NOME";
+
+export function nomeEmUso(nome: string): string {
+  return `Já tem alguém com o nome ${nome} nesse jogo. Escolhe outro nome.`;
+}
+export const NOME_INVALIDO = "Esse nome não vale. Tenta outro.";
+export const NOME_LONGO = "Até 20 letras";
+export const NOME_VAZIO = "Escreve seu nome";
+
+export const SEM_VENCEDOR_AINDA = "Ninguém venceu ainda";
+export const SEM_JOGADORES = "Ninguém entrou ainda";
+export const SEM_RIVAIS = "Só você nesta rodada";
+export const SEM_ORDEM = "Ninguém apertou";
+export const SEM_PLACAR = "Ninguém jogou";
+
+export const LIMITE_ENTRADA = "Muita gente entrando agora. Tenta de novo em instantes.";
+export const TROCAR_DEPOIS = "Dá para trocar depois da rodada";
+export const AGUARDANDO = "Aguardando o organizador aceitar…";
+export const RECUSADO = "O organizador não aceitou sua entrada";
+export const REMOVIDO = "Você saiu do jogo";
+export const ERRO_PROGRAMA = "Algo deu errado. Recarrega a página.";
+export const RECONECTANDO = "Reconectando…";
+
+export const FORA_DESTA = "Você ficou fora desta rodada";
+export const FORA_DESTA_APOIO = "Espera a próxima";
+export const EMPATE_APOIO = "O organizador vai decidir";
+export const ESCALADO_PROXIMA = "Você foi escalado para a próxima";
+
+export const ENTRAR_NO_JOGO = "ENTRAR NO JOGO";
+export const ENTRAR = "ENTRAR";
+export const ENTRAR_COMO_OUTRA = "NÃO É VOCÊ? ENTRAR COMO OUTRA PESSOA";
+export const TROCAR = "TROCAR";
+export const TROCAR_NOME = "TROCAR NOME";
+export const SALVAR = "SALVAR";
+export const CANCELAR = "CANCELAR";
+export const SAIR_DO_JOGO = "SAIR DO JOGO";
+export const SAIR = "SAIR";
+export const RECARREGAR = "RECARREGAR";
+export const VOLTAR_AO_INICIO = "VOLTAR AO INÍCIO";
+export const VOCE_FOI_ESCALADO = "VOCÊ FOI ESCALADO!";
+export const E_O_VENCEDOR = "E O VENCEDOR É…";
+export const EMPATE = "EMPATE!";
+export const OS_DOIS_GANHAM = "OS DOIS GANHAM!";
+export const TODOS_GANHAM = "TODOS GANHAM!";
+export const NINGUEM_VENCEU = "NINGUÉM VENCEU";
+export const RODADA_PARADA = "RODADA PARADA";
+export const FIM_DE_JOGO = "FIM DE JOGO!";
+
+export function venceu(nome: string): string {
+  return `${nome.toLocaleUpperCase("pt-BR")} VENCEU!`;
+}
+
+export const ACOES_SOM = ["LIGAR SOM", "DESLIGAR SOM"] as const;
+export const ESTADOS_SOM = ["SOM DESLIGADO", "SOM LIGADO"] as const;
+
+export const OUTRA_PESSOA = {
+  titulo: "Entrar como outra pessoa?",
+  consequencia: "Este celular vai entrar como uma pessoa nova, em todos os jogos",
+  confirmar: TROCAR,
+} as const;
+
+export const SAIR_JOGO = {
+  titulo: "Sair do jogo?",
+  consequencia: "Seu nome fica livre e você volta para a tela de entrar",
+  confirmar: SAIR,
+} as const;
