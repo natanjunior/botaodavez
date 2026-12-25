@@ -1,0 +1,199 @@
+import {
+  type Ator,
+  type Comando,
+  criarJogo,
+  type EstadoJogo,
+  projetar,
+  type Resposta,
+  reduzir,
+} from "@bdv/domain";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import {
+  comandos,
+  desfazerMesa,
+  jogador,
+  montarMesa,
+  prepararMesa,
+  type RetratoJogo,
+  receberRetrato,
+} from "./mesaDeTeste.tsx";
+
+const ANA = jogador("a", "Ana");
+const PEDRO = jogador("p", "Pedro");
+const BIA = jogador("b", "Bia");
+const TODOS = [ANA, PEDRO, BIA];
+
+const SISTEMA: Ator = { tipo: "sistema" };
+const ORG: Ator = { tipo: "organizador" };
+const NOITE = new Date(2026, 11, 24, 22, 0).getTime();
+
+/** O retrato que o domínio projeta depois destes comandos, com Ana, Pedro e Bia na sala. */
+function retratoDoDominio(passos: [Ator, Comando][]): RetratoJogo {
+  let estado: EstadoJogo = criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" });
+  const entrar: [Ator, Comando][] = TODOS.flatMap(({ participacaoId, nome, avatar }) => [
+    [
+      SISTEMA,
+      {
+        tipo: "pedirEntrada",
+        participacaoId,
+        identidade: `id-${participacaoId}`,
+        nome,
+        avatar,
+        organizador: false,
+      },
+    ],
+    [ORG, { tipo: "aceitar", participacaoId }],
+  ]);
+  for (const [ator, comando] of [...entrar, ...passos]) {
+    const saida = reduzir(estado, ator, comando, NOITE);
+    if (!saida.ok) throw new Error(`Recusado: ${JSON.stringify(saida.recusa)}`);
+    estado = saida.estado;
+  }
+  const r = projetar(estado, { tipo: "organizador" });
+  if (r.tipo !== "jogo") throw new Error(r.tipo);
+  return r;
+}
+
+const escalar = (ids: string[]): [Ator, Comando] => [
+  ORG,
+  { tipo: "escalar", participacaoIds: ids },
+];
+const jogar = (rodadaId: string): [Ator, Comando] => [
+  ORG,
+  { tipo: "jogar", rodadaId, sorteio: 0.45 },
+];
+const responder = (id: string, rodadaId: string, ms: number): [Ator, Comando] => [
+  { tipo: "jogador", participacaoId: id },
+  { tipo: "responder", rodadaId, resposta: { tipo: "tempo", ms } satisfies Resposta },
+];
+
+/** Ana e Pedro escalados, a tecla laranja destravada. */
+const LIVRE = () => retratoDoDominio([escalar(["a", "p"])]);
+const EM_ANDAMENTO = () => retratoDoDominio([escalar(["a", "p"]), jogar("r1")]);
+
+const tecla = (nome: string) => screen.getByRole("button", { name: nome });
+const main = () => screen.getByRole("main");
+const tipos = (ws: Parameters<typeof comandos>[0]) =>
+  comandos(ws).map((c) => (c as { tipo: string }).tipo);
+
+beforeEach(prepararMesa);
+afterEach(desfazerMesa);
+
+test("espaço joga e Esc para", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  await user.keyboard(" ");
+  expect(tipos(ws)).toEqual(["jogar"]);
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.keyboard("{Escape}");
+  expect(tipos(ws)).toEqual(["jogar", "parar"]);
+});
+
+test("clicou ESCALAR com o mouse e apertou espaço: JOGAR", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, retratoDoDominio([escalar(["a"])]));
+  await user.click(tecla("ESCALAR Pedro"));
+  await waitFor(() => expect(document.activeElement).toBe(main()));
+  // O servidor confirma a escalação: agora o espaço pode jogar.
+  receberRetrato(ws, LIVRE());
+  await user.keyboard(" ");
+  expect(comandos(ws)).toEqual([
+    { tipo: "escalar", participacaoIds: ["a", "p"] },
+    { tipo: "jogar" },
+  ]);
+});
+
+test("espaço com foco de teclado numa tecla aperta a tecla", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  const escalarBia = tecla("ESCALAR Bia");
+  for (let i = 0; i < 40 && document.activeElement !== escalarBia; i += 1) await user.tab();
+  expect(document.activeElement).toBe(escalarBia);
+  await user.keyboard(" ");
+  expect(tipos(ws)).toEqual(["escalar"]);
+  // O foco do teclado fica onde estava.
+  expect(document.activeElement).toBe(escalarBia);
+});
+
+test("Esc com foco numa tecla para", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.tab();
+  expect(document.activeElement?.tagName).toBe("BUTTON");
+  await user.keyboard("{Escape}");
+  expect(tipos(ws)).toEqual(["parar"]);
+});
+
+test("nada com foco num campo", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  await user.click(tecla("RENOMEAR"));
+  const campo = screen.getByRole("textbox", { name: "NOME DO JOGO" }) as HTMLInputElement;
+  expect(document.activeElement).toBe(campo);
+  await user.keyboard(" ");
+  expect(campo.value).toBe("Natal 2026 ");
+  expect(comandos(ws)).toEqual([]);
+});
+
+test("nada com janela aberta", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.click(tecla("Tirar Bia do jogo"));
+  expect(screen.getByRole("alertdialog")).toBeDefined();
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(comandos(ws)).toEqual([]);
+});
+
+test("D-75 · espaço não faz nada com empate pendente", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(
+    ws,
+    retratoDoDominio([
+      escalar(["a", "p"]),
+      jogar("r1"),
+      responder("a", "r1", 300),
+      responder("p", "r1", 300),
+    ]),
+  );
+  // A tecla laranja continua lá, clicável, mas o espaço não a aperta.
+  expect(tecla("JOGAR OUTRA VEZ")).toBeDefined();
+  await user.keyboard(" ");
+  expect(comandos(ws)).toEqual([]);
+});
+
+test("tecla segurada não repete", async () => {
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  act(() => {
+    fireEvent.keyDown(document.body, { key: " ", code: "Space", repeat: true });
+  });
+  receberRetrato(ws, EM_ANDAMENTO());
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape", repeat: true });
+  });
+  expect(comandos(ws)).toEqual([]);
+});
+
+test("a tecla afunda quando o atalho a usa", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(false);
+  await user.keyboard(" ");
+  expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(true);
+  await waitFor(() => expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(false));
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.keyboard("{Escape}");
+  expect(tecla("PARAR").classList.contains("tecla-pressionada")).toBe(true);
+  await waitFor(() => expect(tecla("PARAR").classList.contains("tecla-pressionada")).toBe(false));
+});

@@ -13,7 +13,7 @@ import { BlocoPlacar } from "./BlocoPlacar.tsx";
 import { BlocoRodada } from "./BlocoRodada.tsx";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
-import { useTituloDaPagina } from "./PaginaOrganizador.tsx";
+import { useMainDaPagina, useTituloDaPagina } from "./PaginaOrganizador.tsx";
 import type { Sessao } from "./sessao.ts";
 import {
   GRAVACAO_ATRASADA,
@@ -23,6 +23,7 @@ import {
   MESA,
   VOLTAR_AOS_JOGOS,
 } from "./textos.ts";
+import { useAtalhos } from "./useAtalhos.ts";
 import { useConexaoDaMesa } from "./useConexaoDaMesa.ts";
 import { useEscalacao } from "./useEscalacao.ts";
 
@@ -64,7 +65,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conectada,
   });
   const listaJogadores = useRef<HTMLDivElement>(null);
-  // Os atalhos (Task 12) apertam estas teclas; até lá, nenhuma afunda (Ruling 4).
+  // As teclas grandes da RODADA: o foco devolvido dela usa os dois; os atalhos as afundam.
   const teclaJogar = useRef<HTMLButtonElement>(null);
   const teclaParar = useRef<HTMLButtonElement>(null);
   const { limpar } = escalar;
@@ -73,6 +74,25 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     limpar();
     listaJogadores.current?.focus();
   }, [limpar]);
+
+  // A mesa só desenha o rack com a conexão aberta ou reconectando; nas outras situações, nenhum
+  // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha.
+  const noRack = situacao === "aberta" || situacao === "reconectando";
+  const vista =
+    noRack && retrato?.tipo === "jogo"
+      ? mesaDoOrganizador({
+          retrato,
+          memoria: memoriaDe(chaveDaMesa(codigo)),
+          agora: Date.now(),
+          conectada,
+        })
+      : null;
+  const main = useMainDaPagina();
+  const { afundada } = useAtalhos({
+    espaco: vista?.jogar.atalho ? () => comandar({ tipo: "jogar" }) : null,
+    esc: vista?.parar.aparece && vista.parar.pode ? () => comandar({ tipo: "parar" }) : null,
+    main,
+  });
 
   const voltar = () => void navegar({ to: "/mesa" });
   const teclaVoltar = <Tecla onClick={voltar}>{VOLTAR_AOS_JOGOS}</Tecla>;
@@ -103,14 +123,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   let conteudo: ReactNode = null;
   if (retrato?.tipo === "fim") {
     conteudo = <ModuloFimMesa retrato={retrato} aoVoltar={voltar} />;
-  } else if (retrato?.tipo === "jogo") {
-    // O "visto por último" não precisa de relógio próprio: cada retrato redesenha.
-    const vista = mesaDoOrganizador({
-      retrato,
-      memoria: memoriaDe(chaveDaMesa(codigo)),
-      agora: Date.now(),
-      conectada,
-    });
+  } else if (retrato?.tipo === "jogo" && vista !== null) {
     conteudo = (
       <div className="rack">
         <div className="rack-principal">
@@ -121,7 +134,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
             aoTrocarJogadores={trocarJogadores}
             teclaJogar={teclaJogar}
             teclaParar={teclaParar}
-            afundada={null}
+            afundada={afundada}
           />
           <BlocoPedidos pedidos={vista.pedidos} comandar={comandar} semConexao={vista.semConexao} />
           <BlocoJogadores
