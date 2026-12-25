@@ -549,3 +549,105 @@ test("verde re-renderiza só o ModuloRodada", async () => {
   expect(screen.getByRole("button", { name: "JÁ!" })).toBeDefined();
   expect(desenhos).toEqual(antes);
 });
+
+/** A última mensagem que a página mandou, já lida. */
+function ultimaEnviada(ws: WebSocketFalso): unknown {
+  const texto = ws.enviadas.at(-1);
+  return texto === undefined ? undefined : JSON.parse(texto);
+}
+
+const blocoTrocar = () => screen.queryByRole("heading", { name: "TROCAR NOME" });
+
+async function pedirNome(usuario: ReturnType<typeof userEvent.setup>, nome: string) {
+  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  const campo = screen.getByRole("textbox", { name: "NOME" });
+  await usuario.clear(campo);
+  await usuario.type(campo, nome);
+  await usuario.click(screen.getByRole("button", { name: "SALVAR" }));
+}
+
+test("o retrato com o nome novo fecha o bloco e atualiza o perfil", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  expect(ultimaEnviada(ws)).toEqual({ tipo: "renomear", nome: "Aninha", avatar: ANA.avatar });
+  // o retrato antigo de novo (outro motivo): o bloco continua aberto
+  receber(ws, retratoJogo());
+  expect(blocoTrocar()).not.toBeNull();
+  expect(lerPerfil()).toBeNull();
+
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(blocoTrocar()).toBeNull();
+  expect(screen.getByRole("heading", { name: "SALA" })).toBeDefined();
+  expect(lerPerfil()).toEqual({ nome: "Aninha", avatar: ANA.avatar });
+  // o foco volta para a tecla que abriu o bloco
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "TROCAR NOME" }));
+});
+
+test("nome digitado com espaços sobrando fecha quando o retrato traz o normalizado", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Ana  Clara ");
+  expect(ultimaEnviada(ws)).toEqual({ tipo: "renomear", nome: "Ana Clara", avatar: ANA.avatar });
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Ana Clara" }, PEDRO, MARIA] }));
+  expect(blocoTrocar()).toBeNull();
+  expect(lerPerfil()).toEqual({ nome: "Ana Clara", avatar: ANA.avatar });
+});
+
+test("CANCELAR volta ao módulo de antes", async () => {
+  const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(screen.getByRole("heading", { name: "PRÓXIMA RODADA" })).toBeDefined();
+  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  expect(blocoTrocar()).not.toBeNull();
+  expect(screen.queryByRole("heading", { name: "PRÓXIMA RODADA" })).toBeNull();
+  const enviadas = ws.enviadas.length;
+  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  expect(blocoTrocar()).toBeNull();
+  expect(screen.getByRole("heading", { name: "PRÓXIMA RODADA" })).toBeDefined();
+  expect(ws.enviadas).toHaveLength(enviadas);
+});
+
+test("TROCAR NOME travado na rodada com o motivo", async () => {
+  const { ws, usuario } = await noJogo();
+  receber(
+    ws,
+    retratoJogo({
+      escalacao: ["pedro", "maria"],
+      rodada: rodada({ escalados: ["pedro", "maria"] }),
+    }),
+  );
+  const tecla = screen.getByRole("button", { name: "TROCAR NOME" });
+  expect(tecla.getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Dá para trocar depois da rodada")).toBeDefined();
+  await usuario.click(tecla);
+  expect(blocoTrocar()).toBeNull();
+
+  // na minha rodada, as teclas de baixo nem aparecem (spec §6.3: "fora da rodada")
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(screen.queryByRole("button", { name: "TROCAR NOME" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
+});
+
+test("rodada que começa com o bloco aberto e eu escalado fecha o bloco", async () => {
+  const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  expect(blocoTrocar()).not.toBeNull();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(blocoTrocar()).toBeNull();
+  expect(screen.getByRole("heading", { name: "RODADA 1" })).toBeDefined();
+  // a rodada parou: o bloco não volta por cima da parada
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ estado: "parada" }) }));
+  expect(screen.getByText("RODADA PARADA")).toBeDefined();
+  expect(blocoTrocar()).toBeNull();
+});
+
+test("CEN-16 · SAIR DO JOGO pede confirmação e manda sair", async () => {
+  const { ws, usuario } = await noJogo();
+  await usuario.click(screen.getByRole("button", { name: "SAIR DO JOGO" }));
+  const janela = screen.getByRole("alertdialog", { name: "Sair do jogo?" });
+  expect(
+    within(janela).getByText("Seu nome fica livre e você volta para a tela de entrar"),
+  ).toBeDefined();
+  await usuario.click(within(janela).getByRole("button", { name: "SAIR" }));
+  expect(ultimaEnviada(ws)).toEqual({ tipo: "sair" });
+  receber(ws, { tipo: "fora", motivo: "saiu", codigo: CODIGO, nomeJogo: "Natal 2026" });
+  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+});

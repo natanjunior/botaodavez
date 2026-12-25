@@ -1,12 +1,13 @@
 import { normalizarCodigo, type Retrato } from "@bdv/domain";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { apagarPerfil } from "../aparelho/perfil.ts";
+import { apagarPerfil, guardarPerfil } from "../aparelho/perfil.ts";
 import { useSons } from "../aparelho/sons.ts";
 import { useVisibilidade } from "../aparelho/useVisibilidade.ts";
 import { useWakeLock } from "../aparelho/useWakeLock.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
+import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayCodigo } from "../componentes/Display.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
@@ -24,6 +25,7 @@ import { ModuloRodada, type RetratoNaRodada } from "./ModuloRodada.tsx";
 import { ModuloSala } from "./ModuloSala.tsx";
 import { memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
 import { TelaEntrar } from "./TelaEntrar.tsx";
+import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
 import {
   CARREGANDO,
@@ -36,7 +38,12 @@ import {
   RECONECTANDO,
   RODADA_PARADA,
   rodadaN,
+  SAIR_DO_JOGO,
+  SAIR_JOGO,
+  TROCAR_DEPOIS,
+  TROCAR_NOME,
 } from "./textos.ts";
+import { useFocoDevolvido } from "./useFocoDevolvido.ts";
 import "./jogador.css";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
@@ -106,6 +113,15 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   /** Chave da `TelaEntrar`: nova a cada "outra pessoa", para os campos começarem limpos. */
   const [chaveEntrar, setChaveEntrar] = useState(0);
   const lista = useRef<HTMLDivElement>(null);
+  /** Em volta do módulo do meio: o foco devolvido acha nele o título do bloco do momento. */
+  const modulo = useRef<HTMLDivElement>(null);
+  const [trocarNomeAberto, setTrocarNomeAberto] = useState(false);
+  /** O `renomear` mandado, esperando o retrato com o nome (normalizado) e o avatar novos. */
+  const [pedidoRenomear, setPedidoRenomear] = useState<PedidoRenomear | null>(null);
+  const [saindo, setSaindo] = useState(false);
+  /** Depois de o bloco TROCAR NOME fechar, o foco volta para a tecla que o abriu. */
+  const teclaTrocar = useRef<HTMLButtonElement>(null);
+  const [focarTrocar, setFocarTrocar] = useState(false);
 
   const jogo = useJogo({
     codigo,
@@ -131,11 +147,47 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     retrato: jogo.retrato,
     fechamento: jogo.fechamento,
     memoria: memoriaDe(codigo),
-    trocarNomeAberto: false,
+    trocarNomeAberto,
   });
   const retrato = jogo.retrato;
   const retratoJogo = retrato?.tipo === "jogo" ? retrato : null;
   const euId = retratoJogo?.eu ?? null;
+  const eu = retratoJogo?.jogadores.find((j) => j.participacaoId === euId) ?? null;
+  const rodadaEmAndamento = retratoJogo?.rodada?.estado === "emAndamento";
+
+  useFocoDevolvido({ lista, titulo: modulo, chave: retrato });
+
+  // Uma rodada em andamento assume o módulo do meio: o bloco fecha e não volta depois dela. Sair
+  // da tela do jogo (tirado, fim) também fecha: voltar ao jogo não reabre o bloco esquecido.
+  const rodadaAssumiu =
+    tela.tipo === "rodada" || tela.tipo === "espectador" || (retrato !== null && !retratoJogo);
+  useEffect(() => {
+    if (rodadaAssumiu) setTrocarNomeAberto(false);
+  }, [rodadaAssumiu]);
+
+  // O retrato trouxe o meu nome e avatar pedidos: fecha o bloco e guarda o que veio nele.
+  useEffect(() => {
+    if (pedidoRenomear === null || eu === null) return;
+    if (eu.nome !== pedidoRenomear.nome || !mesmoAvatar(eu.avatar, pedidoRenomear.avatar)) return;
+    guardarPerfil({ nome: eu.nome, avatar: eu.avatar });
+    setPedidoRenomear(null);
+    if (trocarNomeAberto) {
+      setTrocarNomeAberto(false);
+      setFocarTrocar(true);
+    }
+  }, [eu, pedidoRenomear, trocarNomeAberto]);
+
+  useEffect(() => {
+    if (!focarTrocar) return;
+    setFocarTrocar(false);
+    teclaTrocar.current?.focus();
+  }, [focarTrocar]);
+
+  function fecharTrocarNome() {
+    setPedidoRenomear(null);
+    setTrocarNomeAberto(false);
+    setFocarTrocar(true);
+  }
   // D-64: só o escalado (ou quem está na rodada) mantém a tela acesa
   useWakeLock(
     (euId !== null && retratoJogo?.escalacao.includes(euId) === true) || tela.tipo === "rodada",
@@ -224,7 +276,6 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   }
 
   if (retratoJogo === null) return null;
-  const eu = retratoJogo.jogadores.find((j) => j.participacaoId === euId) ?? null;
   return (
     <Pagina>
       <CabecalhoJogo
@@ -236,13 +287,39 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
         setMudo={setMudo}
       />
       {aviso}
-      {moduloDoMomento(tela, retratoJogo)}
+      <div ref={modulo}>{moduloDoMomento(tela, retratoJogo)}</div>
       <ListaJogadores
         retrato={retratoJogo}
         modo={tela.tipo === "rodada" || tela.tipo === "espectador" ? "rodada" : "sala"}
         lista={lista}
       />
-      {/* Task 10: as teclas TROCAR NOME e SAIR DO JOGO, fora da rodada */}
+      {/* fora da minha rodada (§6.3); com o bloco aberto, ele tem as próprias teclas */}
+      {tela.tipo !== "rodada" && tela.tipo !== "trocarNome" && (
+        <div className="jogador-teclas">
+          {/* o motivo fica embaixo desta tecla, sem empurrar a outra para a linha de baixo */}
+          <div>
+            <Tecla
+              ref={teclaTrocar}
+              cor="cinzaClara"
+              motivo={rodadaEmAndamento ? TROCAR_DEPOIS : undefined}
+              onClick={() => setTrocarNomeAberto(true)}
+            >
+              {TROCAR_NOME}
+            </Tecla>
+          </div>
+          <Tecla cor="cinzaClara" onClick={() => setSaindo(true)}>
+            {SAIR_DO_JOGO}
+          </Tecla>
+        </div>
+      )}
+      <Confirmacao
+        aberta={saindo}
+        onFechar={() => setSaindo(false)}
+        titulo={SAIR_JOGO.titulo}
+        consequencia={SAIR_JOGO.consequencia}
+        textoConfirmar={SAIR_JOGO.confirmar}
+        onConfirmar={() => jogo.enviar({ tipo: "sair" })}
+      />
     </Pagina>
   );
 
@@ -278,8 +355,17 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
             />
           </Bloco>
         );
+      case "trocarNome":
+        if (eu === null) return null;
+        return (
+          <TrocarNome
+            atual={{ nome: eu.nome, avatar: eu.avatar }}
+            jogo={jogo}
+            aoPedir={setPedidoRenomear}
+            aoFechar={fecharTrocarNome}
+          />
+        );
       default:
-        // `trocarNome` é da Task 10
         return null;
     }
   }
