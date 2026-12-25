@@ -15,8 +15,9 @@ const janelaAberta = () => document.querySelector('[role="alertdialog"]') !== nu
 
 /**
  * Os atalhos da mesa (spec §6.7, D-75): espaço = a tecla laranja, Esc = PARAR. Nunca valem com o
- * foco num campo nem com uma janela aberta; tecla segurada não repete. Com o foco numa tecla, o
- * espaço é dela (o navegador a aperta); o Esc vale assim mesmo.
+ * foco num campo, com uma janela aberta nem com modificador (Alt, Ctrl, Meta, Shift); tecla
+ * segurada não repete. Com o foco numa tecla, o espaço é dela (o navegador a aperta); o Esc vale
+ * assim mesmo.
  *
  * O foco solto: depois de um clique pelo ponteiro numa tecla do `main`, se o foco ficou nela, ele
  * vai para o `main`. Assim o espaço seguinte joga, em vez de apertar de novo a tecla clicada; com o
@@ -50,6 +51,9 @@ export function useAtalhos(p: {
       if (evento.defaultPrevented || evento.repeat || noCampo(evento.target) || janelaAberta()) {
         return;
       }
+      // Com modificador a tecla é de outro (Alt+Espaço abre o menu da janela no Windows,
+      // Ctrl+Espaço troca o idioma): nada de jogar nem parar sem querer.
+      if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
       if (evento.code === "Space") {
         // Foco numa tecla só fica lá pelo teclado (o clique o solta): o espaço aperta aquela tecla.
         if (evento.target instanceof Element && evento.target.closest("button") !== null) return;

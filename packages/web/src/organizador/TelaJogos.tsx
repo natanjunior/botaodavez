@@ -12,6 +12,7 @@ import {
   APAGAR,
   apagarJogo,
   CAMPO_NOME_OU_CODIGO,
+  comNome,
   consequenciaDeApagar,
   detalheDoJogo,
   MEUS_JOGOS,
@@ -135,7 +136,12 @@ export function TelaJogos({ api, aoAbrir }: { api: ApiJogos; aoAbrir(codigo: str
                   item={{ id: jogo.codigo, nome: jogo.nome, detalhe: detalheDoJogo(jogo) }}
                   acoes={
                     <>
-                      <Tecla onClick={() => aoAbrir(jogo.codigo)}>{ABRIR}</Tecla>
+                      <Tecla
+                        aria-label={comNome(ABRIR, jogo.nome)}
+                        onClick={() => aoAbrir(jogo.codigo)}
+                      >
+                        {ABRIR}
+                      </Tecla>
                       <TeclaIcone
                         icone="remover"
                         cor="cinzaClara"

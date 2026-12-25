@@ -206,6 +206,26 @@ test("tecla segurada não repete", async () => {
   expect(comandos(ws)).toEqual([]);
 });
 
+test("nada com modificador: Alt+Espaço não joga e Ctrl+Esc não para", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  await user.keyboard("{Alt>} {/Alt}");
+  await user.keyboard("{Control>} {/Control}");
+  await user.keyboard("{Meta>} {/Meta}");
+  await user.keyboard("{Shift>} {/Shift}");
+  expect(comandos(ws)).toEqual([]);
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.keyboard("{Control>}{Escape}{/Control}");
+  await user.keyboard("{Shift>}{Escape}{/Shift}");
+  await user.keyboard("{Alt>}{Escape}{/Alt}");
+  await user.keyboard("{Meta>}{Escape}{/Meta}");
+  expect(comandos(ws)).toEqual([]);
+  // Sem modificador, os dois voltam a valer.
+  await user.keyboard("{Escape}");
+  expect(tipos(ws)).toEqual(["parar"]);
+});
+
 test("a tecla afunda quando o atalho a usa", async () => {
   const user = userEvent.setup();
   const ws = await montarMesa();

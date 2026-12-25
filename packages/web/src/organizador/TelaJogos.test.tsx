@@ -81,8 +81,18 @@ test("CEN-04 · lista com nome e o detalhe código · rodadas · encerrado", asy
   expect(within(vo).getByText("B3CDF · 1 rodada")).toBeDefined();
   expect(within(reveillon).getByText("H9JKM · Nenhuma rodada")).toBeDefined();
 
-  await usuario.click(within(vo).getByRole("button", { name: "ABRIR" }));
+  await usuario.click(within(vo).getByRole("button", { name: "ABRIR Aniversário da vó" }));
   expect(aoAbrir).toHaveBeenCalledWith("B3CDF");
+});
+
+test("cada ABRIR diz o nome do jogo ao leitor de tela", async () => {
+  await comJogos(jogo({ encerrado: true, rodadas: 12 }), VO);
+  const nomes = screen
+    .getAllByRole("button", { name: /^ABRIR / })
+    .map((tecla) => tecla.getAttribute("aria-label"));
+  expect(nomes).toEqual(["ABRIR Natal 2026", "ABRIR Aniversário da vó"]);
+  // O texto na tela continua só ABRIR.
+  expect(screen.getAllByText("ABRIR", { exact: true })).toHaveLength(2);
 });
 
 test("carregando e vazia pelo DisplayLista", async () => {
