@@ -75,13 +75,27 @@ export const test = base.extend<{ fecharContextos: undefined }>({
   ],
 });
 
+/** O que um contexto aberto à mão pode trocar do aparelho do projeto. */
+export type OpcoesDoAparelho = {
+  /**
+   * Vence o do projeto (`"block"`, `playwright.config.ts`). Um `test.use({ serviceWorkers })` não
+   * chega aqui: este contexto lê o `use` do projeto, não o do arquivo. Só o `e2e/pwa.spec.ts` passa
+   * `"allow"`.
+   */
+  serviceWorkers?: "allow" | "block";
+};
+
 /** Uma página num contexto novo, com o aparelho do projeto (e token novo, sem nada guardado). */
-export async function paginaDoAparelho(browser: Browser): Promise<Page> {
+export async function paginaDoAparelho(
+  browser: Browser,
+  { serviceWorkers }: OpcoesDoAparelho = {},
+): Promise<Page> {
   // `trace` e `defaultBrowserType` são do projeto, não do contexto; o `baseURL` é obrigatório,
   // senão o `page.goto("/<codigo>")` falha
   const { trace: _trace, defaultBrowserType: _tipo, ...uso } = base.info().project.use;
   const contexto = await browser.newContext({
     ...(uso as BrowserContextOptions),
+    ...(serviceWorkers === undefined ? {} : { serviceWorkers }),
     baseURL: ORIGEM_E2E,
   });
   contextos.add(contexto);
@@ -97,8 +111,9 @@ export async function jogadorNaSala(
   mesa: Mesa,
   codigo: string,
   nome: string,
+  opcoes: OpcoesDoAparelho = {},
 ): Promise<Page> {
-  const page = await paginaDoAparelho(browser);
+  const page = await paginaDoAparelho(browser, opcoes);
   await prepararSonda(page);
   await entrarNoJogo(page, codigo, nome);
   await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
