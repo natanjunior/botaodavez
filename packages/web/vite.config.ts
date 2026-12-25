@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 /**
  * Com light-dark() nativo, um bloco de outro tom (data-corpo) vale em qualquer lugar da página; a
@@ -29,5 +29,10 @@ export default defineConfig({
   build: { cssTarget: ALVO_CSS },
   server: { proxy: PROXY },
   preview: { proxy: PROXY },
-  test: { environment: "jsdom", setupFiles: ["./src/teste/preparar.ts"] },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/teste/preparar.ts"],
+    // o exclude substitui o padrão, por isso repete o configDefaults
+    exclude: [...configDefaults.exclude, "src/**/*.integracao.test.ts"],
+  },
 });

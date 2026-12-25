@@ -47,10 +47,14 @@ async function exigirOk(resposta: Response, passo: string): Promise<unknown> {
 }
 
 /**
- * Cria um organizador no Auth local pela API admin (o cadastro público está desligado, D-54) e
- * entra com e-mail e senha para obter o JWT.
+ * Cria a conta de um organizador no Auth local pela API admin (o cadastro público está desligado,
+ * D-54), com e-mail e senha aleatórios, sem entrar.
  */
-export async function criarOrganizador(): Promise<{ id: string; jwt: string }> {
+export async function criarContaOrganizador(): Promise<{
+  id: string;
+  email: string;
+  senha: string;
+}> {
   const env = envSupabase();
   const email = `org-${crypto.randomUUID()}@teste.local`;
   const senha = crypto.randomUUID();
@@ -68,6 +72,14 @@ export async function criarOrganizador(): Promise<{ id: string; jwt: string }> {
     "Criar organizador",
   )) as { id: string };
 
+  return { id: criado.id, email, senha };
+}
+
+/** Cria a conta e entra com e-mail e senha para obter o JWT. */
+export async function criarOrganizador(): Promise<{ id: string; jwt: string }> {
+  const env = envSupabase();
+  const { id, email, senha } = await criarContaOrganizador();
+
   const sessao = (await exigirOk(
     await fetch(`${env.urlSupabase}/auth/v1/token?grant_type=password`, {
       method: "POST",
@@ -77,7 +89,7 @@ export async function criarOrganizador(): Promise<{ id: string; jwt: string }> {
     "Entrar como organizador",
   )) as { access_token: string };
 
-  return { id: criado.id, jwt: sessao.access_token };
+  return { id, jwt: sessao.access_token };
 }
 
 /**

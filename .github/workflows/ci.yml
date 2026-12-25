@@ -52,3 +52,4 @@ jobs:
       # As chaves vêm do Supabase que acabou de subir; nenhum segredo fica no repositório.
       - run: pnpm -s supabase:env >> "$GITHUB_ENV"
       - run: pnpm --filter @bdv/server test:integracao
+      - run: pnpm --filter @bdv/web test:integracao
