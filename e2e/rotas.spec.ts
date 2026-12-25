@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { criarJogoE2e } from "./jogador/mesa.ts";
+import { criarJogoE2e } from "./comum/mesa.ts";
 
 test("rotas abrem por endereço direto", async ({ page }) => {
   // sem sessão, a mesa e a lista de jogos mostram o login

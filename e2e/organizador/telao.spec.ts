@@ -3,19 +3,17 @@
  * D-53). Os jogadores são robôs; a mesa é a tela de verdade.
  */
 import { expect, type Page } from "@playwright/test";
-import { lerSonda } from "../jogador/apoio-jogo.ts";
+import { lerSonda } from "../comum/apoio-jogo.ts";
 import {
   abrirTelao,
   entrarPelaMesa,
   jogarCom,
   linkDoTelaoE2e,
   mesaNova,
-  tecla,
   test,
-} from "./apoio-mesa.ts";
+} from "../comum/apoio-mesa.ts";
+import { encerrarPelaMesa, tecla, titulo } from "../comum/seletores.ts";
 
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
 const lista = (page: Page, nome: string) => page.getByRole("list", { name: nome, exact: true });
 const linha = (page: Page, rotulo: string, nome: string) =>
   lista(page, rotulo)
@@ -118,13 +116,8 @@ test("CEN-54 · ENCERRAR mostra o FIM DE JOGO na mesa com os tempos e no telão 
   await pedro.responder({ tipo: "tempo", ms: 300 });
   await expect(titulo(page)).toHaveText("PEDRO VENCEU!");
 
-  await tecla(page, "ENCERRAR JOGO").click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "ENCERRAR", exact: true })
-    .click();
+  await encerrarPelaMesa(page);
 
-  await expect(titulo(page)).toHaveText("FIM DE JOGO!");
   await expect(linha(page, "PLACAR", "Ana")).toContainText("0,250");
   await expect(linha(page, "PLACAR", "Pedro")).toContainText("0,300");
   await expect(lista(page, "MELHOR TEMPO DA NOITE")).toContainText("0,250");
@@ -206,11 +199,7 @@ test("D-72 · com 12 jogadores, o parado e o fim cabem em 1280×720 e em 1920×1
   await cabe("JOGADORES");
   await cabe("ÚLTIMO VENCEDOR");
 
-  await tecla(page, "ENCERRAR JOGO").click();
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "ENCERRAR", exact: true })
-    .click();
+  await encerrarPelaMesa(page);
   await expect(titulo(telao)).toHaveText("FIM DE JOGO!");
   await cabe("PLACAR");
   await cabe("MELHOR TEMPO DA NOITE");

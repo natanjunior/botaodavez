@@ -1,7 +1,7 @@
 /** Entrar no jogo pelo celular: pedido, recusa, volta, troca de pessoa e códigos que não valem. */
 import { expect, type Page } from "@playwright/test";
-import { entrarNoJogo, jogadorNaSala, paginaDoAparelho, test } from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e } from "./mesa.ts";
+import { entrarNoJogo, jogadorNaSala, paginaDoAparelho, test } from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e } from "../comum/mesa.ts";
 
 const AGUARDANDO = "Aguardando o organizador aceitar…";
 const INEXISTENTE = "Não achamos esse jogo. Confere o código?";

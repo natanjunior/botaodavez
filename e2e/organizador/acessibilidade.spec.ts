@@ -2,39 +2,20 @@
  * Acessibilidade das quatro telas do organizador nos dois esquemas (CEN-58, 59): login, MEUS JOGOS,
  * a mesa e o telão.
  */
-import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
-import { criarJogoE2e } from "../jogador/mesa.ts";
+import { expect } from "@playwright/test";
 import {
   abrirMesaNaPagina,
   abrirTelao,
   entrarComoOrganizador,
   entrarPelaMesa,
   linkDoTelaoE2e,
-  tecla,
   test,
-} from "./apoio-mesa.ts";
-import { instalarFalsoAuth } from "./falsoAuth.ts";
-import { criarRobo } from "./robo.ts";
-
-/** O corpo em cada esquema (D-36): bege no claro, chumbo no escuro. */
-const FUNDO = { light: "rgb(191, 170, 136)", dark: "rgb(44, 46, 50)" } as const;
-
-/** Erros do axe (WCAG 2 A e AA) na página inteira, nos dois esquemas. */
-async function errosDoAxe(page: Page, tela: string): Promise<string[]> {
-  const erros: string[] = [];
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[colorScheme]);
-    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-    erros.push(
-      ...violations.map(
-        (v) => `${tela} ${colorScheme}: ${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`,
-      ),
-    );
-  }
-  return erros;
-}
+} from "../comum/apoio-mesa.ts";
+import { errosDoAxe } from "../comum/axe.ts";
+import { instalarFalsoAuth } from "../comum/falsoAuth.ts";
+import { criarJogoE2e } from "../comum/mesa.ts";
+import { criarRobo } from "../comum/robo.ts";
+import { tecla } from "../comum/seletores.ts";
 
 test("CEN-58, 59 · login, lista, mesa e telão sem erro do axe em claro e em escuro", async ({
   page,

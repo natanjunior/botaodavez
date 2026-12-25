@@ -11,9 +11,10 @@ import {
   prepararSonda,
   test,
   tocarBotao,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, type Mesa } from "./mesa.ts";
-import { controlarRede, type Rede } from "./rede.ts";
+} from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
+import { controlarRede, type Rede } from "../comum/rede.ts";
+import { esperarVerde, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -23,17 +24,6 @@ test.beforeEach(({ browserName }) => {
 
 /** A volta da rede espera a próxima tentativa do cliente (até 8 s de espera crescente). */
 const PRAZO_DA_VOLTA_MS = 15_000;
-
-const botao = (page: Page, texto: string) => page.getByRole("button", { name: texto, exact: true });
-/**
- * O verde sai do relógio do próprio celular (1,5 s de amarelo) e dura 10 s; com vários WebKit
- * abertos o quadro atrasa, e os 5 s padrão do `expect` não bastam.
- */
-const PRAZO_DO_VERDE_MS = 8000;
-const esperarVerde = (page: Page) =>
-  expect(botao(page, "JÁ!")).toBeVisible({ timeout: PRAZO_DO_VERDE_MS });
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
 
 /** Um jogador aceito na sala com a rede sob controle (o `controlarRede` vem antes do `goto`). */
 async function jogadorComRede(
@@ -74,7 +64,7 @@ test("CEN-37 · caiu no amarelo, apertou no verde e, ao voltar, a mesa recebe o 
   // sem rede, o verde chega pelo relógio do próprio celular
   await esperarVerde(ana);
   await tocarBotao(ana);
-  await expect(botao(ana, "APERTOU")).toBeVisible();
+  await expect(tecla(ana, "APERTOU")).toBeVisible();
   // Pedro aperta no verde dele (antes de os 10 s acabarem enquanto a Ana não volta)
   await esperarVerde(pedro);
   await tocarBotao(pedro);
@@ -120,11 +110,11 @@ test("CEN-39 · CEN-40 · offline no meio e a mesa fecha sem ele: ele vê NÃO A
   expect(fechado.rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
   expect(fechado.rodada?.resultado?.vencedores).toEqual([mesa.idDe("Ana")]);
   await expect(titulo(ana)).toHaveText("ANA VENCEU!");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
 
   await rede.voltar();
 
-  await expect(botao(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
+  await expect(tecla(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
   await expect(titulo(pedro)).toHaveText("ANA VENCEU!");
   // o que o celular dele mediu sem rede não muda o fechamento
   expect(mesa.retrato().rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
@@ -152,7 +142,7 @@ test("CEN-41 · recarregar no meio é fora desta rodada e o celular não manda n
   await expect(ana.getByText("ONLINE", { exact: true })).toBeVisible();
   // passa o amarelo e o verde chegaria: o botão não responde e nada sai
   await ana.waitForTimeout(2000);
-  await expect(botao(ana, "JÁ!")).toHaveCount(0);
+  await expect(tecla(ana, "JÁ!")).toHaveCount(0);
   expect((await lerSonda(ana)).respostas).toBe(0);
   expect(mesa.retrato().rodada?.respostas[id]).toBeUndefined();
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
@@ -208,7 +198,7 @@ test("D-58 · ocultar no verde é não apertou ao voltar", async ({ browser }) =
 
   await mostrar(ana);
 
-  await expect(botao(ana, "NÃO APERTOU")).toBeVisible();
+  await expect(tecla(ana, "NÃO APERTOU")).toBeVisible();
   await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "naoApertou", PRAZO_DA_VOLTA_MS);
   expect((await lerSonda(ana)).respostas).toBe(1);
   mesa.fechar();

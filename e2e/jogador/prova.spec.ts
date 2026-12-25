@@ -12,9 +12,10 @@ import {
   paginaDoAparelho,
   prepararSonda,
   test,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, type Mesa } from "./mesa.ts";
-import { controlarRede, type ModoRede } from "./rede.ts";
+} from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
+import { observar } from "../comum/observador.ts";
+import { controlarRede, type ModoRede } from "../comum/rede.ts";
 
 /** Menos que a batida (2500 ms): quem derruba é a rede, não o vigia de zumbi. */
 const PRAZO_QUEDA_MS = 2000;
@@ -76,5 +77,22 @@ test("prova · Wake Lock no navegador do projeto", async ({ browser }) => {
     description: `${test.info().project.name}: ${resultado}`,
   });
   console.log(`wakeLock ${test.info().project.name}: ${resultado}`);
+  mesa.fechar();
+});
+
+test("o observador não aparece na lista de jogadores e vê o retrato novo", async ({ browser }) => {
+  const codigo = await criarJogoE2e();
+  const mesa = await abrirMesa(codigo);
+  await jogadorNaSala(browser, mesa, codigo, "Ana");
+  const observador = await observar(codigo);
+  const marca = observador.marca();
+
+  await mesa.renomearJogo("Natal 2026");
+
+  const visto = await observador.esperar((r) => r.nomeJogo === "Natal 2026");
+  expect(observador.retratosDesde(marca)).toContainEqual(visto);
+  expect(observador.retrato().nomeJogo).toBe("Natal 2026");
+  expect(observador.retrato().jogadores.map((j) => j.nome)).toEqual(["Ana"]);
+  observador.fechar();
   mesa.fechar();
 });

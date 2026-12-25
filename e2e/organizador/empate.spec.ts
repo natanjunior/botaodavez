@@ -9,16 +9,10 @@ import {
   jogarCom,
   linkDoTelaoE2e,
   mesaNova,
-  tecla,
   test,
-} from "./apoio-mesa.ts";
-import type { Robo } from "./robo.ts";
-
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-const apoio = (page: Page) => page.locator(".mensagem-apoio");
-
-const escalados = (page: Page) => page.getByRole("list", { name: "ESCALADOS", exact: true });
+} from "../comum/apoio-mesa.ts";
+import type { Robo } from "../comum/robo.ts";
+import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
 /** A linha do jogador no PLACAR. */
 const noPlacar = (page: Page, nome: string) =>

@@ -1,7 +1,6 @@
 /** Acessibilidade da rodada nos dois esquemas (CEN-59) e a trava de tela do escalado (CEN-60). */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import {
   entrarNoJogo,
@@ -13,31 +12,14 @@ import {
   test,
   tocarBotao,
   WAKE_LOCK_REAL,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "./mesa.ts";
+} from "../comum/apoio-jogo.ts";
+import { analisar, esquema, TAGS_DO_AXE } from "../comum/axe.ts";
+import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
+import { titulo } from "../comum/seletores.ts";
 
 test.beforeEach(({ browserName }) => {
   test.slow(browserName === "webkit", "WebKit, axe e o relógio da rodada");
 });
-
-/** O corpo do aparelho em cada esquema (D-36): bege no claro, chumbo no escuro. */
-const FUNDO = { light: "rgb(191, 170, 136)", dark: "rgb(44, 46, 50)" } as const;
-
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-
-type Esquema = "light" | "dark";
-
-/** Troca o esquema do sistema e espera o corpo do aparelho mudar de cor. */
-async function esquema(page: Page, colorScheme: Esquema): Promise<void> {
-  await page.emulateMedia({ colorScheme });
-  await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[colorScheme]);
-}
-
-/** Erros do axe (WCAG 2 A e AA) na página inteira, no esquema em vigor. */
-async function errosDoAxe(page: Page, momento: string): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  return violations.map((v) => `${momento}: ${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`);
-}
 
 /** O axe-core que o `@axe-core/playwright` usa (o pnpm não o expõe na raiz). */
 const FONTE_DO_AXE = readFileSync(
@@ -77,7 +59,7 @@ async function errosNoAmarelo(page: Page, momento: string): Promise<string[]> {
         aindaEspera: texto() === "ESPERA",
       };
     },
-    { tags: ["wcag2a", "wcag2aa"] },
+    { tags: TAGS_DO_AXE },
   );
   expect(aindaEspera, `a análise do ESPERA (${momento}) passou do amarelo`).toBe(true);
   return erros.map((e) => `${momento}: ${e}`);
@@ -105,7 +87,7 @@ test("CEN-59 · rodada em claro e em escuro sem erro do axe", async ({ browser }
   // uma rodada em cada esquema; o Pedro (sem navegador) queima, a Ana toca no verde e vence
   for (const colorScheme of ["light", "dark"] as const) {
     await esquema(ana, colorScheme);
-    erros.push(...(await errosDoAxe(ana, `${colorScheme} antes do jogar`)));
+    erros.push(...(await analisar(ana, `${colorScheme} antes do jogar`)));
 
     // ESPERA: a análise do bloco da rodada corre dentro do amarelo (a página em volta é a das
     // análises de antes e de depois)
@@ -117,7 +99,7 @@ test("CEN-59 · rodada em claro e em escuro sem erro do axe", async ({ browser }
     await noBotao(ana, "JÁ!", { tocar: true });
     await expect(titulo(ana)).toHaveText("ANA VENCEU!");
     await expect(ana.getByRole("list", { name: "ORDEM DE CHEGADA" })).toBeVisible();
-    erros.push(...(await errosDoAxe(ana, `${colorScheme} resultado`)));
+    erros.push(...(await analisar(ana, `${colorScheme} resultado`)));
   }
 
   expect(erros).toEqual([]);

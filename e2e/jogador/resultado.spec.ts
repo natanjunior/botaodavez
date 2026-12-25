@@ -1,7 +1,8 @@
 /** O fim da rodada no celular: revelação, vencedor, ninguém, empate, jogar outra vez e fim de jogo. */
 import { type Browser, expect, type Page } from "@playwright/test";
-import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "./mesa.ts";
+import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
+import { apoio, esperarVerde, meuTempo, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`, Ruling 31)
@@ -9,15 +10,6 @@ test.beforeEach(({ browserName }) => {
   test.slow(browserName === "webkit", "dois WebKit e o relógio da rodada");
 });
 
-const botao = (page: Page, texto: string) => page.getByRole("button", { name: texto, exact: true });
-/** O verde sai do relógio do próprio celular e dura 10 s; com vários WebKit o quadro atrasa. */
-const PRAZO_DO_VERDE_MS = 8000;
-const esperarVerde = (page: Page) =>
-  expect(botao(page, "JÁ!")).toBeVisible({ timeout: PRAZO_DO_VERDE_MS });
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-const apoio = (page: Page) => page.locator(".mensagem-apoio");
-const meuTempo = (page: Page) => page.getByRole("img", { name: /^MEU TEMPO: / });
 const linhaDa = (page: Page, lista: string, nome: string) =>
   page.getByRole("list", { name: lista }).getByRole("listitem").filter({ hasText: nome });
 
@@ -67,7 +59,7 @@ async function anaVence(mesa: Mesa, ana: Page, pedro: Page): Promise<void> {
   await queimar;
   await ganhar;
   await mesa.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
 }
 
 test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o tempo e o confete", async ({
@@ -117,12 +109,12 @@ test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o temp
     await expect(linhaDa(page, "ORDEM DE CHEGADA", "Ana").locator(".lista-valor")).toHaveCount(1);
     await expect.poll(async () => (await lerSonda(page)).confetes).toBeGreaterThanOrEqual(1);
   }
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
   await expect(meuTempo(ana)).toHaveAttribute("aria-label", `MEU TEMPO: ${emSegundos(msAna)}`);
   await expect.poll(async () => (await lerSonda(ana)).sons).toContain("ganhou");
 
   // o Pedro perdeu, vê o tempo dele e não o do Zeca (D-26)
-  await expect(botao(pedro, "PERDEU · 2º")).toBeVisible();
+  await expect(tecla(pedro, "PERDEU · 2º")).toBeVisible();
   await expect(meuTempo(pedro)).toHaveAttribute("aria-label", `MEU TEMPO: ${emSegundos(msPedro)}`);
   await expect(linhaDa(pedro, "ORDEM DE CHEGADA", "Zeca")).toBeVisible();
   await expect(linhaDa(pedro, "ORDEM DE CHEGADA", "Zeca").locator(".lista-valor")).toHaveCount(0);
@@ -141,12 +133,12 @@ test("CEN-44 · o resultado fica até a mesa escalar de novo", async ({ browser 
   await mesa.renomearJogo("Natal 2026");
   await expect(ana.getByText("Natal 2026").first()).toBeVisible();
   await expect(titulo(ana)).toHaveText("ANA VENCEU!");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
 
   // a mesa escala de novo (outra escalação): o resultado sai
   await mesa.escalar(["Pedro", "Ana"]);
   await expect(titulo(ana)).toHaveText("VOCÊ FOI ESCALADO!");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toHaveCount(0);
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toHaveCount(0);
   await expect(ana.getByRole("list", { name: "ORDEM DE CHEGADA" })).toHaveCount(0);
   mesa.fechar();
 });
@@ -163,7 +155,7 @@ test("CEN-45 · ninguém venceu", async ({ browser }) => {
 
   for (const page of [ana, pedro]) {
     await expect(titulo(page)).toHaveText("NINGUÉM VENCEU");
-    await expect(botao(page, "QUEIMOU!")).toBeVisible();
+    await expect(tecla(page, "QUEIMOU!")).toBeVisible();
     await expect(linhaDa(page, "ORDEM DE CHEGADA", "Ana")).toContainText("QUEIMOU");
     await expect(linhaDa(page, "ORDEM DE CHEGADA", "Pedro")).toContainText("QUEIMOU");
     // sem vencedor, sem festa
@@ -206,7 +198,7 @@ test("CEN-46 · empate pendente e depois dividido", async ({ browser }) => {
   await mesa.dividir();
 
   await expect(titulo(ana)).toHaveText("OS DOIS GANHAM!");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
   await expect.poll(async () => (await lerSonda(ana)).sons).toContain("ganhou");
   pedro.fechar();
   mesa.fechar();

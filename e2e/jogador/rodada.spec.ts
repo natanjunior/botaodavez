@@ -1,7 +1,8 @@
 /** A rodada vista do celular: escalado, amarelo, verde, tempo, queimou, suspense e parada. */
 import { type Browser, expect, type Page } from "@playwright/test";
-import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, type Mesa } from "./mesa.ts";
+import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
+import { esperarVerde, meuTempo, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -12,17 +13,6 @@ test.beforeEach(({ browserName }) => {
 /** O tempo do display: `"0,312"`. */
 const TEMPO = /^\d,\d{3}$/;
 
-const botao = (page: Page, texto: string) => page.getByRole("button", { name: texto, exact: true });
-/**
- * O verde sai do relógio do próprio celular (1,5 s de amarelo) e dura 10 s; com vários WebKit
- * abertos o quadro atrasa, e os 5 s padrão do `expect` não bastam.
- */
-const PRAZO_DO_VERDE_MS = 8000;
-const esperarVerde = (page: Page) =>
-  expect(botao(page, "JÁ!")).toBeVisible({ timeout: PRAZO_DO_VERDE_MS });
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-const meuTempo = (page: Page) => page.getByRole("img", { name: /^MEU TEMPO: / });
 const rival = (page: Page, nome: string) =>
   page.getByRole("list", { name: "RIVAIS" }).getByRole("listitem").filter({ hasText: nome });
 
@@ -76,7 +66,7 @@ test("CEN-25 · CEN-27 · CEN-28 · ESPERA, JÁ! e o tempo no display", async ({
   await tocarBotao(ana);
 
   // o tempo medido no celular, na hora (CEN-28)
-  await expect(botao(ana, "APERTOU")).toBeVisible();
+  await expect(tecla(ana, "APERTOU")).toBeVisible();
   await expect(meuTempo(ana)).toHaveAttribute("aria-label", /^MEU TEMPO: \d,\d{3}$/);
   const tempo = await lerTempo(ana);
   expect(tempo).toMatch(TEMPO);
@@ -98,11 +88,11 @@ test("CEN-29 · tocar no amarelo queima e mostra os rivais", async ({ browser })
   await mesa.jogar();
   await queimar;
 
-  await expect(botao(pedro, "QUEIMOU!")).toBeVisible();
+  await expect(tecla(pedro, "QUEIMOU!")).toBeVisible();
   await expect.poll(async () => (await lerSonda(pedro)).sons).toContain("queimou");
   // não vira verde depois do amarelo: a resposta já foi
   await pedro.waitForTimeout(1800);
-  await expect(botao(pedro, "JÁ!")).toHaveCount(0);
+  await expect(tecla(pedro, "JÁ!")).toHaveCount(0);
   await expect(pedro.getByRole("list", { name: "RIVAIS" }).getByRole("listitem")).toHaveCount(2);
   await expect(rival(pedro, "Ana")).toBeVisible();
   const id = mesa.idDe("Pedro");
@@ -133,13 +123,13 @@ test("CEN-34 · pointerdown sozinho conta o toque", async ({ browser }) => {
   await mesa.jogar();
   await esperarVerde(ana);
   // só o encostar, sem soltar: nada de pointerup nem click
-  await botao(ana, "JÁ!").dispatchEvent("pointerdown", {
+  await tecla(ana, "JÁ!").dispatchEvent("pointerdown", {
     button: 0,
     pointerType: "touch",
     isPrimary: true,
   });
 
-  await expect(botao(ana, "APERTOU")).toBeVisible();
+  await expect(tecla(ana, "APERTOU")).toBeVisible();
   const id = mesa.idDe("Ana");
   await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
   expect((await lerSonda(ana)).respostas).toBe(1);
@@ -156,7 +146,7 @@ test("CEN-36 · rodada parada mostra RODADA PARADA", async ({ browser }) => {
 
   for (const page of [ana, pedro]) {
     await expect(titulo(page)).toHaveText("RODADA PARADA");
-    await expect(botao(page, "JÁ!")).toHaveCount(0);
+    await expect(tecla(page, "JÁ!")).toHaveCount(0);
   }
   expect(mesa.retrato().rodada?.resultado?.vencedores).toEqual([]);
   mesa.fechar();

@@ -4,13 +4,11 @@
  * deste arquivo são de celular.
  */
 import { expect } from "@playwright/test";
-import { prepararSonda, tocarBotao } from "../jogador/apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e } from "../jogador/mesa.ts";
-import { entrarComoOrganizador, test } from "./apoio-mesa.ts";
-import { criarRobo } from "./robo.ts";
-
-/** O verde sai do relógio do celular (1,5 s de amarelo); com vários WebKit o quadro atrasa. */
-const PRAZO_DO_VERDE_MS = 8000;
+import { prepararSonda, tocarBotao } from "../comum/apoio-jogo.ts";
+import { entrarComoOrganizador, test } from "../comum/apoio-mesa.ts";
+import { abrirMesa, criarJogoE2e } from "../comum/mesa.ts";
+import { criarRobo } from "../comum/robo.ts";
+import { esperarVerde, titulo } from "../comum/seletores.ts";
 
 // o login, o jogo e o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s
 test.beforeEach(({ browserName }) => {
@@ -47,11 +45,9 @@ test("CEN-23, 63 · celular com a sessão do organizador entra no próprio jogo 
 
   // o organizador escala a si mesmo e joga (CEN-23)
   await mesa.escalar(["Natan", "Bia"]);
-  await expect(page.locator(".mensagem-titulo")).toHaveText("VOCÊ FOI ESCALADO!");
+  await expect(titulo(page)).toHaveText("VOCÊ FOI ESCALADO!");
   await mesa.jogar();
-  await expect(page.getByRole("button", { name: "JÁ!", exact: true })).toBeVisible({
-    timeout: PRAZO_DO_VERDE_MS,
-  });
+  await esperarVerde(page);
   await tocarBotao(page);
 
   await expect(page.getByRole("button", { name: "APERTOU", exact: true })).toBeVisible();

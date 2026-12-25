@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { SERVIDOR_E2E } from "./e2e/jogador/constantes.ts";
+import { SERVIDOR_E2E } from "./e2e/comum/constantes.ts";
 
 const noCI = Boolean(process.env.CI);
 

@@ -3,7 +3,7 @@
  * a mesa aberta acompanha sem recarregar.
  */
 import { expect } from "@playwright/test";
-import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "./apoio-mesa.ts";
+import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "../comum/apoio-mesa.ts";
 
 /** "21:40" no fuso desta máquina, o mesmo do navegador (D-77). */
 const horaDe = (ms: number) =>

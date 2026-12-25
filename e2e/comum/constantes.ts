@@ -26,7 +26,7 @@ export const JWT_E2E = [
   "e2e",
 ].join(".");
 
-/** A conta do organizador que o falso do Auth (`e2e/organizador/falsoAuth.ts`) aceita. */
+/** A conta do organizador que o falso do Auth (`e2e/comum/falsoAuth.ts`) aceita. */
 export const EMAIL_E2E = "organizador@e2e.teste";
 export const SENHA_E2E = "senha-do-e2e";
 /** A chave pública do build do e2e; o falso do Auth não a confere (não é segredo). */

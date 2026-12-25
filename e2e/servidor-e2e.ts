@@ -15,7 +15,7 @@ import { criarLog } from "../packages/server/src/log.ts";
 import { criarRepositorioMemoria } from "../packages/server/src/persistencia/memoria.ts";
 import { criarSalao, OCIOSO_MS } from "../packages/server/src/salao.ts";
 import { agendarReal, LIMITES_ALTOS } from "../packages/server/src/teste/servidor.ts";
-import { JWT_E2E, ORGANIZADOR_E2E, ORIGEM_E2E, PORTA_E2E } from "./jogador/constantes.ts";
+import { JWT_E2E, ORGANIZADOR_E2E, ORIGEM_E2E, PORTA_E2E } from "./comum/constantes.ts";
 
 const config: Config = {
   porta: PORTA_E2E,

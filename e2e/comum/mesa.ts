@@ -7,7 +7,7 @@ import { novoSegredo } from "../../packages/server/src/aleatorio.ts";
 import { type ClienteTeste, conectar } from "../../packages/server/src/teste/cliente-ws.ts";
 import { JWT_E2E, ORIGEM_E2E, SERVIDOR_E2E, WS_E2E } from "./constantes.ts";
 
-type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+export type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
 const PRAZO_PADRAO_MS = 10_000;
 
