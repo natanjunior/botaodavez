@@ -23,7 +23,8 @@ const RECONECTANDO = "Reconectando…";
 const FORA_DESTA = "Você ficou fora desta rodada";
 /**
  * A trava do servidor fecha a rodada com quem está online sem resposta: 1,5 s de amarelo, 10 s
- * de verde e 3 s de folga (`prazoDaRodada` do domain), mais a folga do CI.
+ * de verde e 3 s de folga (`prazoDaRodada` do domain), mais a folga do CI. É o teto para ver a
+ * rodada fechada.
  */
 const PRAZO_DA_TRAVA_MS = 20_000;
 
@@ -223,12 +224,17 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     expect(observador.retrato().rodada?.estado).toBe("emAndamento");
     expect(observador.retrato().rodada?.respostas[idAna]).toBeUndefined();
 
-    // online, a Ana não tem FECHAR SEM (só quem está offline tem): a trava do servidor fecha a
-    // rodada com ela como não apertou (D-65)
+    // a rede da Ana cai antes da trava (14,5 s desde o JOGAR): só quem está offline tem FECHAR
+    // SEM, e a trava não corta quem está offline (C-16b), então quem fecha é a mesa (CEN-40)
+    await redeAna.cair();
+    await expect(tecla(mesa, "FECHAR SEM ANA")).toBeVisible({ timeout: PRAZO_PRESENCA_MS });
+    expect(observador.retrato().rodada?.respostas[idAna]).toBeUndefined();
+    await tecla(mesa, "FECHAR SEM ANA").click();
     const terceira = await observador.esperar(
       (r) => r.rodada?.estado === "fechada" && r.rodada.id !== segunda.rodada?.id,
       PRAZO_DA_TRAVA_MS,
     );
+    await expect(tecla(mesa, "FECHAR SEM ANA")).toHaveCount(0);
     expect(terceira.rodada?.respostas[idAna]?.tipo).toBe("naoApertou");
     expect(terceira.rodada?.resultado?.vencedores).not.toContain(idAna);
     // nenhum retrato desde a recarga trouxe uma resposta da Ana além do não apertou do servidor
