@@ -76,7 +76,9 @@ test("CEN-04 · dois jogos na lista, cada um com o seu código, e os dois abrem"
   await expect(linhaDoJogo(page, segundo)).toHaveCount(1);
 
   for (const codigo of [primeiro, segundo]) {
-    await linhaDoJogo(page, codigo).getByRole("button", { name: "ABRIR", exact: true }).click();
+    await linhaDoJogo(page, codigo)
+      .getByRole("button", { name: /^ABRIR / })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/mesa/${codigo}$`));
     await expect(page.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
     await voltar.click();
@@ -112,6 +114,8 @@ test("CEN-55 · apagar pela lista com a confirmação digitada, e o telão abert
   context,
 }) => {
   const codigo = await criarJogoE2e();
+  // outro jogo que continua na lista: prova que ela carregou depois do reload
+  const outro = await criarJogoE2e();
   const telao = await abrirTelao(context, await linkDoTelaoE2e(codigo));
   await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
   await page.bringToFront();
@@ -139,5 +143,6 @@ test("CEN-55 · apagar pela lista com a confirmação digitada, e o telão abert
   await page.reload();
   await expect(page.getByRole("button", { name: "NOVO JOGO", exact: true })).toBeVisible();
   await expect(page.getByText("Carregando…", { exact: true })).toHaveCount(0);
+  await expect(linhaDoJogo(page, outro)).toBeVisible();
   await expect(linhaDoJogo(page, codigo)).toHaveCount(0);
 });

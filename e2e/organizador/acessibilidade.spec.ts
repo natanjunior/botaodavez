@@ -48,7 +48,7 @@ test("CEN-58, 59 · login, lista, mesa e telão sem erro do axe em claro e em es
 
   const codigo = await criarJogoE2e();
   await entrarComoOrganizador(page);
-  await expect(tecla(page, "ABRIR").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^ABRIR / }).first()).toBeVisible();
   erros.push(...(await errosDoAxe(page, "lista")));
 
   // a mesa com alguém na lista, escalado, e um pedido à espera
