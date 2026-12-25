@@ -1,0 +1,117 @@
+/** O que os testes do jogador repetem: sonda, entrada na sala, visibilidade e toque no botão. */
+import {
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
+import type { Sonda } from "../../packages/web/src/aparelho/sonda.ts";
+import { ORIGEM_E2E } from "./constantes.ts";
+import type { Mesa } from "./mesa.ts";
+
+/**
+ * Se o Wake Lock de verdade responde `"ok"` no navegador do projeto (prova do `prova.spec.ts`):
+ * o Chromium sem tela do Pixel 7 recusa o pedido; o WebKit do iPhone 14 aceita. Onde é `false`, o
+ * CEN-60 troca o `navigator.wakeLock` por um falso que conta os pedidos.
+ */
+export const WAKE_LOCK_REAL: Record<string, boolean> = {
+  "celular-android": false,
+  "celular-iphone": true,
+};
+
+/** Cria a sonda (D-68) antes de a página carregar; a pausa da revelação sai encurtada. */
+export async function prepararSonda(
+  page: Page,
+  { pausaRevelacaoMs = 300 }: { pausaRevelacaoMs?: number } = {},
+): Promise<void> {
+  await page.addInitScript((pausa) => {
+    const sonda: Sonda = {
+      sons: [],
+      travaTela: "solta",
+      confetes: 0,
+      respostas: 0,
+      pausaRevelacaoMs: pausa,
+    };
+    window.__bdvSonda = sonda;
+  }, pausaRevelacaoMs);
+}
+
+export async function lerSonda(page: Page): Promise<Sonda> {
+  const sonda = await page.evaluate(() => window.__bdvSonda);
+  if (sonda === undefined) throw new Error("Sem sonda: chame prepararSonda antes do goto");
+  return sonda;
+}
+
+/** Abre o jogo, escreve o nome, aperta ENTRAR e espera o aguardando. */
+export async function entrarNoJogo(page: Page, codigo: string, nome: string): Promise<void> {
+  await page.goto(`/${codigo}`);
+  await page.getByRole("textbox", { name: "NOME" }).fill(nome);
+  await page.getByRole("button", { name: "ENTRAR", exact: true }).click();
+  await expect(page.getByText("Aguardando o organizador aceitar…")).toBeVisible();
+}
+
+/** Os contextos abertos à mão: o Playwright só fecha sozinho o do fixture `page`. */
+const contextos = new Set<BrowserContext>();
+
+// Declarado ao importar, vale para os testes do arquivo que importa: cada teste fecha os seus.
+test.afterEach(async () => {
+  const abertos = [...contextos];
+  contextos.clear();
+  await Promise.all(abertos.map((c) => c.close()));
+});
+
+/** Uma página num contexto novo, com o aparelho do projeto (e token novo, sem nada guardado). */
+export async function paginaDoAparelho(browser: Browser): Promise<Page> {
+  // `trace` e `defaultBrowserType` são do projeto, não do contexto; o `baseURL` é obrigatório,
+  // senão o `page.goto("/<codigo>")` falha
+  const { trace: _trace, defaultBrowserType: _tipo, ...uso } = test.info().project.use;
+  const contexto = await browser.newContext({
+    ...(uso as BrowserContextOptions),
+    baseURL: ORIGEM_E2E,
+  });
+  contextos.add(contexto);
+  return contexto.newPage();
+}
+
+/**
+ * Um jogador num contexto novo (aparelho do projeto, token novo), aceito pela mesa e com a luz
+ * ONLINE à vista. O "OFFLINE" também está no DOM (`aria-hidden`): por isso o `toBeVisible`.
+ */
+export async function jogadorNaSala(
+  browser: Browser,
+  mesa: Mesa,
+  codigo: string,
+  nome: string,
+): Promise<Page> {
+  const page = await paginaDoAparelho(browser);
+  await prepararSonda(page);
+  await entrarNoJogo(page, codigo, nome);
+  await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
+  await mesa.aceitar(nome);
+  await expect(page.getByText("ONLINE", { exact: true })).toBeVisible();
+  return page;
+}
+
+/** Redefine `document.visibilityState` e dispara o `visibilitychange`. */
+async function visibilidade(page: Page, estado: "hidden" | "visible"): Promise<void> {
+  await page.evaluate((valor) => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => valor });
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      get: () => valor === "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, estado);
+}
+
+export const ocultar = (page: Page) => visibilidade(page, "hidden");
+export const mostrar = (page: Page) => visibilidade(page, "visible");
+
+/** O `pointerdown` de um dedo no botão da rodada (a reação sai no `pointerdown`, não no click). */
+export async function tocarBotao(page: Page): Promise<void> {
+  await page
+    .getByRole("button", { name: "JÁ!" })
+    .dispatchEvent("pointerdown", { button: 0, pointerType: "touch", isPrimary: true });
+}

@@ -9,9 +9,18 @@ import { defineConfig } from "vitest/config";
  */
 export const ALVO_CSS = ["chrome123", "firefox120", "safari17.5"];
 
+/**
+ * O servidor por trás de `/api` e `/ws`, no dev e no preview; o e2e aponta para o servidor em
+ * memória (`BDV_PROXY`). Sem `changeOrigin`: o `Origin` do navegador passa como está.
+ */
+const ALVO = process.env.BDV_PROXY ?? "http://localhost:8787";
+const PROXY = { "/api": ALVO, "/ws": { target: ALVO, ws: true } };
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: { cssTarget: ALVO_CSS },
+  server: { proxy: PROXY },
+  preview: { proxy: PROXY },
   test: { environment: "jsdom", setupFiles: ["./src/teste/preparar.ts"] },
 });

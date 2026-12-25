@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("abre o app e mostra a versão", async ({ page }) => {
+test("abre o app e mostra ENTRAR NO JOGO", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Botão da Vez 2.1.0" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO", exact: true })).toBeVisible();
 });
 
 test("CEN-59 · claro e escuro no app", async ({ page }) => {

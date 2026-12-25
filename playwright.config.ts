@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { SERVIDOR_E2E } from "./e2e/jogador/constantes.ts";
 
 const noCI = Boolean(process.env.CI);
 
@@ -14,13 +15,21 @@ export default defineConfig({
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+      // o jogador é de celular: o desktop não roda e2e/jogador/
+      testIgnore: /jogador\//,
     },
   ],
   webServer: [
     {
+      command: "node e2e/servidor-e2e.ts",
+      url: `${SERVIDOR_E2E}/saude`,
+      reuseExistingServer: false,
+    },
+    {
       command: "pnpm --filter @bdv/web preview --port 4173 --strictPort",
       url: "http://localhost:4173",
       reuseExistingServer: !noCI,
+      env: { BDV_PROXY: SERVIDOR_E2E },
     },
     {
       command: "pnpm --filter @bdv/web preview:vitrine --port 4174 --strictPort",
