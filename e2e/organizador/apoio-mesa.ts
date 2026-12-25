@@ -2,6 +2,7 @@
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 import { prepararSonda, test as testeDoJogador } from "../jogador/apoio-jogo.ts";
 import { EMAIL_E2E, JWT_E2E, ORIGEM_E2E, SENHA_E2E, SERVIDOR_E2E } from "../jogador/constantes.ts";
+import { criarJogoE2e } from "../jogador/mesa.ts";
 import { type FalsoAuth, instalarFalsoAuth } from "./falsoAuth.ts";
 import { criarRobo, fecharRobos, type Robo } from "./robo.ts";
 
@@ -35,6 +36,28 @@ export async function entrarComoOrganizador(page: Page): Promise<FalsoAuth> {
 export async function abrirMesaNaPagina(page: Page, codigo: string): Promise<void> {
   await page.goto(`/mesa/${codigo}`);
   await expect(page.getByRole("heading", { level: 2, name: /^RODADA/ })).toBeVisible();
+}
+
+/** Entra, cria um jogo e abre a mesa dele; devolve o código. */
+export async function mesaNova(page: Page): Promise<string> {
+  await entrarComoOrganizador(page);
+  const codigo = await criarJogoE2e();
+  await abrirMesaNaPagina(page, codigo);
+  return codigo;
+}
+
+/** Uma tecla da página pelo nome inteiro. */
+export function tecla(page: Page, nome: string): Locator {
+  return page.getByRole("button", { name: nome, exact: true });
+}
+
+/** ESCALAR cada um pela linha, espera a JOGAR destravar e começa a rodada pelo clique. */
+export async function jogarCom(page: Page, nomes: readonly string[]): Promise<void> {
+  for (const nome of nomes) await tecla(page, `ESCALAR ${nome}`).click();
+  const jogar = tecla(page, "JOGAR");
+  await expect(jogar).not.toHaveAttribute("aria-disabled", "true");
+  await jogar.click();
+  await expect(tecla(page, "PARAR")).toBeVisible();
 }
 
 /** A linha do jogador no bloco JOGADORES, achada pelo nome inteiro. */

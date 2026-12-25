@@ -3,23 +3,8 @@
  * o celular pediria, e a mesa responde pelas teclas da tela.
  */
 import { expect, type Page } from "@playwright/test";
-import { criarJogoE2e } from "../jogador/mesa.ts";
-import {
-  abrirMesaNaPagina,
-  entrarComoOrganizador,
-  entrarPelaMesa,
-  linhaDoJogador,
-  test,
-} from "./apoio-mesa.ts";
+import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "./apoio-mesa.ts";
 import { criarRobo } from "./robo.ts";
-
-/** Entra, cria um jogo e abre a mesa dele; devolve o código. */
-async function mesaNova(page: Page): Promise<string> {
-  await entrarComoOrganizador(page);
-  const codigo = await criarJogoE2e();
-  await abrirMesaNaPagina(page, codigo);
-  return codigo;
-}
 
 const tecla = (page: Page, nome: string) => page.getByRole("button", { name: nome, exact: true });
 

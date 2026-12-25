@@ -2,23 +2,8 @@
  * JOGADORES na mesa de verdade (CEN-18, 19, 64, 65): o robô cai, volta, é tirado e troca de nome, e
  * a mesa aberta acompanha sem recarregar.
  */
-import { expect, type Page } from "@playwright/test";
-import { criarJogoE2e } from "../jogador/mesa.ts";
-import {
-  abrirMesaNaPagina,
-  entrarComoOrganizador,
-  entrarPelaMesa,
-  linhaDoJogador,
-  test,
-} from "./apoio-mesa.ts";
-
-/** Entra, cria um jogo e abre a mesa dele; devolve o código. */
-async function mesaNova(page: Page): Promise<string> {
-  await entrarComoOrganizador(page);
-  const codigo = await criarJogoE2e();
-  await abrirMesaNaPagina(page, codigo);
-  return codigo;
-}
+import { expect } from "@playwright/test";
+import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "./apoio-mesa.ts";
 
 /** "21:40" no fuso desta máquina, o mesmo do navegador (D-77). */
 const horaDe = (ms: number) =>
