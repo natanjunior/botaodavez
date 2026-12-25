@@ -24,7 +24,10 @@ export type EstadoConexao = "conectando" | "aberta" | "reconectando" | "fechada"
 export type MetaMensagem = {
   /** Instante de chegada, na base do `performance.now()`. */
   chegada: number;
-  /** Número da conexão em que a mensagem chegou: 1 na primeira abertura, e sobe a cada uma. */
+  /**
+   * Número da conexão em que a mensagem chegou: único na página (a memória da página compara
+   * números de conexões diferentes), e sobe a cada abertura, também entre conexões criadas.
+   */
   conexao: number;
 };
 
@@ -46,6 +49,12 @@ export type Conexao = {
   estado(): EstadoConexao;
   aoMudarEstado(f: (e: EstadoConexao, codigoFechamento: number | null) => void): () => void;
 };
+
+/**
+ * Conta as aberturas de todas as conexões da página: o `reabrir`, a troca de código e a rota que
+ * remonta criam outra conexão, e o número não pode recomeçar (a memória da página é de módulo).
+ */
+let conexoesDaPagina = 0;
 
 /** Espera depois de um 4429 que não veio com `esperarMs`. */
 const ESPERA_LIMITE_PADRAO_MS = 60_000;
@@ -105,8 +114,8 @@ export function criarConexao(p: {
   let abertura = 0;
   /** A abertura cujo `ola` já saiu: antes disso, `enviar` devolve `false`. */
   let olaEnviadoNaAbertura = -1;
-  /** Conta só os `onopen` (o `abertura` também sobe no `onclose`): o `meta.conexao`. */
-  let conexoes = 0;
+  /** O número desta abertura na página (só no `onopen`; o `abertura` também sobe no `onclose`). */
+  let numeroDestaConexao = 0;
 
   function mudar(novo: EstadoConexao, codigo: number | null) {
     estado = novo;
@@ -178,7 +187,8 @@ export function criarConexao(p: {
 
   socket.onopen = () => {
     abertura += 1;
-    conexoes += 1;
+    conexoesDaPagina += 1;
+    numeroDestaConexao = conexoesDaPagina;
     fimEsperaLimite = 0;
     const daAbertura = abertura;
     ultimaCarga = null;
@@ -217,7 +227,7 @@ export function criarConexao(p: {
       evento.timeStamp > 0 && evento.timeStamp <= agoraMonotonico
         ? evento.timeStamp
         : agoraMonotonico;
-    const meta: MetaMensagem = { chegada, conexao: conexoes };
+    const meta: MetaMensagem = { chegada, conexao: numeroDestaConexao };
     const m = interpretar(evento.data);
     if (m === null) {
       log("mensagem inválida do servidor ignorada");

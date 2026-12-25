@@ -418,9 +418,11 @@ test("o retrato vem com a chegada e o número da conexão", async () => {
   WebSocketFalso.ultima().abrir();
   agora = 900;
   receberCom(WebSocketFalso.ultima(), retrato("A", 1), 0);
+  const n = metas[0]?.conexao ?? 0;
+  expect(n).toBeGreaterThan(0);
   expect(metas).toEqual([
-    { chegada: 40, conexao: 1 },
-    { chegada: 900, conexao: 2 },
+    { chegada: 40, conexao: n },
+    { chegada: 900, conexao: n + 1 },
   ]);
   conexao.fechar();
 });
@@ -434,7 +436,7 @@ test("carimbo fora da base do relógio é trocado pelo relógio", async () => {
   await passar();
   WebSocketFalso.ultima().abrir();
   receberCom(WebSocketFalso.ultima(), retrato("A", 1), 1_700_000_000_000);
-  expect(metas).toEqual([{ chegada: 250, conexao: 1 }]);
+  expect(metas).toEqual([{ chegada: 250, conexao: expect.any(Number) }]);
   conexao.fechar();
 });
 

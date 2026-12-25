@@ -81,16 +81,17 @@ test("expõe conexaoN junto do retrato", async () => {
     ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
   );
   expect(result.current.retrato).toEqual(ENTRAR);
-  expect(result.current.conexaoN).toBe(1);
+  const primeira = result.current.conexaoN;
+  expect(primeira).toBeGreaterThan(0);
 
   act(() => ws.fecharDoServidor(1011));
   const segundo = await abrirSocket(2);
-  // ainda o retrato da conexão 1, até chegar um da 2
-  expect(result.current.conexaoN).toBe(1);
+  // ainda o retrato da primeira conexão, até chegar um da segunda
+  expect(result.current.conexaoN).toBe(primeira);
   act(() =>
     segundo.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
   );
-  expect(result.current.conexaoN).toBe(2);
+  expect(result.current.conexaoN).toBe(primeira + 1);
   unmount();
 });
 
@@ -138,7 +139,11 @@ test("aoRetrato roda antes do render com o retrato", async () => {
   act(() =>
     ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
   );
-  expect(aoRetrato).toHaveBeenCalledWith(ENTRAR, expect.objectContaining({ conexao: 1 }));
+  expect(aoRetrato).toHaveBeenCalledWith(
+    ENTRAR,
+    expect.objectContaining({ conexao: result.current.conexaoN }),
+  );
+  expect(result.current.conexaoN).toBeGreaterThan(0);
   expect(vistos).toEqual([null]);
   expect(metas[0]?.chegada).toBeGreaterThan(0);
   expect(result.current.retrato).toEqual(ENTRAR);
@@ -160,6 +165,40 @@ test("reabrir abre uma conexão nova", async () => {
   expect(nova).not.toBe(ws);
   expect(result.current.estado).toBe("aberta");
   unmount();
+});
+
+test("depois de reabrir, o conexaoN do primeiro retrato é maior que o anterior", async () => {
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  act(() =>
+    ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
+  );
+  const anterior = result.current.conexaoN;
+  expect(anterior).toBeGreaterThan(0);
+  act(() => result.current.reabrir());
+  const nova = await abrirSocket(2);
+  act(() =>
+    nova.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
+  );
+  expect(result.current.conexaoN).toBeGreaterThan(anterior);
+  unmount();
+});
+
+test("cada conexão criada continua a contagem da página", async () => {
+  const um = montarHook();
+  const ws1 = await abrirSocket(1);
+  act(() =>
+    ws1.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
+  );
+  const anterior = um.result.current.conexaoN;
+  um.unmount();
+  const dois = montarHook();
+  const ws2 = await abrirSocket(2);
+  act(() =>
+    ws2.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: ENTRAR }),
+  );
+  expect(dois.result.current.conexaoN).toBeGreaterThan(anterior);
+  dois.unmount();
 });
 
 test("suspender e retomar passam para a conexão", async () => {
