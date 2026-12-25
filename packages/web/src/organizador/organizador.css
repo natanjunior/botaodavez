@@ -122,3 +122,46 @@
 .jogo-sem-link {
   margin: 0;
 }
+
+/* Bloco RODADA: display, avisos e a fileira de teclas, de cima para baixo. */
+.rodada-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.rodada-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+/* A tecla grande, com o motivo ou a consequência embaixo, e o atalho impresso ao lado. */
+.rodada-tecla {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.rodada-tecla-corpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rodada-atalho {
+  /* Centrado na altura da tecla grande (72 px). */
+  margin-top: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--tinta-suave);
+  border-radius: 2px;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-rotulo);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+}
+.rodada-consequencia {
+  max-width: 28rem;
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}

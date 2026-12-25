@@ -1,5 +1,5 @@
 import type { MensagemCliente } from "@bdv/domain";
-import { act, fireEvent, renderHook, screen, within } from "@testing-library/react";
+import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { vistoPorUltimo } from "./formato.ts";
 import {
@@ -104,8 +104,9 @@ test("foco na lista quando a linha some", async () => {
   await act(async () =>
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "TIRAR" })),
   );
-  // A janela devolve o foco à lixeira, que ainda existe até o retrato chegar.
-  expect(document.activeElement).toBe(tecla("Tirar Pedro do jogo"));
+  // A janela devolve o foco à lixeira, que ainda existe até o retrato chegar. O Radix devolve o
+  // foco num `setTimeout(0)` depois de fechar: esperar, em vez de contar com a ordem dos timers.
+  await waitFor(() => expect(document.activeElement).toBe(tecla("Tirar Pedro do jogo")));
   receberRetrato(ws, { jogadores: [ANA, BIA], escalacao: [] });
   expect(document.activeElement).toBe(screen.getByRole("group", { name: "JOGADORES" }));
 });

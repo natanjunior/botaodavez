@@ -63,6 +63,16 @@ export const SEM_CONEXAO = "Sem conexão com o servidor";
 export const SEM_VENCEDOR = "Sem vencedor";
 export const CONSEQUENCIA_EMPATE = "Jogar de novo deixa o empate sem vencedor.";
 export const DIVIDIR_DOIS = "OS DOIS GANHAM";
+export const ESCALADOS = "ESCALADOS";
+export const ESCALE_QUEM = "Escale quem vai disputar";
+export const JOGAR = "JOGAR";
+export const JOGAR_OUTRA_VEZ = "JOGAR OUTRA VEZ";
+export const PARAR = "PARAR";
+export const DESEMPATAR = "DESEMPATAR";
+export const TROCAR_JOGADORES = "TROCAR JOGADORES";
+/** O atalho impresso ao lado da tecla (D-75). */
+export const ATALHO_ESPACO = "ESPAÇO";
+export const ATALHO_ESC = "ESC";
 
 /** "Ana está offline" · "Ana e Pedro estão offline". */
 export function estaoOffline(nomes: readonly string[]): string {

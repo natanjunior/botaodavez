@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useMemo, useRef } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
@@ -10,6 +10,7 @@ import { BlocoJogadores } from "./BlocoJogadores.tsx";
 import { BlocoJogo } from "./BlocoJogo.tsx";
 import { BlocoPedidos } from "./BlocoPedidos.tsx";
 import { BlocoPlacar } from "./BlocoPlacar.tsx";
+import { BlocoRodada } from "./BlocoRodada.tsx";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
 import { useTituloDaPagina } from "./PaginaOrganizador.tsx";
@@ -39,8 +40,8 @@ type PropsMesa = {
 
 /**
  * A mesa de controle (T9, spec §6.4): a conexão, os avisos do topo e o rack. Só monta com
- * sessão (o portão da `PaginaOrganizador`). O bloco RODADA chega na Task 11; aqui, PEDIDOS PARA
- * ENTRAR, JOGADORES, o JOGO, o PLACAR e o fim de jogo. O rascunho da escalação (`useEscalacao`)
+ * sessão (o portão da `PaginaOrganizador`). No rack: RODADA, PEDIDOS PARA ENTRAR, JOGADORES, o
+ * JOGO e o PLACAR; e o fim de jogo. O rascunho da escalação (`useEscalacao`)
  * e o `listaRef` dos JOGADORES moram aqui: a RODADA usa os mesmos (JOGAR SEM, TROCAR JOGADORES).
  */
 export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
@@ -63,6 +64,15 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conectada,
   });
   const listaJogadores = useRef<HTMLDivElement>(null);
+  // Os atalhos (Task 12) apertam estas teclas; até lá, nenhuma afunda (Ruling 4).
+  const teclaJogar = useRef<HTMLButtonElement>(null);
+  const teclaParar = useRef<HTMLButtonElement>(null);
+  const { limpar } = escalar;
+  /** TROCAR JOGADORES: escalação vazia e o foco na lista, para escalar os próximos (D-74). */
+  const trocarJogadores = useCallback(() => {
+    limpar();
+    listaJogadores.current?.focus();
+  }, [limpar]);
 
   const voltar = () => void navegar({ to: "/mesa" });
   const teclaVoltar = <Tecla onClick={voltar}>{VOLTAR_AOS_JOGOS}</Tecla>;
@@ -104,7 +114,15 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conteudo = (
       <div className="rack">
         <div className="rack-principal">
-          {/* RODADA (Task 11) */}
+          <BlocoRodada
+            vista={vista}
+            comandar={comandar}
+            escalar={escalar}
+            aoTrocarJogadores={trocarJogadores}
+            teclaJogar={teclaJogar}
+            teclaParar={teclaParar}
+            afundada={null}
+          />
           <BlocoPedidos pedidos={vista.pedidos} comandar={comandar} semConexao={vista.semConexao} />
           <BlocoJogadores
             linhas={vista.linhas}
