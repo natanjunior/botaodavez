@@ -16,3 +16,8 @@ test-results/
 # logs e sistema
 *.log
 .DS_Store
+
+# supabase local
+supabase/signing_keys.json
+supabase/.temp
+supabase/.branches

@@ -7,7 +7,5 @@ export default defineConfig({
     testTimeout: 20000,
     hookTimeout: 30000,
     globalSetup: "src/teste/preparar-integracao.ts",
-    // ainda não há testes de integração
-    passWithNoTests: true,
   },
 });
