@@ -29,8 +29,18 @@ export type Repositorio = {
   carregarJogo(codigo: string, agora: number): Promise<RegistroJogo | null>;
   /** Sem os apagados, mais novos primeiro. */
   listarJogos(organizadorId: string): Promise<ResumoJogo[]>;
-  /** Grava a diferença entre os dois estados e, pelos eventos, sessões e presença. */
-  gravar(anterior: EstadoJogo, novo: EstadoJogo, eventos: Evento[], agora: number): Promise<void>;
+  /**
+   * Grava a diferença entre os dois estados e, pelos eventos, sessões e presença. `instantes[i]`
+   * é quando o `eventos[i]` aconteceu (a fila junta numa gravação eventos de vários momentos);
+   * sem ele, todos contam em `agora`.
+   */
+  gravar(
+    anterior: EstadoJogo,
+    novo: EstadoJogo,
+    eventos: Evento[],
+    agora: number,
+    instantes?: readonly number[],
+  ): Promise<void>;
   marcarApagado(codigo: string, agora: number): Promise<void>;
   trocarSegredoTelao(codigo: string, segredo: string): Promise<void>;
 };

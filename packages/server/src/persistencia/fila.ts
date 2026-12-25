@@ -43,6 +43,8 @@ export function criarFila(p: {
   let ultimoGravado = p.estadoGravado;
   let atual = p.estadoGravado;
   let eventosPendentes: Evento[] = [];
+  /** O `agora` do `enfileirar` que trouxe cada evento pendente, na mesma posição. */
+  let instantesPendentes: number[] = [];
   let agoraAtual = deps.agora();
   /** Gravação em curso ou esperando a próxima tentativa. */
   let emCurso = false;
@@ -84,14 +86,16 @@ export function criarFila(p: {
     // Instantâneo deste momento: o que chegar durante o `await` fica para a próxima volta.
     const instantaneo = atual;
     const eventos = eventosPendentes.slice();
+    const instantes = instantesPendentes.slice();
     try {
-      await repositorio.gravar(ultimoGravado, instantaneo, eventos, agoraAtual);
+      await repositorio.gravar(ultimoGravado, instantaneo, eventos, agoraAtual, instantes);
     } catch (e) {
       falhou(e);
       return;
     }
     ultimoGravado = instantaneo;
     eventosPendentes = eventosPendentes.slice(eventos.length);
+    instantesPendentes = instantesPendentes.slice(eventos.length);
     erros = 0;
     outrosErros = 0;
     desistiu = false;
@@ -136,6 +140,7 @@ export function criarFila(p: {
       atual = novo;
       agoraAtual = agora;
       eventosPendentes.push(...eventos);
+      instantesPendentes.push(...eventos.map(() => agora));
       // Também recomeça depois de desistir: a mudança nova ganha outras 5 tentativas.
       if (!emCurso && !parado && temPendencia()) {
         emCurso = true;

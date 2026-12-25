@@ -154,8 +154,13 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
     novo: EstadoJogo,
     eventos: Evento[],
     agora: number,
+    instantes: readonly number[] = [],
   ): Promise<void> {
     const codigo = novo.codigo;
+    /** Cada evento no próprio instante; sem ele, no `agora` da gravação. */
+    const quandoDe = (i: number) => instante(instantes[i] ?? agora);
+    const iEncerrou = eventos.findIndex((e) => e.tipo === "jogoEncerrado");
+    const encerradoEm = iEncerrou === -1 ? instante(agora) : quandoDe(iEncerrou);
     if (
       anterior.nome !== novo.nome ||
       !mesmosItens(anterior.escalacao, novo.escalacao) ||
@@ -166,7 +171,7 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
           nome = ${novo.nome},
           escalacao = ${novo.escalacao}::text[],
           encerrado_em = case when ${novo.encerrado}::boolean
-            then coalesce(encerrado_em, ${instante(agora)}::timestamptz) end
+            then coalesce(encerrado_em, ${encerradoEm}::timestamptz) end
         where codigo = ${codigo}`;
     }
 
@@ -237,12 +242,13 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
     }
 
     // Sessões e presença vêm dos eventos; os `where not exists` deixam a regravação inofensiva.
-    for (const evento of eventos) {
+    for (const [i, evento] of eventos.entries()) {
+      const quando = quandoDe(i);
       switch (evento.tipo) {
         case "entradaAceita":
           await tx`
             insert into sessoes (participacao, inicio)
-            select ${evento.participacaoId}, ${instante(agora)}::timestamptz
+            select ${evento.participacaoId}, ${quando}::timestamptz
             where not exists (
               select 1 from sessoes where participacao = ${evento.participacaoId} and fim is null
             )`;
@@ -250,12 +256,12 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
         case "jogadorSaiu":
         case "jogadorRemovido":
           await tx`
-            update sessoes set fim = ${instante(agora)}::timestamptz
+            update sessoes set fim = ${quando}::timestamptz
             where participacao = ${evento.participacaoId} and fim is null`;
           break;
         case "jogoEncerrado":
           await tx`
-            update sessoes set fim = ${instante(agora)}::timestamptz
+            update sessoes set fim = ${quando}::timestamptz
             where fim is null
               and participacao in (select id from participacoes where jogo = ${codigo})`;
           break;
@@ -387,13 +393,17 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
           if (registro.apagado) return registro;
 
           // O reinício vira um corte: fecham-se as sessões abertas e cada ativo ganha uma nova
-          // (RN-68); quem ficou online ganha a transição para offline. Tudo no instante da carga.
+          // (RN-68), salvo se o jogo já terminou; quem ficou online ganha a transição para
+          // offline. Tudo no instante da carga.
           const quando = instante(agora);
           await tx`
             update sessoes set fim = ${quando}::timestamptz
             where fim is null
               and participacao in (select id from participacoes where jogo = ${codigo})`;
-          const ativos = linhasParticipacoes.filter((l) => l.estado === "ativo").map((l) => l.id);
+          const ativos =
+            jogo.encerrado_em === null
+              ? linhasParticipacoes.filter((l) => l.estado === "ativo").map((l) => l.id)
+              : [];
           if (ativos.length > 0)
             await tx`
               insert into sessoes (participacao, inicio)
@@ -434,9 +444,9 @@ export function criarRepositorioPostgres(sql: Sql): Repositorio {
         }));
       }),
 
-    gravar: (anterior, novo, eventos, agora) =>
+    gravar: (anterior, novo, eventos, agora, instantes) =>
       protegido(async () => {
-        await sql.begin((tx) => gravarDiferenca(tx, anterior, novo, eventos, agora));
+        await sql.begin((tx) => gravarDiferenca(tx, anterior, novo, eventos, agora, instantes));
       }),
 
     marcarApagado: (codigo, agora) =>

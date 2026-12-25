@@ -9,7 +9,9 @@ import {
 } from "@bdv/domain";
 import type { Sql } from "postgres";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
+import { depsFalsas, relogioFalso } from "../cerebro/falsos.ts";
 import { criarOrganizador, envSupabase, limparBanco } from "../teste/supabase.ts";
+import { criarFila } from "./fila.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./postgres.ts";
 import { BancoIndisponivel, type Repositorio } from "./repositorio.ts";
 
@@ -243,6 +245,40 @@ test("sessão abre ao aceitar e fecha ao sair, tirar e encerrar", async () => {
   const carregado = await carregar("K7M4Q", t(9000));
   expect(carregado.encerrado).toBe(true);
   expect((await repo.listarJogos(organizadorId))[0]?.encerrado).toBe(true);
+  // a carga de um jogo encerrado não reabre sessão
+  expect(await sessoes("ana")).toEqual([[t(100), t(400)]]);
+});
+
+test("eventos acumulados na queda gravam cada um no próprio instante", async () => {
+  const pedido = await aplicar(await novoJogo(), [[SISTEMA, pedir("ana", "Ana"), t(50)]]);
+  let foraDoAr = true;
+  const comQueda: Repositorio = {
+    ...repo,
+    gravar: (...args) =>
+      foraDoAr ? Promise.reject(new BancoIndisponivel()) : repo.gravar(...args),
+  };
+  const deps = depsFalsas({}, relogioFalso(t(100)));
+  const fila = criarFila({
+    repositorio: comQueda,
+    deps,
+    estadoGravado: pedido,
+    limite: 500,
+    aoMudar: () => {},
+  });
+  // aceita em t(100) e sai em t(300), os dois com o banco fora
+  const aceito = reduzir(pedido, ORGANIZADOR, aceitar("ana"), t(100));
+  if (!aceito.ok) throw new Error("aceitar recusado");
+  fila.enfileirar(pedido, aceito.estado, aceito.eventos, t(100));
+  await new Promise((ok) => setImmediate(ok));
+  deps.relogio.avancar(200);
+  const saiu = reduzir(aceito.estado, jogador("ana"), { tipo: "sair" }, t(300));
+  if (!saiu.ok) throw new Error("sair recusado");
+  fila.enfileirar(aceito.estado, saiu.estado, saiu.eventos, t(300));
+  foraDoAr = false;
+  deps.relogio.avancar(1000);
+  await expect.poll(() => fila.vazia()).toBe(true);
+  expect(await sessoes("ana")).toEqual([[t(100), t(300)]]);
+  fila.parar();
 });
 
 test("presença grava só transições e vistoPorUltimo volta", async () => {

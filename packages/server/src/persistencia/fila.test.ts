@@ -343,3 +343,36 @@ test("fila parada fica em silêncio quando a gravação em curso falha", async (
   expect(m.mudancas.n).toBe(0);
   expect(m.deps.relogio.pendentes()).toBe(0);
 });
+
+test("eventos acumulados na queda levam cada um o instante do próprio enfileirar", async () => {
+  const deps = depsFalsas();
+  const memoria = criarRepositorioMemoria();
+  const criado = criarJogo({ codigo: "K7M4Q", nome: "Natal" });
+  const pedido = aplicar(criado, SISTEMA, pedir("ana")).estado;
+  await memoria.criarJogo({ estado: pedido, organizadorId: "org", segredoTelao: "s", agora: 0 });
+  const recebidos: { eventos: string[]; instantes: readonly number[] | undefined }[] = [];
+  let falhas = 1;
+  const repositorio: Repositorio = {
+    ...memoria,
+    async gravar(anterior, novo, eventos, agora, instantes) {
+      if (falhas > 0) {
+        falhas -= 1;
+        throw new BancoIndisponivel();
+      }
+      recebidos.push({ eventos: eventos.map((e) => e.tipo), instantes });
+      await memoria.gravar(anterior, novo, eventos, agora, instantes);
+    },
+  };
+  const fila = criarFila({ repositorio, deps, estadoGravado: pedido, limite: 500, aoMudar() {} });
+  const m = { fila, deps };
+  deps.relogio.avancar(100);
+  const aceito = passar(m, pedido, ORGANIZADOR, { tipo: "aceitar", participacaoId: "ana" });
+  await assentar(); // a primeira tentativa falha: espera de 500 ms
+  deps.relogio.avancar(200);
+  passar(m, aceito, { tipo: "jogador", participacaoId: "ana" }, { tipo: "sair" });
+  deps.relogio.avancar(300);
+  await assentar();
+  expect(fila.vazia()).toBe(true);
+  // uma gravação só, cada evento no instante em que aconteceu, não no da última mudança
+  expect(recebidos).toEqual([{ eventos: ["entradaAceita", "jogadorSaiu"], instantes: [100, 300] }]);
+});
