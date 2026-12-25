@@ -3,9 +3,9 @@ import {
   type Browser,
   type BrowserContext,
   type BrowserContextOptions,
+  test as base,
   expect,
   type Page,
-  test,
 } from "@playwright/test";
 import type { Sonda } from "../../packages/web/src/aparelho/sonda.ts";
 import { ORIGEM_E2E } from "./constantes.ts";
@@ -55,18 +55,30 @@ export async function entrarNoJogo(page: Page, codigo: string, nome: string): Pr
 /** Os contextos abertos à mão: o Playwright só fecha sozinho o do fixture `page`. */
 const contextos = new Set<BrowserContext>();
 
-// Declarado ao importar, vale para os testes do arquivo que importa: cada teste fecha os seus.
-test.afterEach(async () => {
-  const abertos = [...contextos];
-  contextos.clear();
-  await Promise.all(abertos.map((c) => c.close()));
+/**
+ * O `test` dos specs do jogador: uma fixture automática fecha, ao fim de cada teste, os contextos
+ * que o `paginaDoAparelho` abriu. Um `test.afterEach` no topo deste módulo só valeria para o
+ * primeiro arquivo que o importa (o módulo fica em cache no processo do worker); a fixture vale
+ * para todo teste que usa este `test`.
+ */
+export const test = base.extend<{ fecharContextos: undefined }>({
+  fecharContextos: [
+    // biome-ignore lint/correctness/noEmptyPattern: o Playwright exige a desestruturação das fixtures
+    async ({}, use) => {
+      await use(undefined);
+      const abertos = [...contextos];
+      contextos.clear();
+      await Promise.all(abertos.map((c) => c.close()));
+    },
+    { auto: true },
+  ],
 });
 
 /** Uma página num contexto novo, com o aparelho do projeto (e token novo, sem nada guardado). */
 export async function paginaDoAparelho(browser: Browser): Promise<Page> {
   // `trace` e `defaultBrowserType` são do projeto, não do contexto; o `baseURL` é obrigatório,
   // senão o `page.goto("/<codigo>")` falha
-  const { trace: _trace, defaultBrowserType: _tipo, ...uso } = test.info().project.use;
+  const { trace: _trace, defaultBrowserType: _tipo, ...uso } = base.info().project.use;
   const contexto = await browser.newContext({
     ...(uso as BrowserContextOptions),
     baseURL: ORIGEM_E2E,

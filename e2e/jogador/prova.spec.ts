@@ -5,8 +5,14 @@
  * `offline` em 2000 ms (o socket aberto não cai com a rede do contexto), e o `routeWebSocket`
  * passou nos dois.
  */
-import { expect, type Page, test } from "@playwright/test";
-import { entrarNoJogo, jogadorNaSala, paginaDoAparelho, prepararSonda } from "./apoio-jogo.ts";
+import { expect, type Page } from "@playwright/test";
+import {
+  entrarNoJogo,
+  jogadorNaSala,
+  paginaDoAparelho,
+  prepararSonda,
+  test,
+} from "./apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "./mesa.ts";
 import { controlarRede, type ModoRede } from "./rede.ts";
 
