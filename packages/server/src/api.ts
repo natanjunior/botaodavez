@@ -16,6 +16,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { routePath } from "hono/route";
 import * as v from "valibot";
 import { novoSegredo as novoSegredoPadrao } from "./aleatorio.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
@@ -86,11 +87,15 @@ export function criarApi(p: {
   const api = new Hono<AmbienteApi>();
 
   api.onError((erro, c) => {
-    if (erro instanceof BancoIndisponivel) return c.json({ erro: "bancoIndisponivel" }, 503);
-    // Só o nome e a mensagem: nada do pedido (JWT, corpo) vai para o log.
+    // Só o método e a rota registrada (com `:codigo`, não o código): nada do pedido (cabeçalhos,
+    // JWT, corpo) vai para o log.
+    const pedido = { metodo: c.req.method, rota: routePath(c) };
+    if (erro instanceof BancoIndisponivel) {
+      log.aviso("bancoIndisponivel", pedido);
+      return c.json({ erro: "bancoIndisponivel" }, 503);
+    }
     log.erro("erroApi", {
-      metodo: c.req.method,
-      rota: c.req.path,
+      ...pedido,
       mensagem: erro instanceof Error ? `${erro.name}: ${erro.message}` : String(erro),
     });
     return c.json({ erro: "interno" }, 500);
@@ -156,6 +161,8 @@ export function criarApi(p: {
     const jogo = await salao.obter(codigo);
     if (jogo === null) return naoExiste(c);
     try {
+      // O jogo de outro organizador chega a ser carregado na memória, e a demora pode diferir da
+      // de um código inexistente. Aceito: a existência do código já é observável pelo WebSocket.
       if (jogo.organizadorId !== c.get("organizadorId")) return naoExiste(c);
       return await fn(jogo, codigo);
     } finally {

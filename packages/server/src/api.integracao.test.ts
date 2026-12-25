@@ -324,6 +324,13 @@ describe("telão", () => {
     const outroProcesso = await subir();
     const doBanco = await chamar(outroProcesso, "GET", `/jogos/${codigo}/telao`);
     expect(await doBanco.json()).toEqual({ link });
+
+    // nenhum dos dois segredos vai para o log
+    for (const servidor of [s, outroProcesso]) {
+      const log = servidor.linhasDoLog.join("\n");
+      expect(log).not.toContain(antigo);
+      expect(log).not.toContain(segredoDe(link));
+    }
   });
 });
 
@@ -468,6 +475,10 @@ describe("erros", () => {
       expect({ metodo, caminho, status: r.status }).toEqual({ metodo, caminho, status: 503 });
       expect(await r.json()).toEqual({ erro: "bancoIndisponivel" });
     }
-    expect(s.linhasDoLog.join("\n")).not.toContain(dono.jwt);
+    const log = s.linhasDoLog.join("\n");
+    expect(log).not.toContain(dono.jwt);
+    const avisos = s.linhasDoLog.filter((l) => l.includes('"bancoIndisponivel"'));
+    expect(avisos.length).toBeGreaterThanOrEqual(casos.length);
+    expect(log).toContain('"rota":"/api/jogos/:codigo/telao"');
   });
 });
