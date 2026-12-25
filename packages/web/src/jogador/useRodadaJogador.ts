@@ -4,7 +4,7 @@ import {
   type Resposta,
   type RodadaVisivel,
 } from "@bdv/domain";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { lerSonda } from "../aparelho/sonda.ts";
 import type { Som } from "../aparelho/sons.ts";
@@ -130,7 +130,9 @@ export function useRodadaJogador(p: {
 
   const rodadaId = p.rodada.id;
   const emAndamento = p.rodada.estado === "emAndamento";
-  useEffect(() => {
+  // de layout: a fase tem de estar pronta no commit que desenha o amarelo. Num efeito passivo, um
+  // toque nesse intervalo era ignorado e ainda gastava a vez do botão (a rodada inteira).
+  useLayoutEffect(() => {
     inicioVerde.current = null;
     oculta.current = false;
     ocultaNoVerde.current = false;

@@ -1,6 +1,6 @@
 import type { MensagemCliente, Retrato, RodadaVisivel } from "@bdv/domain";
-import { act, renderHook } from "@testing-library/react";
-import { StrictMode } from "react";
+import { act, render, renderHook } from "@testing-library/react";
+import { StrictMode, useLayoutEffect, useRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
 import type { RecusaContada } from "../conexao/useJogo.ts";
@@ -9,6 +9,7 @@ import { useRodadaJogador } from "./useRodadaJogador.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 type Props = Parameters<typeof useRodadaJogador>[0];
+type Apertar = (instante: number) => void;
 
 const CODIGO = "K7M4Q";
 
@@ -618,4 +619,50 @@ test("remontar no meio da rodada não recomeça o amarelo", () => {
   });
   expect(result.current.estado).toBe("apertou");
   expect(primeira.enviar).toHaveBeenCalledTimes(1);
+});
+
+/** O hook num filho: o `aoMontar` entrega o `apertar` a quem está em volta. */
+function Jogador({ aoMontar, ...props }: Props & { aoMontar(apertar: Apertar): void }) {
+  aoMontar(useRodadaJogador(props).apertar);
+  return null;
+}
+
+/**
+ * Toca no efeito de layout do pai: roda no commit, com o amarelo já no DOM e antes dos efeitos
+ * passivos (o mesmo intervalo em que um dedo pode encostar).
+ */
+function ToqueNoCommit(props: Props) {
+  const apertar = useRef<Apertar>(() => {});
+  useLayoutEffect(() => {
+    apertar.current(performance.now());
+  }, []);
+  return (
+    <Jogador
+      {...props}
+      aoMontar={(f) => {
+        apertar.current = f;
+      }}
+    />
+  );
+}
+
+test("o toque no quadro em que o amarelo é desenhado já queima", () => {
+  const r = rodada();
+  memoriaDe(CODIGO).chegadaDaRodada.set(r.id, performance.now());
+  const enviar = vi.fn<(m: MensagemCliente) => boolean>(() => true);
+
+  render(
+    <ToqueNoCommit
+      codigo={CODIGO}
+      rodada={r}
+      eu="ana"
+      conexaoN={1}
+      foraDesta={false}
+      enviar={enviar}
+      ultimaRecusa={null}
+      tocar={() => {}}
+    />,
+  );
+
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "queimou" }));
 });
