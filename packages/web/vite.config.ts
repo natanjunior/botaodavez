@@ -14,7 +14,14 @@ export const ALVO_CSS = ["chrome123", "firefox120", "safari17.5"];
  * memória (`BDV_PROXY`). Sem `changeOrigin`: o `Origin` do navegador passa como está.
  */
 const ALVO = process.env.BDV_PROXY ?? "http://localhost:8787";
-const PROXY = { "/api": ALVO, "/ws": { target: ALVO, ws: true } };
+/**
+ * O Auth do Supabase (local por padrão; `BDV_PROXY_AUTH` troca). O e2e intercepta `/auth/v1` no
+ * navegador, antes de chegar a este proxy. A chave é `/auth/v1`, não `/auth`: o Vite casa por
+ * prefixo, e `/authk` (o código `AUTHK` em minúsculas, letras do `ALFABETO_CODIGO`) iria para o
+ * Supabase.
+ */
+const ALVO_AUTH = process.env.BDV_PROXY_AUTH ?? "http://127.0.0.1:54321";
+const PROXY = { "/api": ALVO, "/ws": { target: ALVO, ws: true }, "/auth/v1": ALVO_AUTH };
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
