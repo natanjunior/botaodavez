@@ -49,6 +49,22 @@ export type Cerebro = {
 
 type Conectado = { cliente: Cliente; credencial: Credencial };
 
+/** O público de uma credencial no estado dado: o jogador sem participação é visitante. */
+export function publicoDe(estado: EstadoJogo, credencial: Credencial): Publico {
+  switch (credencial.papel) {
+    case "organizador":
+      return { tipo: "organizador" };
+    case "telao":
+      return { tipo: "telao" };
+    case "jogador": {
+      const atual = participacaoAtual(estado, credencial.identidade);
+      return atual === null
+        ? { tipo: "visitante", identidade: credencial.identidade }
+        : { tipo: "jogador", participacaoId: atual.id };
+    }
+  }
+}
+
 const SEM_PERMISSAO: MensagemServidor = { tipo: "recusa", recusa: { codigo: "semPermissao" } };
 
 /**
@@ -79,24 +95,9 @@ export function criarCerebro(p: {
   /** Contagem que chegou a 0 com alguém aguardando: o `desconectou` sai na promoção. */
   const quedasAdiadas = new Set<string>();
 
-  function publicoDe(credencial: Credencial): Publico {
-    switch (credencial.papel) {
-      case "organizador":
-        return { tipo: "organizador" };
-      case "telao":
-        return { tipo: "telao" };
-      case "jogador": {
-        const atual = participacaoAtual(estado, credencial.identidade);
-        return atual === null
-          ? { tipo: "visitante", identidade: credencial.identidade }
-          : { tipo: "jogador", participacaoId: atual.id };
-      }
-    }
-  }
-
   /** Manda o retrato ao cliente; no `naoExiste`, fecha com 4404 e o tira da lista. */
   function enviarRetrato({ cliente, credencial }: Conectado): void {
-    const retrato = projetar(estado, publicoDe(credencial));
+    const retrato = projetar(estado, publicoDe(estado, credencial));
     if (retrato.tipo === "naoExiste") {
       // Só acontece com jogo encerrado, em que a presença já não vale: nada vai ao domínio.
       esquecer(cliente);

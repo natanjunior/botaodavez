@@ -47,6 +47,7 @@ test("index exporta a API pública", () => {
     semOla: 4400,
     limite: 4429,
     bancoIndisponivel: 4503,
+    interno: 1011,
   });
   expect(api.NAO_RECONECTA).toEqual([4404, 4410, 4400]);
   expect(api.BATIDA_MS).toBe(2500);

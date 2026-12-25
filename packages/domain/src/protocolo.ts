@@ -2,13 +2,17 @@ import * as v from "valibot";
 import type { Retrato } from "./projecao.ts";
 import type { Recusa } from "./tipos.ts";
 
-/** Códigos de fechamento do WebSocket. `naoExiste` é só o código, sem mensagem. */
+/**
+ * Códigos de fechamento do WebSocket. `naoExiste` é só o código, sem mensagem. `interno` é o
+ * 1011 do protocolo (erro inesperado do servidor); o cliente reconecta.
+ */
 export const FECHAMENTO = {
   naoExiste: 4404,
   apagado: 4410,
   semOla: 4400,
   limite: 4429,
   bancoIndisponivel: 4503,
+  interno: 1011,
 } as const;
 
 /** Fechamentos em que tentar de novo não adianta. */

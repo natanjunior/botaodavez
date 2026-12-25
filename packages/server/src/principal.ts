@@ -45,16 +45,38 @@ const ws = instalarWebSocket({
   deps,
 });
 
+let fechar: () => Promise<void>;
 try {
-  const { porta } = await criarServidor({
+  const servidor = await criarServidor({
     config,
     log,
     rotas: ws.rotas,
     wss: ws.wss,
     aoFechar: fecharEmOrdem({ ws, salao, sql }),
   }).iniciar(config.porta);
-  log.info("servidorNoAr", { porta });
+  fechar = servidor.fechar;
+  log.info("servidorNoAr", { porta: servidor.porta });
 } catch (e) {
   log.erro("falhaAoIniciar", { mensagem: String(e) });
   process.exit(1);
 }
+
+// Fecha uma vez, na ordem do `fecharEmOrdem`; um segundo sinal durante o fechamento sai na hora.
+let fechando = false;
+const aoSinal = (sinal: NodeJS.Signals) => {
+  if (fechando) {
+    log.aviso("sinalDuranteFechamento", { sinal });
+    process.exit(1);
+  }
+  fechando = true;
+  log.info("fechando", { sinal });
+  fechar().then(
+    () => process.exit(0),
+    (e: unknown) => {
+      log.erro("falhaAoFechar", { mensagem: String(e) });
+      process.exit(1);
+    },
+  );
+};
+process.on("SIGTERM", aoSinal);
+process.on("SIGINT", aoSinal);

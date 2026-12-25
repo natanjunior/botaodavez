@@ -12,6 +12,8 @@ export type ClienteTeste = {
   ): Promise<Extract<MensagemServidor, { tipo: T }>>;
   /** Objeto vai como JSON; texto vai como está. */
   mandar(m: unknown): void;
+  /** O socket abriu (depois do `ola`, se houver). */
+  aberto: Promise<void>;
   /** Código de fechamento. */
   fechou: Promise<number>;
   pararDeResponderPing(): void;
@@ -54,8 +56,11 @@ export function conectar(
     });
     // upgrade recusado (403): o `ws` dá `unexpected-response` e fecha com 1006
   });
-  ws.on("open", () => {
-    if (ola !== null) ws.send(JSON.stringify(ola));
+  const aberto = new Promise<void>((resolver) => {
+    ws.on("open", () => {
+      if (ola !== null) ws.send(JSON.stringify(ola));
+      resolver();
+    });
   });
   ws.on("message", (dado) => {
     const m = JSON.parse(dado.toString()) as MensagemServidor;
@@ -66,6 +71,7 @@ export function conectar(
 
   return {
     recebidas,
+    aberto,
     fechou,
     mandar(m) {
       ws.send(typeof m === "string" ? m : JSON.stringify(m));

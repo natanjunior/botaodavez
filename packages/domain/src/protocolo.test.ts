@@ -75,6 +75,17 @@ test("envelope recusa tipo desconhecido", () => {
   expect(aceitaEnvelope({ tipo: "erro", erro: "outro" })).toBe(false);
 });
 
+test("FECHAMENTO tem os códigos da aplicação e o interno 1011", () => {
+  expect(FECHAMENTO).toEqual({
+    naoExiste: 4404,
+    apagado: 4410,
+    semOla: 4400,
+    limite: 4429,
+    bancoIndisponivel: 4503,
+    interno: 1011,
+  });
+});
+
 test("NAO_RECONECTA tem naoExiste, apagado e semOla", () => {
   expect(NAO_RECONECTA).toEqual([FECHAMENTO.naoExiste, FECHAMENTO.apagado, FECHAMENTO.semOla]);
   expect(NAO_RECONECTA).toEqual([4404, 4410, 4400]);

@@ -220,6 +220,16 @@ describe("aperto de mão", () => {
     expect(r.codigo).toBe("K7M4Q");
   });
 
+  it("quadros durante o aperto de mão não quebram o 4404 sem mensagem", async () => {
+    const s = await subir();
+    const c = abrir(s, gerarCodigo(aleatorioSeguro), null);
+    await c.aberto;
+    c.mandar(olaMesa());
+    for (let i = 0; i < 60; i += 1) c.mandar({ tipo: "jogar" });
+    expect(await c.fechou).toBe(4404);
+    expect(c.recebidas).toEqual([]);
+  });
+
   it("limite de naoExiste devolve 4429 para qualquer código", async () => {
     const s = await subir({ tempos: CURTOS, limites: LIMITES_PADRAO });
     const existente = await novoJogo();
@@ -229,7 +239,10 @@ describe("aperto de mão", () => {
     }
     const inexistente = abrir(s, gerarCodigo(aleatorioSeguro), olaMesa());
     const segredoErrado = abrir(s, existente.codigo, olaTelao(novoSegredo()));
-    for (const c of [inexistente, segredoErrado]) {
+    // Ruling 10: sem oráculo, nem o código que existe com credencial válida entra
+    const jogadorValido = abrir(s, existente.codigo, olaJogador(novoSegredo()));
+    const mesaValida = abrir(s, existente.codigo, olaMesa());
+    for (const c of [inexistente, segredoErrado, jogadorValido, mesaValida]) {
       expect(await c.fechou).toBe(4429);
       expect(c.recebidas).toHaveLength(1);
       expect(c.recebidas[0]).toMatchObject({ tipo: "erro", erro: "limite" });

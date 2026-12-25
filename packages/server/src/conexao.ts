@@ -2,7 +2,6 @@
 
 import {
   BATIDA_MS,
-  type EstadoJogo,
   esquemaMensagemCliente,
   esquemaOla,
   FECHAMENTO,
@@ -10,8 +9,6 @@ import {
   normalizarCodigo,
   type Ola,
   PRAZO_OLA_MS,
-  type Publico,
-  participacaoAtual,
   projetar,
   TAMANHO_MAX_QUADRO,
 } from "@bdv/domain";
@@ -21,7 +18,7 @@ import type { Hono } from "hono";
 import * as v from "valibot";
 import { type WebSocket, WebSocketServer } from "ws";
 import { hashToken, segredoIgual } from "./auth.ts";
-import type { Cerebro } from "./cerebro/cerebro.ts";
+import { type Cerebro, publicoDe } from "./cerebro/cerebro.ts";
 import type { Cliente, Credencial, Dependencias } from "./cerebro/tipos.ts";
 import type { Config } from "./config.ts";
 import { ipDe, type Limites } from "./limite.ts";
@@ -31,7 +28,11 @@ import type { Salao } from "./salao.ts";
 
 /** Estouros seguidos do limite por socket que fecham o socket com 4429. */
 const ESTOUROS_PARA_FECHAR = 3;
-/** Quadros guardados enquanto o aperto de mão espera o banco ou o JWKS. */
+/**
+ * Quadros guardados enquanto o aperto de mão espera o banco ou o JWKS. Os de sobra são
+ * descartados em silêncio: responder deixaria o `naoExiste` com mensagem, e a demora maior do
+ * código que existe viraria um oráculo.
+ */
 const MAX_PENDENTES = 50;
 
 type Verificacao = { vivo(): void; morto(): void; cancelar(): void };
@@ -44,21 +45,6 @@ type Socket = {
   pronto: boolean;
   verificacoes: Set<Verificacao>;
 };
-
-function publicoDe(estado: EstadoJogo, credencial: Credencial): Publico {
-  switch (credencial.papel) {
-    case "organizador":
-      return { tipo: "organizador" };
-    case "telao":
-      return { tipo: "telao" };
-    case "jogador": {
-      const atual = participacaoAtual(estado, credencial.identidade);
-      return atual === null
-        ? { tipo: "visitante", identidade: credencial.identidade }
-        : { tipo: "jogador", participacaoId: atual.id };
-    }
-  }
-}
 
 export function instalarWebSocket(p: {
   salao: Salao;
@@ -110,10 +96,12 @@ export function instalarWebSocket(p: {
    * limite por IP, para nada distinguir um código que existe.
    */
   function responderNaoExiste(raw: WebSocket, ip: string): void {
-    if (limites.naoExiste(ip)) {
-      fechar(raw, FECHAMENTO.naoExiste);
-      return;
-    }
+    if (limites.naoExiste(ip)) fechar(raw, FECHAMENTO.naoExiste);
+    else recusarPorLimite(raw, ip);
+  }
+
+  /** O `limite` do `naoExiste`, igual para qualquer código: o que existe também é recusado. */
+  function recusarPorLimite(raw: WebSocket, ip: string): void {
     enviar(raw, { tipo: "erro", erro: "limite", esperarMs: limites.esperaMs(`naoExiste:${ip}`) });
     fechar(raw, FECHAMENTO.limite);
   }
@@ -241,25 +229,46 @@ export function instalarWebSocket(p: {
       }
     }
 
+    /** Lido por função: o TypeScript não desfaz o estreitamento de `fase` depois de um `await`. */
+    const fechado = () => fase === "fechado";
+
+    /** Responde o `naoExiste` (ou o limite dele) e encerra o aperto de mão. */
+    function naoExiste(raw: WebSocket): void {
+      fase = "fechado";
+      responderNaoExiste(raw, ip);
+    }
+
     async function apertarMao(sock: Socket, cod: string, ola: Ola): Promise<void> {
       const { raw } = sock;
+      // Com o balde do `naoExiste` vazio, todo código é recusado igual, antes de olhar o banco:
+      // senão só os que existem entrariam, e o limite viraria um oráculo de códigos (Ruling 10).
+      if (limites.esperaMs(`naoExiste:${ip}`) > 0) {
+        fase = "fechado";
+        recusarPorLimite(raw, ip);
+        return;
+      }
       let reserva: Awaited<ReturnType<Salao["obter"]>>;
       try {
         reserva = await salao.obter(cod);
       } catch (e) {
         if (fase === "fechado") return;
+        fase = "fechado";
         if (e instanceof BancoIndisponivel) {
           enviar(raw, { tipo: "erro", erro: "bancoIndisponivel" });
           fechar(raw, FECHAMENTO.bancoIndisponivel);
         } else {
           log.erro("wsObter", { codigo: cod, mensagem: String(e) });
           enviar(raw, { tipo: "erro", erro: "interno" });
-          fechar(raw, 1011);
+          fechar(raw, FECHAMENTO.interno);
         }
         return;
       }
+      if (fechado()) {
+        reserva?.liberar();
+        return;
+      }
       if (reserva === null) {
-        if (fase !== "fechado") responderNaoExiste(raw, ip);
+        naoExiste(raw);
         return;
       }
       try {
@@ -268,13 +277,13 @@ export function instalarWebSocket(p: {
           reserva.organizadorId,
           reserva.segredoTelao,
         );
-        if (fase === "fechado") return;
+        if (fechado()) return;
         const { cerebro } = reserva;
         if (
           credencial === null ||
           projetar(cerebro.estado(), publicoDe(cerebro.estado(), credencial)).tipo === "naoExiste"
         ) {
-          responderNaoExiste(raw, ip);
+          naoExiste(raw);
           return;
         }
         const cliente = criarCliente(sock);
@@ -317,7 +326,6 @@ export function instalarWebSocket(p: {
         }
         if (fase === "apertando") {
           if (pendentes.length < MAX_PENDENTES) pendentes.push(dado);
-          else enviar(s.raw, { tipo: "erro", erro: "limite" });
           return;
         }
         if (fase !== "ola" || codigo === null) return;
@@ -342,7 +350,7 @@ export function instalarWebSocket(p: {
           log.erro("wsAperto", { mensagem: String(e) });
           if (s !== null && fase !== "fechado") {
             enviar(s.raw, { tipo: "erro", erro: "interno" });
-            fechar(s.raw, 1011);
+            fechar(s.raw, FECHAMENTO.interno);
           }
         });
       },
