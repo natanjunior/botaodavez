@@ -1,7 +1,9 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { VitePWA } from "vite-plugin-pwa";
 import { configDefaults, defineConfig } from "vitest/config";
+import { OPCOES_PWA } from "./pwa.config.ts";
 
 /**
  * Com light-dark() nativo, um bloco de outro tom (data-corpo) vale em qualquer lugar da página; a
@@ -24,7 +26,8 @@ const ALVO_AUTH = process.env.BDV_PROXY_AUTH ?? "http://127.0.0.1:54321";
 const PROXY = { "/api": ALVO, "/ws": { target: ALVO, ws: true }, "/auth/v1": ALVO_AUTH };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // o PWA só aqui: a vitrine (vite.vitrine.config.ts) sai sem plugin e sem SW
+  plugins: [react(), tailwindcss(), VitePWA(OPCOES_PWA)],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: { cssTarget: ALVO_CSS },
   server: { proxy: PROXY },
@@ -32,6 +35,12 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/teste/preparar.ts"],
+    // o módulo virtual do plugin não existe fora do build: o teste usa um falso que guarda as opções
+    alias: {
+      "virtual:pwa-register": fileURLToPath(
+        new URL("./src/teste/pwaRegisterFalso.ts", import.meta.url),
+      ),
+    },
     // o exclude substitui o padrão, por isso repete o configDefaults
     exclude: [...configDefaults.exclude, "src/**/*.integracao.test.ts"],
   },

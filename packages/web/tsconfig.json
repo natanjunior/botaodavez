@@ -10,6 +10,7 @@
     "src",
     "vitrine",
     "vite.config.ts",
+    "pwa.config.ts",
     "vite.vitrine.config.ts",
     "vitest.integracao.config.ts"
   ]

@@ -10,7 +10,8 @@ export default defineConfig({
   // Instável é falha: a retentativa só serve para o relatório mostrar qual teste oscilou.
   failOnFlakyTests: noCI,
   reporter: noCI ? [["github"], ["html", { open: "never" }]] : "list",
-  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
+  // sem service worker no meio do Auth falso e do routeWebSocket; só o e2e/pwa.spec.ts usa "allow"
+  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure", serviceWorkers: "block" },
   projects: [
     // a mesa e o telão são de tela grande: o celular só roda os `organizador/celular-*`
     {

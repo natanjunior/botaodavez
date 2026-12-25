@@ -1,29 +1,11 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { contraste } from "./contraste.ts";
+import { type Corpo, cor } from "./corDoToken.ts";
 
-type Corpo = "bege" | "chumbo";
 const CORPOS: readonly Corpo[] = ["bege", "chumbo"];
 
 const css = readFileSync("src/estilo/tokens.css", "utf8");
-
-function declarado(token: string, bloco: string): string | undefined {
-  return new RegExp(`(?<![\\w-])${token}:\\s*([^;]+);`).exec(bloco)?.[1]?.trim();
-}
-
-/** Segue light-dark() e var() até chegar ao #rrggbb que vale naquele corpo. */
-function cor(token: string, corpo: Corpo): string {
-  let valor = declarado(token, css);
-  if (!valor) throw new Error(`Token ausente em tokens.css: ${token}`);
-  const dupla = /^light-dark\(\s*([^,]+?)\s*,\s*([^,]+?)\s*\)$/.exec(valor);
-  if (dupla) valor = dupla[corpo === "chumbo" ? 2 : 1] ?? "";
-  const outro = /^var\((--[\w-]+)\)$/.exec(valor)?.[1];
-  if (outro) return cor(outro, corpo);
-  if (!/^#[0-9a-fA-F]{6}$/.test(valor)) {
-    throw new Error(`Valor não é cor #rrggbb em ${token}: ${valor}`);
-  }
-  return valor;
-}
 
 const PARES = [
   ["--tinta", "--corpo", 4.5],

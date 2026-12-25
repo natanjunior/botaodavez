@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { registrarPwa } from "./aparelho/pwa.ts";
 import "./estilo/base.css";
 
 const raiz = document.getElementById("root");
@@ -11,3 +12,6 @@ createRoot(raiz).render(
     <App />
   </StrictMode>,
 );
+
+// o service worker só no build de produção (dev e vitrine sem SW), depois do load
+if (import.meta.env.PROD) registrarPwa();

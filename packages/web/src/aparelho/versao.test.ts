@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   __zerarVersao,
+  atualizadorDaVersao,
+  definirAtualizador,
   definirRegistro,
+  estadoDaVersao,
   INTERVALO_VERIFICAR_TIPO_MS,
+  marcarVersaoNova,
   pedirVerificacao,
 } from "./versao.ts";
 
@@ -52,4 +56,25 @@ test("update que falha não vira erro solto", async () => {
 
 test("o intervalo é de um minuto", () => {
   expect(INTERVALO_VERIFICAR_TIPO_MS).toBe(60_000);
+});
+
+test("marcarVersaoNova liga o disponivel", () => {
+  expect(estadoDaVersao()).toEqual({ disponivel: false });
+  marcarVersaoNova();
+  expect(estadoDaVersao()).toEqual({ disponivel: true });
+});
+
+test("__zerarVersao desliga", () => {
+  marcarVersaoNova();
+  definirAtualizador(() => Promise.resolve());
+  __zerarVersao();
+  expect(estadoDaVersao().disponivel).toBe(false);
+  expect(atualizadorDaVersao()).toBeNull();
+});
+
+test("definirAtualizador guarda a função de atualizar", () => {
+  const atualizar = vi.fn((_recarregar: boolean) => Promise.resolve());
+  expect(atualizadorDaVersao()).toBeNull();
+  definirAtualizador(atualizar);
+  expect(atualizadorDaVersao()).toBe(atualizar);
 });
