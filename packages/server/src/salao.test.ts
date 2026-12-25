@@ -298,3 +298,45 @@ test("esquecido: entrar fecha com 4410 e comando não grava", async () => {
   await assentar();
   expect(gravar).not.toHaveBeenCalled();
 });
+
+test("parar alcança a fila de um jogo vivo depois da varredura", async () => {
+  const m = await montar();
+  const obtido = await m.salao.obter("K7M4Q"); // reservado: a varredura não descarrega
+  m.deps.relogio.avancar(MIN); // a varredura roda com a fila vazia
+  await assentar();
+  m.repo.foraDoAr = true;
+  obtido?.cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  await assentar();
+  expect(m.deps.relogio.pendentes()).toBe(2);
+  m.salao.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("parar alcança a fila de um jogo esquecido com gravação pendente", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  m.repo.foraDoAr = true;
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  await assentar();
+  m.salao.esquecer("K7M4Q");
+  m.deps.relogio.avancar(MIN); // a varredura não solta a fila que ainda tenta
+  await assentar();
+  m.salao.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("fila de jogo esquecido que desistiu sai do salão e não para mais nada", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  const gravar = vi.spyOn(m.repo, "gravar").mockRejectedValue(new Error("violação"));
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  m.salao.esquecer("K7M4Q");
+  for (const espera of [0, 500, 1000, 2000, 4000]) {
+    m.deps.relogio.avancar(espera);
+    await assentar();
+  }
+  expect(gravar).toHaveBeenCalledTimes(5);
+  expect(m.salao.filasSoltas()).toBe(1);
+  m.deps.relogio.avancar(MIN);
+  expect(m.salao.filasSoltas()).toBe(0);
+});

@@ -23,8 +23,10 @@ type Situacao = ReturnType<Gravador["situacao"]>;
  * mudanças acumuladas na queda saem numa gravação só (a participação nova antes da resposta dela).
  */
 export type Fila = Gravador & {
-  /** Para de vez: cancela a próxima tentativa e não grava nem agenda mais nada (`fechar()`). */
+  /** Para de vez: cancela a próxima tentativa e não grava, agenda nem avisa mais nada (`fechar()`). */
   parar(): void;
+  /** Desistiu de um erro que não é de conexão e não vai tentar sozinha (só com um `enfileirar`). */
+  desistiu(): boolean;
 };
 
 export function criarFila(p: {
@@ -60,6 +62,7 @@ export function criarFila(p: {
   }
 
   function avisarSeMudou(): void {
+    if (parado) return;
     const agora = situacao();
     if (agora === ultimaSituacao) return;
     ultimaSituacao = agora;
@@ -71,6 +74,10 @@ export function criarFila(p: {
   }
 
   async function gravar(): Promise<void> {
+    if (parado) {
+      emCurso = false;
+      return;
+    }
     // Instantâneo deste momento: o que chegar durante o `await` fica para a próxima volta.
     const instantaneo = atual;
     const eventos = eventosPendentes.slice();
@@ -91,6 +98,11 @@ export function criarFila(p: {
   }
 
   function falhou(e: unknown): void {
+    // Parada: em silêncio, sem log, sem aviso e sem nova tentativa.
+    if (parado) {
+      emCurso = false;
+      return;
+    }
     erros += 1;
     if (e instanceof BancoIndisponivel) outrosErros = 0;
     else {
@@ -109,12 +121,10 @@ export function criarFila(p: {
       }
     }
     if (erros === 1) deps.log.aviso("gravação atrasada", { codigo: atual.codigo });
-    if (parado) emCurso = false;
-    else
-      cancelarEspera = deps.agendar(() => {
-        cancelarEspera = null;
-        void gravar();
-      }, esperaDe(erros));
+    cancelarEspera = deps.agendar(() => {
+      cancelarEspera = null;
+      void gravar();
+    }, esperaDe(erros));
     avisarSeMudou();
   }
 
@@ -132,6 +142,7 @@ export function criarFila(p: {
     },
     situacao,
     vazia: () => !emCurso && !temPendencia(),
+    desistiu: () => desistiu,
     parar() {
       parado = true;
       cancelarEspera?.();

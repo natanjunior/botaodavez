@@ -332,3 +332,14 @@ test("aoMudar só quando a situação muda", async () => {
   expect(m.fila.situacao()).toBe("ok");
   expect(m.mudancas.n).toBe(2); // atrasada → ok
 });
+
+test("fila parada fica em silêncio quando a gravação em curso falha", async () => {
+  const m = await montar();
+  m.memoria.foraDoAr = true;
+  passar(m, m.inicial, ORGANIZADOR, renomear("Um")); // a gravação está em curso
+  m.fila.parar();
+  await assentar();
+  expect(m.deps.log.linhas).toEqual([]);
+  expect(m.mudancas.n).toBe(0);
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});

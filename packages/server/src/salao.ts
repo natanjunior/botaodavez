@@ -26,6 +26,8 @@ export type Salao = {
   trocarSegredo(codigo: string, segredo: string): void;
   /** Cancela a varredura e as novas tentativas de todas as filas; nada mais é agendado. */
   parar(): void;
+  /** Quantas filas de jogos esquecidos ainda gravam (para testes e diagnóstico). */
+  filasSoltas(): number;
 };
 
 type Jogo = {
@@ -53,10 +55,11 @@ export function criarSalao(p: {
   /** Os já carregados, para o acesso síncrono (`vivo`, varredura). */
   const vivos = new Map<string, Jogo>();
   /**
-   * Todas as filas que podem ter gravação pendente, inclusive as de jogos esquecidos (que seguem
-   * gravando o que faltou), para o `parar` alcançar. A varredura tira as vazias.
+   * As filas soltas: de jogos que já não estão em `vivos` (esquecidos) e ainda têm gravação
+   * pendente, que seguem gravando o que faltou. As dos vivos o `parar` alcança por `vivos`. A
+   * varredura tira as que esvaziaram ou desistiram (estas não tentam mais sozinhas).
    */
-  const filas = new Set<Fila>();
+  const soltas = new Set<Fila>();
   let parado = false;
   let cancelarVarredura: (() => void) | null = null;
 
@@ -75,7 +78,6 @@ export function criarSalao(p: {
       limite: LIMITE_FILA,
       aoMudar: () => cerebro?.difundir(),
     });
-    filas.add(fila);
     if (parado) fila.parar();
     cerebro = criarCerebro({ estado: retomado.estado, carga: deps.novoId(), deps, gravador: fila });
     // A rodada parada pelo `retomar` (se havia) fica gravada.
@@ -95,7 +97,7 @@ export function criarSalao(p: {
       (jogo) => {
         // Esquecido (apagado) durante a carga: não registra, e quem esperava recebe `null`.
         if (cargas.get(codigo) !== carga) {
-          jogo?.cerebro.desligar();
+          if (jogo !== null) soltar(jogo);
           return null;
         }
         if (jogo === null) cargas.delete(codigo);
@@ -111,8 +113,15 @@ export function criarSalao(p: {
     return carga;
   }
 
+  /** Desliga o cérebro e, se a fila ainda tem o que gravar, guarda-a entre as soltas. */
+  function soltar(jogo: Jogo): void {
+    jogo.cerebro.desligar();
+    if (!jogo.fila.vazia() && !jogo.fila.desistiu()) soltas.add(jogo.fila);
+  }
+
   function descarregar(codigo: string): void {
-    vivos.get(codigo)?.cerebro.desligar();
+    const jogo = vivos.get(codigo);
+    if (jogo !== undefined) soltar(jogo);
     vivos.delete(codigo);
     cargas.delete(codigo);
   }
@@ -122,7 +131,7 @@ export function criarSalao(p: {
     for (const [codigo, jogo] of [...vivos])
       if (jogo.reservas === 0 && jogo.cerebro.ocioso() && agora - jogo.ultimoUso >= ociosoMs)
         descarregar(codigo);
-    for (const fila of filas) if (fila.vazia()) filas.delete(fila);
+    for (const fila of soltas) if (fila.vazia() || fila.desistiu()) soltas.delete(fila);
     cancelarVarredura = deps.agendar(varrer, VARREDURA_MS);
   }
   cancelarVarredura = deps.agendar(varrer, VARREDURA_MS);
@@ -168,11 +177,14 @@ export function criarSalao(p: {
       const jogo = vivos.get(codigo);
       if (jogo !== undefined) jogo.segredoTelao = segredo;
     },
+    filasSoltas: () => soltas.size,
     parar() {
       parado = true;
       cancelarVarredura?.();
       cancelarVarredura = null;
-      for (const fila of filas) fila.parar();
+      for (const jogo of vivos.values()) jogo.fila.parar();
+      for (const fila of soltas) fila.parar();
+      soltas.clear();
     },
   };
 }
