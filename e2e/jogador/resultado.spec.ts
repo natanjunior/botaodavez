@@ -25,18 +25,24 @@ const linhaDa = (page: Page, lista: string, nome: string) =>
 const emSegundos = (ms: number) => (ms / 1000).toFixed(3).replace(".", ",");
 
 /**
- * Espera, dentro da página, o título da revelação ("E O VENCEDOR É…"): a pausa do e2e é de 300 ms
- * e um `expect` de fora pode perdê-la. Chame **antes** da resposta que fecha a rodada.
+ * Vigia, dentro da página, o título da revelação ("E O VENCEDOR É…"): a pausa do e2e é de 300 ms,
+ * e tanto um `expect` de fora quanto a espera por quadro podem perdê-la numa máquina carregada. O
+ * `MutationObserver` vê a mudança no DOM. Chame (e espere) **antes** da resposta que fecha a
+ * rodada; a função devolvida espera até o título ter aparecido.
  */
-function viuARevelacao(page: Page): Promise<unknown> {
-  return page.waitForFunction(
-    () =>
-      [...document.querySelectorAll(".mensagem-titulo")].some(
+async function vigiarARevelacao(page: Page): Promise<() => Promise<unknown>> {
+  await page.evaluate(() => {
+    const observador = new MutationObserver(() => {
+      const achou = [...document.querySelectorAll(".mensagem-titulo")].some(
         (el) => el.textContent === "E O VENCEDOR É…",
-      ),
-    undefined,
-    { timeout: 20_000 },
-  );
+      );
+      if (!achou) return;
+      document.body.dataset.viuARevelacao = "sim";
+      observador.disconnect();
+    });
+    observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  return () => expect(page.locator("body[data-viu-a-revelacao]")).toHaveCount(1);
 }
 
 /** Ana e Pedro na sala, em celulares próprios. */
@@ -99,9 +105,9 @@ test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o temp
   expect(msAna).toBeLessThan(msPedro);
 
   // a resposta do Zeca fecha a rodada: a revelação vem depois dela
-  const revelacoes = [viuARevelacao(ana), viuARevelacao(pedro)];
+  const revelacoes = await Promise.all([vigiarARevelacao(ana), vigiarARevelacao(pedro)]);
   zeca.responder(rodadaId, { tipo: "tempo", ms: 9000 });
-  await Promise.all(revelacoes);
+  await Promise.all(revelacoes.map((viu) => viu()));
   const fechado = await mesa.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
   expect(fechado.rodada?.resultado?.vencedores).toEqual([idAna]);
 
