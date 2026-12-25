@@ -8,7 +8,7 @@ import type { Config } from "../config.ts";
 import { criarLimites, type ValoresLimites } from "../limite.ts";
 import { criarLog, type Log } from "../log.ts";
 import { conectarBanco, criarRepositorioPostgres } from "../persistencia/postgres.ts";
-import { criarSalao, OCIOSO_MS } from "../salao.ts";
+import { criarSalao, OCIOSO_MS, type Salao } from "../salao.ts";
 import { ORIGEM_TESTE } from "./cliente-ws.ts";
 import { envSupabase } from "./supabase.ts";
 
@@ -44,6 +44,8 @@ export async function subirServidor(
     tempos?: { prazoOlaMs: number; batidaMs: number };
     aleatorio?: () => number;
     log?: Log;
+    /** Atrasa cada `salao.obter` do WebSocket, para o teste pegar o aperto de mão no meio. */
+    atrasoObterMs?: number;
   } = {},
 ): Promise<ServidorTeste> {
   const env = envSupabase();
@@ -72,8 +74,19 @@ export async function subirServidor(
     deps,
     ociosoMs: OCIOSO_MS,
   });
+  const atraso = overrides.atrasoObterMs;
+  const salaoDoWs: Salao =
+    atraso === undefined
+      ? salao
+      : {
+          ...salao,
+          obter: async (codigo) => {
+            await new Promise((ok) => setTimeout(ok, atraso));
+            return salao.obter(codigo);
+          },
+        };
   const ws = instalarWebSocket({
-    salao,
+    salao: salaoDoWs,
     verificarJwt: criarVerificadorJwt(config.urlSupabase),
     limites: criarLimites(deps.agora, overrides.limites ?? LIMITES_ALTOS),
     config,

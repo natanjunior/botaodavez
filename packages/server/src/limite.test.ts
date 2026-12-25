@@ -33,6 +33,32 @@ describe("BaldeFichas", () => {
   });
 });
 
+describe("BaldeFichas.devolver", () => {
+  it("devolve a ficha tirada, sem passar da capacidade", () => {
+    const relogio = relogioFalso();
+    const balde = new BaldeFichas(2, 60, relogio.agora);
+    expect(passam(2, () => balde.tirar())).toBe(2);
+    balde.devolver();
+    expect(balde.tirar()).toBe(true);
+    expect(balde.tirar()).toBe(false);
+    // cheio: devolver não cria ficha a mais
+    relogio.avancar(60_000);
+    balde.devolver();
+    balde.devolver();
+    expect(passam(5, () => balde.tirar())).toBe(2);
+  });
+
+  it("a reposição de antes do devolver é contada", () => {
+    const relogio = relogioFalso();
+    const balde = new BaldeFichas(1, 60, relogio.agora);
+    expect(balde.tirar()).toBe(true);
+    relogio.avancar(500); // meia ficha reposta
+    balde.devolver(); // e uma devolvida: o teto corta
+    expect(balde.tirar()).toBe(true);
+    expect(balde.tirar()).toBe(false);
+  });
+});
+
 describe("criarLimites", () => {
   it("os valores padrão são os do plano", () => {
     expect(LIMITES_PADRAO).toEqual({
@@ -50,6 +76,18 @@ describe("criarLimites", () => {
     expect(limites.naoExiste("b")).toBe(true);
     relogio.avancar(60_000);
     expect(passam(11, () => limites.naoExiste("a"))).toBe(10);
+  });
+
+  it("devolver repõe a ficha da chave, e chave desconhecida é ignorada", () => {
+    const limites = criarLimites(relogioFalso().agora);
+    expect(passam(20, () => limites.naoExiste("a"))).toBe(20);
+    expect(limites.naoExiste("a")).toBe(false);
+    limites.devolver("naoExiste:a");
+    expect(limites.esperaMs("naoExiste:a")).toBe(0);
+    expect(limites.naoExiste("a")).toBe(true);
+    expect(limites.naoExiste("a")).toBe(false);
+    limites.devolver("naoExiste:nunca-visto");
+    expect(limites.esperaMs("naoExiste:nunca-visto")).toBe(0);
   });
 
   it("pedirEntrada conta por IP e código", () => {

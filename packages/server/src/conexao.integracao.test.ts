@@ -221,7 +221,8 @@ describe("aperto de mão", () => {
   });
 
   it("quadros durante o aperto de mão não quebram o 4404 sem mensagem", async () => {
-    const s = await subir();
+    // o obter atrasado garante que os 60 quadros chegam com o aperto de mão no meio
+    const s = await subir({ tempos: CURTOS, atrasoObterMs: 300 });
     const c = abrir(s, gerarCodigo(aleatorioSeguro), null);
     await c.aberto;
     c.mandar(olaMesa());
@@ -249,6 +250,56 @@ describe("aperto de mão", () => {
       const m = c.recebidas[0];
       expect(m?.tipo === "erro" && m.esperarMs !== undefined && m.esperarMs > 0).toBe(true);
     }
+  });
+});
+
+/** Gasta, com códigos inexistentes, as fichas do `naoExiste` até sobrarem `sobra`. */
+async function gastarFichas(s: ServidorTeste, sobra: number) {
+  for (let i = 0; i < LIMITES_PADRAO.naoExiste.capacidade - sobra; i += 1)
+    expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa()).fechou).toBe(4404);
+}
+
+/** `retrato` se o socket recebeu um; senão o código de fechamento. */
+function desfecho(c: ClienteTeste): Promise<number | "retrato"> {
+  return Promise.race([c.fechou, c.proximo("retrato", 10_000).then(() => "retrato" as const)]);
+}
+
+describe("ficha do naoExiste reservada (Ruling 12)", () => {
+  it("apertos em paralelo não passam de quantas fichas há", async () => {
+    const s = await subir({ tempos: CURTOS, limites: LIMITES_PADRAO });
+    const existente = await novoJogo();
+    await gastarFichas(s, 1);
+    const sockets = Array.from({ length: 10 }, () => abrir(s, gerarCodigo(aleatorioSeguro), null));
+    const doExistente = abrir(s, existente.codigo, null);
+    sockets.splice(5, 0, doExistente);
+    await Promise.all(sockets.map((c) => c.aberto));
+    for (const c of sockets) c.mandar(c === doExistente ? olaJogador(novoSegredo()) : olaMesa());
+
+    const desfechos = await Promise.all(sockets.map(desfecho));
+    const passaram = desfechos.filter((d) => d !== 4429);
+    expect(passaram.length).toBeLessThanOrEqual(1);
+    for (const [i, c] of sockets.entries())
+      if (desfechos[i] === 4429) {
+        expect(c.recebidas).toHaveLength(1);
+        expect(c.recebidas[0]).toMatchObject({ tipo: "erro", erro: "limite" });
+      }
+    const doExistenteDesfecho = desfechos[5];
+    if (doExistenteDesfecho === 4429)
+      expect(doExistente.recebidas.some((m) => m.tipo === "retrato")).toBe(false);
+  });
+
+  it("entrada que dá certo devolve a ficha", async () => {
+    const s = await subir({ tempos: CURTOS, limites: LIMITES_PADRAO });
+    const existente = await novoJogo();
+    await gastarFichas(s, 1);
+    for (let i = 0; i < 3; i += 1) {
+      const c = abrir(s, existente.codigo, olaJogador(novoSegredo()));
+      await retrato(c, "entrar");
+      c.fechar();
+    }
+    // a última ficha segue lá: um naoExiste ainda passa, o seguinte já não
+    expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa()).fechou).toBe(4404);
+    expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa()).fechou).toBe(4429);
   });
 });
 

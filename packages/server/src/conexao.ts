@@ -92,8 +92,8 @@ export function instalarWebSocket(p: {
   }
 
   /**
-   * A resposta uniforme (CEN-10, CEN-11): todos os motivos passam por aqui e contam igual no
-   * limite por IP, para nada distinguir um código que existe.
+   * A resposta uniforme (CEN-10, CEN-11) do código malformado, que nem chega ao aperto de mão:
+   * gasta a ficha do `naoExiste` como qualquer outro motivo.
    */
   function responderNaoExiste(raw: WebSocket, ip: string): void {
     if (limites.naoExiste(ip)) fechar(raw, FECHAMENTO.naoExiste);
@@ -232,17 +232,32 @@ export function instalarWebSocket(p: {
     /** Lido por função: o TypeScript não desfaz o estreitamento de `fase` depois de um `await`. */
     const fechado = () => fase === "fechado";
 
-    /** Responde o `naoExiste` (ou o limite dele) e encerra o aperto de mão. */
+    /**
+     * A resposta uniforme (CEN-10, CEN-11): todos os motivos fecham com 4404 sem mensagem, e a
+     * ficha reservada no começo do aperto fica gasta. Nada distingue um código que existe.
+     */
     function naoExiste(raw: WebSocket): void {
       fase = "fechado";
-      responderNaoExiste(raw, ip);
+      fechar(raw, FECHAMENTO.naoExiste);
     }
 
+    /** O aperto terminou bem (ou falhou pelo servidor): a ficha reservada volta ao balde. */
+    let fichaDevolvida = false;
+    function devolverFicha(): void {
+      if (fichaDevolvida) return;
+      fichaDevolvida = true;
+      limites.devolver(`naoExiste:${ip}`);
+    }
+
+    /**
+     * A ficha do `naoExiste` é reservada aqui, antes do primeiro `await` (Rulings 10 e 12): sem
+     * ficha, todo código é recusado igual, sem olhar o banco, e no máximo `fichas` apertos do IP
+     * correm ao mesmo tempo. Volta ao balde só no sucesso ou na falha do servidor; o
+     * `naoExiste`, o limite e o cliente que some no meio a deixam gasta.
+     */
     async function apertarMao(sock: Socket, cod: string, ola: Ola): Promise<void> {
       const { raw } = sock;
-      // Com o balde do `naoExiste` vazio, todo código é recusado igual, antes de olhar o banco:
-      // senão só os que existem entrariam, e o limite viraria um oráculo de códigos (Ruling 10).
-      if (limites.esperaMs(`naoExiste:${ip}`) > 0) {
+      if (!limites.naoExiste(ip)) {
         fase = "fechado";
         recusarPorLimite(raw, ip);
         return;
@@ -253,6 +268,7 @@ export function instalarWebSocket(p: {
       } catch (e) {
         if (fase === "fechado") return;
         fase = "fechado";
+        devolverFicha();
         if (e instanceof BancoIndisponivel) {
           enviar(raw, { tipo: "erro", erro: "bancoIndisponivel" });
           fechar(raw, FECHAMENTO.bancoIndisponivel);
@@ -290,6 +306,7 @@ export function instalarWebSocket(p: {
         jogo = { cerebro, cliente };
         fase = "pronto";
         sock.pronto = true;
+        devolverFicha();
         cerebro.entrar(cliente, credencial);
         for (const dado of pendentes.splice(0)) quadro(dado);
       } finally {
@@ -349,6 +366,8 @@ export function instalarWebSocket(p: {
         apertarMao(s, codigo, ola).catch((e: unknown) => {
           log.erro("wsAperto", { mensagem: String(e) });
           if (s !== null && fase !== "fechado") {
+            fase = "fechado";
+            devolverFicha();
             enviar(s.raw, { tipo: "erro", erro: "interno" });
             fechar(s.raw, FECHAMENTO.interno);
           }

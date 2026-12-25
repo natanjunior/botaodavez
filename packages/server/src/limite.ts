@@ -29,6 +29,12 @@ export class BaldeFichas {
     return true;
   }
 
+  /** Devolve uma ficha tirada (reserva desfeita), sem passar da capacidade. */
+  devolver(): void {
+    this.repor();
+    this.credito = Math.min(this.teto, this.credito + FICHA);
+  }
+
   /** Quanto falta para haver uma ficha; 0 se já há. */
   esperaMs(): number {
     this.repor();
@@ -71,6 +77,8 @@ export type Limites = {
   http(ip: string): boolean;
   /** Um balde novo, para o socket guardar. */
   porSocket(): BaldeFichas;
+  /** Devolve uma ficha tirada da chave (sem passar da capacidade); chave sem balde é ignorada. */
+  devolver(chave: ChaveLimite): void;
   /** Quanto falta para a chave ter ficha; 0 se já tem. Não gasta nada. */
   esperaMs(chave: ChaveLimite): number;
 };
@@ -104,6 +112,10 @@ export function criarLimites(
     http: (ip) => tirar(`http:${ip}`, valores.http),
     porSocket: () =>
       new BaldeFichas(valores.porSocket.capacidade, valores.porSocket.porMinuto, agora),
+    devolver(chave) {
+      expirar(agora());
+      chaves.get(chave)?.balde.devolver();
+    },
     esperaMs(chave) {
       expirar(agora());
       return chaves.get(chave)?.balde.esperaMs() ?? 0;
