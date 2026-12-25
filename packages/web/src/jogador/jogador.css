@@ -89,8 +89,12 @@
   gap: 0.75rem;
   margin: 0 0 1rem;
   padding-inline-start: 1.5rem;
+  /* O preflight do Tailwind tira a numeração da lista; os passos são numerados. */
+  list-style: decimal;
 }
+/* O preflight põe svg { display: block }; o ícone fica na linha do texto. */
 .jogador-passos li .icone {
+  display: inline-block;
   margin-inline-end: 0.5rem;
   vertical-align: middle;
 }
