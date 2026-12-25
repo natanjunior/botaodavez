@@ -26,7 +26,22 @@ export type {
   VencedorVisivel,
 } from "./projecao.ts";
 export { projetar } from "./projecao.ts";
+export {
+  BATIDA_MS,
+  esquemaEnvelopeServidor,
+  esquemaOla,
+  FECHAMENTO,
+  type MensagemServidor,
+  NAO_RECONECTA,
+  type Ola,
+  PRAZO_OLA_MS,
+  PRAZO_PING_IMEDIATO_MS,
+  SILENCIO_CLIENTE_MS,
+  TAMANHO_MAX_QUADRO,
+  TOKEN_VALIDO,
+} from "./protocolo.ts";
 export { calcularResultado } from "./resultado.ts";
+export { retomar } from "./retomar.ts";
 export { bloqueioJogar, empatePendente, indisponiveis, proximoPrazo } from "./rodada.ts";
 export type {
   Ator,

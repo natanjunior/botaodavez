@@ -105,3 +105,19 @@ test("as mensagens da mesa e do jogador", () => {
     }),
   ).toBe(true);
 });
+
+test("avatar com caractere de controle ou surrogate solto é inválido", () => {
+  const ruins = ["\u0000", "a\u0000b", "\u001f", "\u007f", "\uD800", "x\uDC00"];
+  for (const tipo of ["pedirEntrada", "renomear"])
+    for (const ruim of ruins) {
+      expect(valida({ tipo, nome: "Ana", avatar: { estilo: ruim, semente: "Ana" } })).toBe(false);
+      expect(valida({ tipo, nome: "Ana", avatar: { estilo: "fun-emoji", semente: ruim } })).toBe(
+        false,
+      );
+    }
+  // emoji (par de surrogates), acentos e espaço continuam valendo
+  for (const tipo of ["pedirEntrada", "renomear"])
+    expect(
+      valida({ tipo, nome: "Ana", avatar: { estilo: "fun-emoji", semente: "Vó 👵🏽 ã" } }),
+    ).toBe(true);
+});

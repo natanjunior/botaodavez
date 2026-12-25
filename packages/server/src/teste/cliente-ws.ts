@@ -1,0 +1,112 @@
+import type { MensagemServidor } from "@bdv/domain";
+import WebSocket from "ws";
+
+/** A origem que o servidor de teste aceita; o `conectar` a manda por padrão. */
+export const ORIGEM_TESTE = "http://localhost:5173";
+
+export type ClienteTeste = {
+  /** Próxima mensagem (do tipo pedido, descartando as outras). Rejeita no prazo ou no fechamento. */
+  proximo<T extends MensagemServidor["tipo"]>(
+    tipo?: T,
+    prazoMs?: number,
+  ): Promise<Extract<MensagemServidor, { tipo: T }>>;
+  /** Objeto vai como JSON; texto vai como está. */
+  mandar(m: unknown): void;
+  /** O socket abriu (depois do `ola`, se houver). */
+  aberto: Promise<void>;
+  /** Código de fechamento. */
+  fechou: Promise<number>;
+  pararDeResponderPing(): void;
+  /** Todas as mensagens recebidas, inclusive as já consumidas pelo `proximo`. */
+  recebidas: MensagemServidor[];
+  fechar(): void;
+};
+
+/**
+ * Cliente WebSocket de teste. Manda o `ola` (se houver) ao abrir. O `autoPong` fica desligado e o
+ * pong é respondido à mão, porque o `ws` lê essa opção uma vez só.
+ */
+export function conectar(
+  urlWs: string,
+  codigo: string,
+  ola: Record<string, unknown> | null,
+  opcoes: { origin?: string | null } = {},
+): ClienteTeste {
+  const origin = opcoes.origin === undefined ? ORIGEM_TESTE : opcoes.origin;
+  const ws = new WebSocket(`${urlWs}/ws/${encodeURIComponent(codigo)}`, {
+    autoPong: false,
+    ...(origin !== null && { origin }),
+  });
+  let responder = true;
+  ws.on("ping", (d) => {
+    if (responder) ws.pong(d);
+  });
+  ws.on("error", () => {});
+
+  const recebidas: MensagemServidor[] = [];
+  const fila: MensagemServidor[] = [];
+  let espera: (() => void) | null = null;
+  let codigoFechamento: number | null = null;
+
+  const fechou = new Promise<number>((resolver) => {
+    ws.on("close", (codigoWs) => {
+      codigoFechamento = codigoWs;
+      resolver(codigoWs);
+      espera?.();
+    });
+    // upgrade recusado (403): o `ws` dá `unexpected-response` e fecha com 1006
+  });
+  const aberto = new Promise<void>((resolver) => {
+    ws.on("open", () => {
+      if (ola !== null) ws.send(JSON.stringify(ola));
+      resolver();
+    });
+  });
+  ws.on("message", (dado) => {
+    const m = JSON.parse(dado.toString()) as MensagemServidor;
+    recebidas.push(m);
+    fila.push(m);
+    espera?.();
+  });
+
+  return {
+    recebidas,
+    aberto,
+    fechou,
+    mandar(m) {
+      ws.send(typeof m === "string" ? m : JSON.stringify(m));
+    },
+    pararDeResponderPing() {
+      responder = false;
+    },
+    fechar() {
+      ws.terminate();
+    },
+    proximo(tipo, prazoMs = 3000) {
+      return new Promise((resolver, rejeitar) => {
+        const limite = setTimeout(() => {
+          espera = null;
+          rejeitar(new Error(`Sem mensagem ${tipo ?? ""} em ${prazoMs} ms`));
+        }, prazoMs);
+        const conferir = () => {
+          while (fila.length > 0) {
+            const m = fila.shift() as MensagemServidor;
+            if (tipo === undefined || m.tipo === tipo) {
+              clearTimeout(limite);
+              espera = null;
+              resolver(m as Extract<MensagemServidor, { tipo: NonNullable<typeof tipo> }>);
+              return;
+            }
+          }
+          if (codigoFechamento !== null) {
+            clearTimeout(limite);
+            espera = null;
+            rejeitar(new Error(`Fechou com ${codigoFechamento} antes de ${tipo ?? "mensagem"}`));
+          }
+        };
+        espera = conferir;
+        conferir();
+      });
+    },
+  };
+}

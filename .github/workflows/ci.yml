@@ -32,3 +32,23 @@ jobs:
           name: playwright-report
           path: playwright-report/
           if-no-files-found: ignore
+
+  integracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.101.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm supabase:chaves
+      - run: supabase start -x realtime,storage,imgproxy,studio,edge-runtime,functions,analytics,vector,meta,rest,inbucket
+      # As chaves vêm do Supabase que acabou de subir; nenhum segredo fica no repositório.
+      - run: pnpm -s supabase:env >> "$GITHUB_ENV"
+      - run: pnpm --filter @bdv/server test:integracao
