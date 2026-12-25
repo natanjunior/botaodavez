@@ -24,9 +24,11 @@
 }
 .jogador-codigo {
   margin: 0;
-  font-family: var(--fonte-codigo);
+  /* letra comum, como a `.codigo-legivel` do `DisplayCodigo`: 14 segmentos só no vidro */
+  font-family: var(--fonte-rotulo);
   font-size: 0.875rem;
-  letter-spacing: 0.12em;
+  font-weight: 600;
+  letter-spacing: 0.16em;
   color: var(--tinta-suave);
 }
 .jogador-eu {
