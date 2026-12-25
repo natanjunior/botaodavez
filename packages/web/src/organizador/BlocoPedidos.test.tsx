@@ -60,13 +60,40 @@ test("pedido novo é anunciado", async () => {
   const ws = await montarMesa();
   receberRetrato(ws);
   receberRetrato(ws, { pedidos: [ANA] });
-  const anuncio = screen.getByText("Ana pediu para entrar");
+  const anuncio = screen.getByText("Ana pediu para entrar").closest("p") as HTMLElement;
   expect(anuncio.getAttribute("role")).toBe("status");
   // Quem já estava pedindo não é anunciado de novo.
   receberRetrato(ws, { pedidos: [ANA, PEDRO] });
   expect(anuncio.textContent).toBe("Pedro pediu para entrar");
+});
+
+test("E5 T10 · o anúncio do pedido fica até o próximo pedido novo", async () => {
+  const ws = await montarMesa();
+  receberRetrato(ws);
+  receberRetrato(ws, { pedidos: [ANA] });
+  const no = screen.getByText("Ana pediu para entrar");
+  // retratos sem pedido novo: o mesmo texto, no mesmo nó (nada é relido)
+  receberRetrato(ws, { pedidos: [ANA] });
+  receberRetrato(ws);
+  expect(screen.getByText("Ana pediu para entrar")).toBe(no);
   receberRetrato(ws, { pedidos: [PEDRO] });
-  expect(anuncio.textContent).toBe("");
+  expect(screen.getByText("Pedro pediu para entrar").getAttribute("role")).toBeNull();
+  expect(screen.queryByText("Ana pediu para entrar")).toBeNull();
+});
+
+test("o mesmo nome pedindo de novo é anunciado de novo", async () => {
+  const ws = await montarMesa();
+  receberRetrato(ws);
+  receberRetrato(ws, { pedidos: [ANA] });
+  const primeiro = screen.getByText("Ana pediu para entrar");
+  const regiao = primeiro.closest('[role="status"]');
+  receberRetrato(ws);
+  receberRetrato(ws, { pedidos: [ANA] });
+  const segundo = screen.getByText("Ana pediu para entrar");
+  // nó novo dentro da mesma região viva: é a inserção que o leitor de tela lê
+  expect(segundo).not.toBe(primeiro);
+  expect(segundo.closest('[role="status"]')).toBe(regiao);
+  expect(regiao?.isConnected).toBe(true);
 });
 
 test("segundo ACEITAR com participacaoInexistente não mostra aviso", async () => {

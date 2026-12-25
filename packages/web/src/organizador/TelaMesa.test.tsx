@@ -395,3 +395,42 @@ test("jogo apagado continua no aviso depois de 10 s", async () => {
   expect(t11()).toBeNull();
   expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
 });
+
+const AVATAR = { estilo: "fun-emoji", semente: "s" } as const;
+const PEDIDO_ANA = { participacaoId: "p-ana", nome: "Ana", avatar: AVATAR };
+const emJogo = (participacaoId: string, nome: string) => ({
+  participacaoId,
+  nome,
+  avatar: AVATAR,
+  presenca: "online" as const,
+  vistoPorUltimo: null,
+});
+const comJogo = (parcial: Partial<RetratoJogo>) => envelope(retratoJogo(parcial));
+const botao = (nome: string) => screen.getByRole("button", { name: nome });
+
+test("E5 T10 · depois de ACEITAR o foco vai à linha nova em JOGADORES", async () => {
+  const { ws } = await montar();
+  const BIA = emJogo("p-bia", "Bia");
+  receber(ws, comJogo({ pedidos: [PEDIDO_ANA], jogadores: [BIA] }));
+  botao("ACEITAR Ana").focus();
+  act(() => botao("ACEITAR Ana").click());
+  // o pedido já saiu e a linha ainda não chegou: o foco espera
+  receber(ws, comJogo({ jogadores: [BIA] }));
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Ana"));
+  // só uma vez: os retratos seguintes não puxam o foco de volta
+  botao("ESCALAR Bia").focus();
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Bia"));
+});
+
+test("o foco não é puxado se a pessoa já foi para outra tecla depois do ACEITAR", async () => {
+  const { ws } = await montar();
+  const BIA = emJogo("p-bia", "Bia");
+  receber(ws, comJogo({ pedidos: [PEDIDO_ANA], jogadores: [BIA] }));
+  botao("ACEITAR Ana").focus();
+  act(() => botao("ACEITAR Ana").click());
+  botao("ESCALAR Bia").focus();
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Bia"));
+});

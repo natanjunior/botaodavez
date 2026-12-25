@@ -15,18 +15,20 @@ import {
 
 /**
  * Quem pediu agora: os ids que não estavam no retrato anterior. O primeiro retrato (abrir ou
- * recarregar a mesa) não anuncia nada, só aprende quem já estava pedindo.
+ * recarregar a mesa) não anuncia nada, só aprende quem já estava pedindo. O texto fica até o
+ * próximo pedido novo; `vez` conta os anúncios, para o mesmo nome pedindo de novo ser relido.
  */
-function useAnuncioDePedidos(pedidos: readonly PedidoVisivel[]): string {
+function useAnuncioDePedidos(pedidos: readonly PedidoVisivel[]) {
   const anteriores = useRef<ReadonlySet<string> | null>(null);
-  const [anuncio, setAnuncio] = useState("");
+  const [anuncio, setAnuncio] = useState({ texto: "", vez: 0 });
   useEffect(() => {
     const antes = anteriores.current;
     anteriores.current = new Set(pedidos.map((p) => p.participacaoId));
     if (antes === null) return;
     const novos = pedidos.filter((p) => !antes.has(p.participacaoId)).map((p) => p.nome);
-    // Vazio quando não há novo: assim o mesmo nome pedindo de novo muda o texto e é anunciado.
-    setAnuncio(novos.length > 0 ? pediuParaEntrar(novos) : "");
+    if (novos.length === 0) return;
+    const texto = pediuParaEntrar(novos);
+    setAnuncio(({ vez }) => ({ texto, vez: vez + 1 }));
   }, [pedidos]);
   return anuncio;
 }
@@ -40,17 +42,22 @@ export function BlocoPedidos({
   pedidos,
   comandar,
   semConexao,
+  aoAceitar,
 }: {
   pedidos: readonly PedidoVisivel[];
   comandar(m: MensagemCliente): boolean;
   semConexao: string | null;
+  /** O ACEITAR saiu: quem chama leva o foco à linha nova em JOGADORES. */
+  aoAceitar(participacaoId: string): void;
 }) {
   const anuncio = useAnuncioDePedidos(pedidos);
   const motivo = semConexao ?? undefined;
   return (
     <>
       <p className="sr-only" role="status">
-        {anuncio}
+        {/* O `key` troca o nó de dentro: a região fica, e o leitor de tela lê o que entrou nela
+            (uma região remontada já com o texto não seria lida). */}
+        <span key={anuncio.vez}>{anuncio.texto}</span>
       </p>
       {pedidos.length > 0 && (
         <Bloco titulo={pedidosParaEntrar(pedidos.length)}>
@@ -64,7 +71,10 @@ export function BlocoPedidos({
                     <Tecla
                       aria-label={comNome(ACEITAR, nome)}
                       motivo={motivo}
-                      onClick={() => comandar({ tipo: "aceitar", participacaoId })}
+                      onClick={() => {
+                        if (comandar({ tipo: "aceitar", participacaoId }))
+                          aoAceitar(participacaoId);
+                      }}
                     >
                       {ACEITAR}
                     </Tecla>

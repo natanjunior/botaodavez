@@ -69,6 +69,11 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conectada,
   });
   const listaJogadores = useRef<HTMLDivElement>(null);
+  /** Quem o ACEITAR acabou de aceitar: o foco vai à linha dele nos JOGADORES. */
+  const aceito = useRef<string | null>(null);
+  const aoAceitar = useCallback((participacaoId: string) => {
+    aceito.current = participacaoId;
+  }, []);
   // As teclas grandes da RODADA: o foco devolvido dela usa os dois; os atalhos as afundam.
   const teclaJogar = useRef<HTMLButtonElement>(null);
   const teclaParar = useRef<HTMLButtonElement>(null);
@@ -170,13 +175,19 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
             teclaParar={teclaParar}
             afundada={afundada}
           />
-          <BlocoPedidos pedidos={vista.pedidos} comandar={comandar} semConexao={vista.semConexao} />
+          <BlocoPedidos
+            pedidos={vista.pedidos}
+            comandar={comandar}
+            semConexao={vista.semConexao}
+            aoAceitar={aoAceitar}
+          />
           <BlocoJogadores
             linhas={vista.linhas}
             escalar={escalar}
             comandar={comandar}
             semConexao={vista.semConexao}
             listaRef={listaJogadores}
+            aceito={aceito}
           />
         </div>
         <div className="rack-lateral">

@@ -18,6 +18,7 @@ import {
   consequenciaDeEncerrar,
   ENCERRAR,
   ENCERRAR_JOGO,
+  FECHAR,
   JOGO,
   LINK_COPIADO,
   LINK_DO_TELAO,
@@ -176,6 +177,7 @@ function Telao({ codigo, api }: { codigo: string; api: ApiJogos }) {
   const [trocando, setTrocando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const { copiado, manual, copiar, fecharCampo } = useCopiar();
+  const teclaCopiar = useRef<HTMLButtonElement>(null);
   const idSemLink = useId();
 
   // `semSessao` não tem texto: o portão da página já troca a mesa pelo login.
@@ -231,6 +233,7 @@ function Telao({ codigo, api }: { codigo: string; api: ApiJogos }) {
           </Tecla>
           <Tecla
             {...travas}
+            ref={teclaCopiar}
             onClick={() => {
               if (link !== null) void copiar(link);
             }}
@@ -247,7 +250,24 @@ function Telao({ codigo, api }: { codigo: string; api: ApiJogos }) {
           </p>
         )}
         {copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
-        {manual && link !== null ? <CampoDoLink rotulo={LINK_DO_TELAO} link={link} /> : null}
+        {manual && link !== null ? (
+          // FECHAR tira o segredo da tela, que pode estar sendo compartilhada (spec E6 §6.9).
+          <>
+            <CampoDoLink rotulo={LINK_DO_TELAO} link={link} />
+            <div className="jogo-teclas">
+              <Tecla
+                cor="cinzaClara"
+                onClick={() => {
+                  fecharCampo();
+                  // A tecla some junto: o foco volta a quem abriu o campo.
+                  teclaCopiar.current?.focus();
+                }}
+              >
+                {FECHAR}
+              </Tecla>
+            </div>
+          </>
+        ) : null}
       </div>
       <Confirmacao
         aberta={confirmando}

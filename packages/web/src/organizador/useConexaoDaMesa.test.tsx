@@ -318,3 +318,43 @@ test("comandar sem conexão avisa Sem conexão com o servidor", async () => {
   expect(result.current.recusaGenerica).toBe(SEM_CONEXAO);
   unmount();
 });
+
+test("E5 T8 · 4401 com renovar nulo por rede não sai da sessão no 4401 seguinte", async () => {
+  const sessao = sessaoFalsa({ renovar: async () => null });
+  const { unmount } = await montar(sessao);
+  const ws = await abrir();
+  const outro = await cairEReabrir(ws, 4401);
+  act(() => outro.fecharDoServidor(4401));
+  await passar();
+  expect(sessao.renovar).toHaveBeenCalledTimes(2);
+  expect(sessao.sair).not.toHaveBeenCalled();
+  unmount();
+});
+
+test("o aviso Sem conexão some com o primeiro retrato da conexão nova", async () => {
+  const { result, unmount } = await montar();
+  const ws = await abrir();
+  receber(ws, envelope());
+  const antes = WebSocketFalso.instancias.length;
+  act(() => ws.fecharDoServidor(1006));
+  act(() => void result.current.comandar({ tipo: "parar" }));
+  expect(result.current.recusaGenerica).toBe(SEM_CONEXAO);
+  await passar(1500);
+  expect(WebSocketFalso.instancias.length).toBeGreaterThan(antes);
+  const outro = await abrir();
+  // aberta, mas ainda sem retrato: o aviso continua
+  expect(result.current.recusaGenerica).toBe(SEM_CONEXAO);
+  receber(outro, envelope());
+  expect(result.current.recusaGenerica).toBeNull();
+  unmount();
+});
+
+test("o retrato não apaga os outros avisos", async () => {
+  const { result, unmount } = await montar();
+  const ws = await abrir();
+  receber(ws, envelope());
+  receber(ws, { tipo: "erro", erro: "interno" });
+  receber(ws, envelope());
+  expect(result.current.recusaGenerica).toBe(RECUSA_GENERICA);
+  unmount();
+});

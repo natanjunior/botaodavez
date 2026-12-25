@@ -62,7 +62,7 @@ function maiusculas(texto: string): string {
 // Mesa: bloco RODADA
 export const DESEMPATE = "DESEMPATE";
 export const ESCALE_DOIS = "Escale pelo menos 2 jogadores";
-export { SEM_CONEXAO_SERVIDOR as SEM_CONEXAO } from "../jogador/textos.ts";
+export { FECHAR, SEM_CONEXAO_SERVIDOR as SEM_CONEXAO } from "../jogador/textos.ts";
 export const SEM_VENCEDOR = "Sem vencedor";
 export const CONSEQUENCIA_EMPATE = "Jogar de novo deixa o empate sem vencedor.";
 export const DIVIDIR_DOIS = "OS DOIS GANHAM";
