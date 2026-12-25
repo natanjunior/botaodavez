@@ -61,7 +61,8 @@ export function TelaTelao({
   if (segredo === null || !TOKEN_VALIDO.test(segredo)) return <LinkInvalido />;
   return (
     <TelaoConectado
-      key={codigo}
+      // O segredo entra na key: colar o link novo (só o fragmento muda) reabre a conexão.
+      key={`${codigo}#${segredo}`}
       codigo={codigo}
       segredo={segredo}
       WebSocket={WebSocket}

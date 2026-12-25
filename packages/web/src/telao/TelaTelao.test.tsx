@@ -239,6 +239,38 @@ test("4404, 4410 e 4400 mostram o link inválido", async () => {
   }
 });
 
+test("depois do link inválido, o link novo na mesma aba reabre a conexão com o segredo novo", async () => {
+  jogoCom(["ana", "pedro"]);
+  const props = {
+    codigo: CODIGO,
+    WebSocket: WebSocketFalso as unknown as typeof WebSocket,
+    urlServidor: "http://localhost:8787",
+  };
+  const { rerender } = render(<TelaTelao {...props} segredo={SEGREDO} />);
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+  const antiga = WebSocketFalso.ultima();
+  act(() => antiga.abrir());
+  await waitFor(() => expect(antiga.enviadas.length).toBeGreaterThan(0));
+  act(() => antiga.fecharDoServidor(FECHAMENTO.naoExiste));
+  expect(await screen.findByText(LINK_INVALIDO)).toBeDefined();
+
+  const SEGREDO_NOVO = "zyxwvutsrqponmlkjihgfe";
+  rerender(<TelaTelao {...props} segredo={SEGREDO_NOVO} />);
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(2));
+  const nova = WebSocketFalso.ultima();
+  act(() => nova.abrir());
+  await waitFor(() => expect(nova.enviadas.length).toBeGreaterThan(0));
+  expect(JSON.parse(nova.enviadas[0] ?? "{}")).toEqual({
+    tipo: "ola",
+    papel: "telao",
+    segredo: SEGREDO_NOVO,
+  });
+  ws = nova;
+  enviar();
+  expect(await screen.findByRole("heading", { level: 1, name: "Natal 2026" })).toBeDefined();
+  expect(screen.queryByText(LINK_INVALIDO)).toBeNull();
+});
+
 test("o segredo não aparece no DOM", async () => {
   jogoCom(["ana", "pedro"]);
   await abrirTelao();

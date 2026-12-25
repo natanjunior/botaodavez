@@ -45,7 +45,8 @@
 /* Parado: QR e código | jogadores e último vencedor. */
 .telao-parado {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  /* Coluna do QR limitada: a lista ganha largura para duas colunas e cabe em 1280×720. */
+  grid-template-columns: minmax(0, clamp(20rem, 27vw, 30rem)) minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
