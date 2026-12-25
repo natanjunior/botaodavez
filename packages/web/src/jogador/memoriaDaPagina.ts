@@ -65,6 +65,16 @@ export function memoriaDe(codigo: string): MemoriaJogo {
   return m;
 }
 
+/** A chave da memória da mesa; a do jogador continua sendo o código puro. */
+export function chaveDaMesa(codigo: string): string {
+  return `mesa:${codigo}`;
+}
+
+/** A chave da memória do telão. */
+export function chaveDoTelao(codigo: string): string {
+  return `telao:${codigo}`;
+}
+
 /** Só para os testes. */
 export function esquecerMemorias(): void {
   memorias.clear();
@@ -73,6 +83,21 @@ export function esquecerMemorias(): void {
 /** As duas escalações têm os mesmos ids, na mesma ordem. */
 export function mesmaEscalacao(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
+/**
+ * O resultado dessa rodada ainda vale na mesa e no telão: a página o viu e a escalação não mudou
+ * depois dele (CEN-44). Ao contrário do jogador, não exige ter visto a rodada em andamento:
+ * recarregar mostra de novo o último resultado (F6, CEN-42).
+ */
+export function resultadoValendo(
+  m: MemoriaJogo,
+  rodadaId: string,
+  escalacao: readonly string[],
+): boolean {
+  if (m.resultadoVencido.has(rodadaId)) return false;
+  const doResultado = m.escalacaoDoResultado.get(rodadaId);
+  return doResultado !== undefined && mesmaEscalacao(doResultado, escalacao);
 }
 
 /** Atualiza a memória com o retrato novo e devolve os efeitos da mudança. Idempotente para o mesmo objeto. */

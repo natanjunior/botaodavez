@@ -17,7 +17,7 @@ function Formulario({
 }: {
   digitar: Digitar | undefined;
   textoConfirmar: string;
-  aoConfirmar: () => void;
+  aoConfirmar: (digitado: string) => void;
 }) {
   const [texto, setTexto] = useState("");
   const idDica = useId();
@@ -33,7 +33,7 @@ function Formulario({
     evento.stopPropagation();
     // Defesa a mais: um envio que não passe pela tecla também não confirma travado.
     if (!liberada) return;
-    aoConfirmar();
+    aoConfirmar(texto);
   }
 
   return (
@@ -136,7 +136,8 @@ export function Confirmacao({
   titulo: string;
   consequencia: string;
   textoConfirmar: string;
-  onConfirmar: () => void;
+  /** Recebe o texto do campo como foi digitado; vazio quando a janela não tem campo. */
+  onConfirmar: (digitado: string) => void;
   /** Só destrava com um destes textos, sem diferenciar maiúsculas nem espaços nas pontas. */
   digitar?: Digitar;
 }) {
@@ -163,8 +164,8 @@ export function Confirmacao({
             <Formulario
               digitar={digitar}
               textoConfirmar={textoConfirmar}
-              aoConfirmar={() => {
-                onConfirmar();
+              aoConfirmar={(digitado) => {
+                onConfirmar(digitado);
                 onFechar();
               }}
             />

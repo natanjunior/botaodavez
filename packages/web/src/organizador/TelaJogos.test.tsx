@@ -1,0 +1,244 @@
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, test, vi } from "vitest";
+import type { ApiJogos, JogoDaLista, RespostaApi } from "./api.ts";
+import { TelaJogos } from "./TelaJogos.tsx";
+
+/** Promessas que o teste resolve na hora que quiser, uma por chamada. */
+function fila<A extends unknown[], T>() {
+  const pendentes: ((valor: T) => void)[] = [];
+  const chamar = vi.fn(
+    (..._argumentos: A) => new Promise<T>((resolver) => void pendentes.push(resolver)),
+  );
+  async function responder(valor: T) {
+    const resolver = pendentes.shift();
+    if (resolver === undefined) throw new Error("nenhum pedido esperando resposta");
+    await act(async () => resolver(valor));
+  }
+  return { chamar, responder };
+}
+
+function montar() {
+  const listar = fila<[], RespostaApi<JogoDaLista[]>>();
+  const criar = fila<[], RespostaApi<{ codigo: string; nome: string }>>();
+  const apagar = fila<[string, string], RespostaApi<null>>();
+  const api: ApiJogos = {
+    listar: listar.chamar,
+    criar: criar.chamar,
+    apagar: apagar.chamar,
+    linkTelao: vi.fn(),
+    trocarLinkTelao: vi.fn(),
+  };
+  const aoAbrir = vi.fn();
+  render(<TelaJogos api={api} aoAbrir={aoAbrir} />);
+  return { listar, criar, apagar, aoAbrir, usuario: userEvent.setup() };
+}
+
+function jogo(p: Partial<JogoDaLista> = {}): JogoDaLista {
+  return {
+    codigo: "K7M4Q",
+    nome: "Natal 2026",
+    encerrado: false,
+    rodadas: 40,
+    criadoEm: 1,
+    ...p,
+  };
+}
+const VO = jogo({ codigo: "B3CDF", nome: "Aniversário da vó", rodadas: 1 });
+
+const ok = <T,>(valor: T) => ({ ok: true, valor }) as const;
+const erro = <E extends string>(e: E) => ({ ok: false, erro: e }) as const;
+const tecla = (name: string) => screen.getByRole("button", { name });
+const lixeira = () => tecla("Apagar Natal 2026");
+const invólucro = () => screen.getByRole("group", { name: "MEUS JOGOS" });
+const janela = () => screen.queryByRole("alertdialog");
+
+async function comJogos(...jogos: JogoDaLista[]) {
+  const tela = montar();
+  await tela.listar.responder(ok(jogos));
+  return tela;
+}
+
+/** Abre a janela da lixeira, digita e toca em APAGAR. */
+async function confirmar(usuario: ReturnType<typeof userEvent.setup>, texto: string) {
+  await usuario.click(lixeira());
+  await usuario.type(screen.getByLabelText("Nome ou código do jogo"), texto);
+  await usuario.click(tecla("APAGAR"));
+}
+
+test("CEN-04 · lista com nome e o detalhe código · rodadas · encerrado", async () => {
+  const { usuario, aoAbrir } = await comJogos(
+    jogo({ encerrado: true, rodadas: 12 }),
+    VO,
+    jogo({ codigo: "H9JKM", nome: "Réveillon", rodadas: 0 }),
+  );
+  const linhas = within(screen.getByRole("list", { name: "MEUS JOGOS" })).getAllByRole("listitem");
+  expect(linhas).toHaveLength(3);
+  const [natal, vo, reveillon] = linhas as [HTMLElement, HTMLElement, HTMLElement];
+  expect(within(natal).getByText("Natal 2026")).toBeDefined();
+  expect(within(natal).getByText("K7M4Q · 12 rodadas · encerrado")).toBeDefined();
+  expect(within(vo).getByText("Aniversário da vó")).toBeDefined();
+  expect(within(vo).getByText("B3CDF · 1 rodada")).toBeDefined();
+  expect(within(reveillon).getByText("H9JKM · Nenhuma rodada")).toBeDefined();
+
+  await usuario.click(within(vo).getByRole("button", { name: "ABRIR Aniversário da vó" }));
+  expect(aoAbrir).toHaveBeenCalledWith("B3CDF");
+});
+
+test("cada ABRIR diz o nome do jogo ao leitor de tela", async () => {
+  await comJogos(jogo({ encerrado: true, rodadas: 12 }), VO);
+  const nomes = screen
+    .getAllByRole("button", { name: /^ABRIR / })
+    .map((tecla) => tecla.getAttribute("aria-label"));
+  expect(nomes).toEqual(["ABRIR Natal 2026", "ABRIR Aniversário da vó"]);
+  // O texto na tela continua só ABRIR.
+  expect(screen.getAllByText("ABRIR", { exact: true })).toHaveLength(2);
+});
+
+test("carregando e vazia pelo DisplayLista", async () => {
+  const { listar } = montar();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  expect(screen.queryByText(/Nenhum jogo ainda/)).toBeNull();
+
+  await listar.responder(ok([]));
+  expect(screen.queryByText("Carregando…")).toBeNull();
+  expect(screen.getByText("Nenhum jogo ainda. Toque em NOVO JOGO para começar.")).toBeDefined();
+  expect(screen.queryByRole("list")).toBeNull();
+});
+
+test("CEN-02 · NOVO JOGO abre a mesa e não cria dois com clique duplo", async () => {
+  const { usuario, listar, criar, aoAbrir } = await comJogos();
+  await usuario.dblClick(tecla("NOVO JOGO"));
+  expect(criar.chamar).toHaveBeenCalledTimes(1);
+  expect(tecla("NOVO JOGO").getAttribute("aria-busy")).toBe("true");
+  expect(aoAbrir).not.toHaveBeenCalled();
+
+  await criar.responder(ok({ codigo: "K7M4Q", nome: "Jogo de 24/12" }));
+  expect(aoAbrir).toHaveBeenCalledExactlyOnceWith("K7M4Q");
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
+});
+
+test("NOVO JOGO que falha mostra o aviso e deixa tocar de novo", async () => {
+  const { usuario, criar, aoAbrir } = await comJogos();
+  await usuario.click(tecla("NOVO JOGO"));
+  await criar.responder(erro("semCodigo"));
+  expect(screen.getByText("Não deu para criar o jogo agora. Tenta de novo.")).toBeDefined();
+  expect(tecla("NOVO JOGO").getAttribute("aria-busy")).toBeNull();
+  expect(aoAbrir).not.toHaveBeenCalled();
+  await usuario.click(tecla("NOVO JOGO"));
+  expect(criar.chamar).toHaveBeenCalledTimes(2);
+});
+
+describe("CEN-55 · apagar com o nome e com o código", () => {
+  test.each(["natal 2026", "k7m4q"])("digitando %s", async (texto) => {
+    const { usuario, apagar } = await comJogos(jogo());
+    await usuario.click(lixeira());
+    expect(screen.getByRole("alertdialog", { name: "Apagar o Natal 2026?" })).toBeDefined();
+    await usuario.type(screen.getByLabelText("Nome ou código do jogo"), texto);
+    await usuario.click(tecla("APAGAR"));
+    expect(apagar.chamar).toHaveBeenCalledExactlyOnceWith("K7M4Q", texto);
+    expect(janela()).toBeNull();
+  });
+});
+
+test("texto errado deixa APAGAR travada", async () => {
+  const { usuario, apagar } = await comJogos(jogo());
+  await confirmar(usuario, "Natal");
+  expect(tecla("APAGAR").getAttribute("aria-disabled")).toBe("true");
+  expect(apagar.chamar).not.toHaveBeenCalled();
+  expect(janela()).not.toBeNull();
+});
+
+test.each([
+  [40, "Isso apaga as 40 rodadas para sempre."],
+  [1, "Isso apaga a única rodada para sempre."],
+  [0, "Esse jogo ainda não tem rodadas. Ele some para sempre."],
+])("D-76 · as três consequências pelo número de rodadas (%i)", async (rodadas, texto) => {
+  const { usuario } = await comJogos(jogo({ rodadas }));
+  await usuario.click(lixeira());
+  expect(within(screen.getByRole("alertdialog")).getByText(texto)).toBeDefined();
+});
+
+test("lixeira carregando entre o APAGAR e a resposta", async () => {
+  const { usuario, apagar, listar } = await comJogos(jogo(), VO);
+  await confirmar(usuario, "K7M4Q");
+  expect(lixeira().getAttribute("aria-busy")).toBe("true");
+  expect(tecla("Apagar Aniversário da vó").getAttribute("aria-busy")).toBeNull();
+  await usuario.click(lixeira());
+  expect(janela()).toBeNull();
+
+  await apagar.responder(ok(null));
+  expect(screen.queryByText("Natal 2026")).toBeNull();
+  expect(screen.getByText("Aniversário da vó")).toBeDefined();
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
+});
+
+test("404 só tira a linha", async () => {
+  // O 404 (já apagado em outra aba) chega da API como `ok` (Task 4).
+  const { usuario, apagar, listar } = await comJogos(jogo());
+  await confirmar(usuario, "K7M4Q");
+  await apagar.responder(ok(null));
+  expect(screen.queryByText("Natal 2026")).toBeNull();
+  await listar.responder(ok([]));
+  expect(screen.getByText(/Nenhum jogo ainda/)).toBeDefined();
+  expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
+});
+
+test("422 mostra o aviso e relê", async () => {
+  const { usuario, apagar, listar } = await comJogos(jogo());
+  await confirmar(usuario, "Natal 2026");
+  await apagar.responder(erro("confirmacao"));
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
+  await listar.responder(ok([jogo({ nome: "Ceia" })]));
+  expect(screen.getByText("O nome desse jogo mudou. Confira e tente de novo.")).toBeDefined();
+  expect(tecla("Apagar Ceia").getAttribute("aria-busy")).toBeNull();
+});
+
+test("outro erro ao apagar mostra o aviso e destrava a lixeira", async () => {
+  const { usuario, apagar } = await comJogos(jogo());
+  await confirmar(usuario, "K7M4Q");
+  await apagar.responder(erro("limite"));
+  expect(screen.getByText("Muitos pedidos seguidos. Espera um pouco.")).toBeDefined();
+  expect(lixeira().getAttribute("aria-busy")).toBeNull();
+});
+
+test("foco na lista depois de apagar", async () => {
+  const { usuario, apagar } = await comJogos(jogo(), VO);
+  await confirmar(usuario, "K7M4Q");
+  await waitFor(() => expect(document.activeElement).toBe(lixeira()));
+  await apagar.responder(ok(null));
+  expect(document.activeElement).toBe(invólucro());
+});
+
+test("apagar não tira o foco de quem já foi para outra tecla", async () => {
+  const { usuario, apagar } = await comJogos(jogo(), VO);
+  await confirmar(usuario, "K7M4Q");
+  await waitFor(() => expect(document.activeElement).toBe(lixeira()));
+  tecla("NOVO JOGO").focus();
+  await apagar.responder(ok(null));
+  expect(document.activeElement).toBe(tecla("NOVO JOGO"));
+});
+
+test("bancoIndisponivel mostra o texto do banco em pausa", async () => {
+  const { listar } = montar();
+  await listar.responder(erro("bancoIndisponivel"));
+  expect(
+    screen.getByText("O banco está em pausa. Reative o projeto no Supabase e tente de novo."),
+  ).toBeDefined();
+  expect(screen.queryByText("Carregando…")).toBeNull();
+  expect(screen.queryByText(/Nenhum jogo ainda/)).toBeNull();
+});
+
+test("jwt com prazo estourado é outro e mostra o aviso", async () => {
+  const { listar } = montar();
+  await listar.responder(erro("outro"));
+  expect(screen.getByText("Algo deu errado. Tenta de novo.")).toBeDefined();
+  expect(screen.queryByText("Carregando…")).toBeNull();
+});
+
+test("semSessao não mostra aviso: o portão troca pelo login", async () => {
+  const { listar } = montar();
+  await listar.responder(erro("semSessao"));
+  expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+});

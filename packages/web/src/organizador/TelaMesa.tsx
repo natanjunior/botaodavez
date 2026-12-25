@@ -1,0 +1,169 @@
+import { useNavigate } from "@tanstack/react-router";
+import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { Aviso } from "../componentes/Aviso.tsx";
+import { DisplayLista } from "../componentes/DisplayLista.tsx";
+import { Tecla } from "../componentes/Tecla.tsx";
+import { chaveDaMesa, memoriaDe } from "../jogador/memoriaDaPagina.ts";
+import { ERRO_PROGRAMA, RECONECTANDO } from "../jogador/textos.ts";
+import { type ApiJogos, criarApiJogos } from "./api.ts";
+import { BlocoJogadores } from "./BlocoJogadores.tsx";
+import { BlocoJogo } from "./BlocoJogo.tsx";
+import { BlocoPedidos } from "./BlocoPedidos.tsx";
+import { BlocoPlacar } from "./BlocoPlacar.tsx";
+import { BlocoRodada } from "./BlocoRodada.tsx";
+import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
+import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
+import { useMainDaPagina, useTituloDaPagina } from "./PaginaOrganizador.tsx";
+import type { Sessao } from "./sessao.ts";
+import {
+  GRAVACAO_ATRASADA,
+  GRAVACAO_FALHOU,
+  JOGO_APAGADO,
+  JOGO_NAO_EXISTE,
+  MESA,
+  VOLTAR_AOS_JOGOS,
+} from "./textos.ts";
+import { useAtalhos } from "./useAtalhos.ts";
+import { useConexaoDaMesa } from "./useConexaoDaMesa.ts";
+import { useEscalacao } from "./useEscalacao.ts";
+
+/** Fora do retrato `jogo`: a mesma referência, para o rascunho não ver uma escalação nova a cada render. */
+const SEM_ESCALACAO: readonly string[] = [];
+
+type PropsMesa = {
+  codigo: string;
+  sessao: Pick<Sessao, "jwt" | "renovar" | "sair" | "estado">;
+  /** Os testes sempre passam uma falsa, para nunca fazer `fetch` de verdade. */
+  api?: ApiJogos;
+  WebSocket?: typeof WebSocket;
+  urlServidor?: string;
+};
+
+/**
+ * A mesa de controle (T9, spec §6.4): a conexão, os avisos do topo e o rack. Só monta com
+ * sessão (o portão da `PaginaOrganizador`). No rack: RODADA, PEDIDOS PARA ENTRAR, JOGADORES, o
+ * JOGO e o PLACAR; e o fim de jogo. O rascunho da escalação (`useEscalacao`)
+ * e o `listaRef` dos JOGADORES moram aqui: a RODADA usa os mesmos (JOGAR SEM, TROCAR JOGADORES).
+ */
+export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
+  const navegar = useNavigate();
+  const apiJogos = useMemo(() => api ?? criarApiJogos({ sessao }), [api, sessao]);
+  const conexao = useConexaoDaMesa({
+    codigo,
+    sessao,
+    ...(WebSocket === undefined ? {} : { WebSocket }),
+    ...(urlServidor === undefined ? {} : { urlServidor }),
+  });
+  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada } = conexao;
+  const retrato = jogo.retrato;
+  // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
+  useTituloDaPagina(retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null);
+  const escalar = useEscalacao({
+    escalacao: retrato?.tipo === "jogo" ? retrato.escalacao : SEM_ESCALACAO,
+    ultimaRecusa: jogo.ultimaRecusa,
+    comandar,
+    conectada,
+  });
+  const listaJogadores = useRef<HTMLDivElement>(null);
+  // As teclas grandes da RODADA: o foco devolvido dela usa os dois; os atalhos as afundam.
+  const teclaJogar = useRef<HTMLButtonElement>(null);
+  const teclaParar = useRef<HTMLButtonElement>(null);
+  const { limpar } = escalar;
+  /** TROCAR JOGADORES: escalação vazia e o foco na lista, para escalar os próximos (D-74). */
+  const trocarJogadores = useCallback(() => {
+    limpar();
+    listaJogadores.current?.focus();
+  }, [limpar]);
+
+  // A mesa só desenha o rack com a conexão aberta ou reconectando; nas outras situações, nenhum
+  // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha.
+  const noRack = situacao === "aberta" || situacao === "reconectando";
+  const vista =
+    noRack && retrato?.tipo === "jogo"
+      ? mesaDoOrganizador({
+          retrato,
+          memoria: memoriaDe(chaveDaMesa(codigo)),
+          agora: Date.now(),
+          conectada,
+        })
+      : null;
+  const main = useMainDaPagina();
+  const { afundada } = useAtalhos({
+    espaco: vista?.jogar.atalho ? () => comandar({ tipo: "jogar" }) : null,
+    esc: vista?.parar.aparece && vista.parar.pode ? () => comandar({ tipo: "parar" }) : null,
+    main,
+  });
+
+  const voltar = () => void navegar({ to: "/mesa" });
+  const teclaVoltar = <Tecla onClick={voltar}>{VOLTAR_AOS_JOGOS}</Tecla>;
+
+  switch (situacao) {
+    case "conectando":
+      return <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />;
+    case "naoExiste":
+      return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} acao={teclaVoltar} />;
+    case "apagado":
+      // O servidor também fecha com 4410 quando o cérebro do jogo é desligado sem o jogo ter
+      // sido apagado; até a E7, a mesa diz "apagado" nesse caso raro (spec §6.4).
+      return <Aviso tipo="alerta" texto={JOGO_APAGADO} acao={teclaVoltar} />;
+    case "erroPrograma":
+      return <Aviso tipo="alerta" texto={ERRO_PROGRAMA} acao={teclaVoltar} />;
+  }
+
+  const avisos: ReactNode[] = [];
+  if (situacao === "reconectando")
+    avisos.push(<Aviso key="reconectando" tipo="reconectando" texto={RECONECTANDO} />);
+  if (jogo.gravacao === "atrasada")
+    avisos.push(<Aviso key="gravacao" tipo="info" texto={GRAVACAO_ATRASADA} />);
+  if (jogo.gravacao === "falhou")
+    avisos.push(<Aviso key="gravacao" tipo="alerta" texto={GRAVACAO_FALHOU} />);
+  if (recusaGenerica !== null)
+    avisos.push(<Aviso key="recusa" tipo="alerta" texto={recusaGenerica} />);
+
+  let conteudo: ReactNode = null;
+  if (retrato?.tipo === "fim") {
+    conteudo = <ModuloFimMesa retrato={retrato} aoVoltar={voltar} />;
+  } else if (retrato?.tipo === "jogo" && vista !== null) {
+    conteudo = (
+      <div className="rack">
+        <div className="rack-principal">
+          <BlocoRodada
+            vista={vista}
+            comandar={comandar}
+            escalar={escalar}
+            aoTrocarJogadores={trocarJogadores}
+            teclaJogar={teclaJogar}
+            teclaParar={teclaParar}
+            afundada={afundada}
+          />
+          <BlocoPedidos pedidos={vista.pedidos} comandar={comandar} semConexao={vista.semConexao} />
+          <BlocoJogadores
+            linhas={vista.linhas}
+            escalar={escalar}
+            comandar={comandar}
+            semConexao={vista.semConexao}
+            listaRef={listaJogadores}
+          />
+        </div>
+        <div className="rack-lateral">
+          <BlocoJogo
+            retrato={retrato}
+            api={apiJogos}
+            comandar={comandar}
+            nomeInvalido={nomeInvalido}
+            semConexao={vista.semConexao}
+            rodadaEmAndamento={vista.fase === "emAndamento"}
+          />
+          <BlocoPlacar placar={vista.placar} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {avisos}
+      {conteudo}
+    </>
+  );
+}

@@ -1,12 +1,13 @@
 /**
- * As rotas do app, em código (sem o plugin de arquivos). `/` e `/$codigo` são do jogador (E4); as
- * da mesa e do telão continuam vazias até a E5. As rotas estáticas (`/mesa`) vencem a dinâmica
- * (`/$codigo`) pelo ranqueamento do TanStack Router.
+ * As rotas do app, em código (sem o plugin de arquivos). `/` e `/$codigo` são do jogador (E4);
+ * `/mesa`, `/mesa/$codigo` e `/t/$codigo` são do organizador e do telão (E5). As rotas estáticas
+ * (`/mesa`) vencem a dinâmica (`/$codigo`) pelo ranqueamento do TanStack Router.
  */
 import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
@@ -30,40 +31,24 @@ const jogo = createRoute({
   },
 });
 
+// Mesa e telão chegam por `import()`: as telas deles carregam o `@supabase/auth-js`, que fica fora
+// do pacote do celular. Nunca um import estático de `organizador/` ou `telao/` aqui.
 const mesas = createRoute({
   getParentRoute: () => raiz,
   path: "mesa",
-  component: () => (
-    <main>
-      <h1>Mesa</h1>
-    </main>
-  ),
+  component: lazyRouteComponent(() => import("./organizador/rotasOrganizador.tsx"), "RotaJogos"),
 });
 
 const mesa = createRoute({
   getParentRoute: () => raiz,
   path: "mesa/$codigo",
-  component: function Mesa() {
-    const { codigo } = mesa.useParams();
-    return (
-      <main>
-        <h1>{`Mesa ${codigo}`}</h1>
-      </main>
-    );
-  },
+  component: lazyRouteComponent(() => import("./organizador/rotasOrganizador.tsx"), "RotaMesa"),
 });
 
 const telao = createRoute({
   getParentRoute: () => raiz,
   path: "t/$codigo",
-  component: function Telao() {
-    const { codigo } = telao.useParams();
-    return (
-      <main>
-        <h1>{`Telão ${codigo}`}</h1>
-      </main>
-    );
-  },
+  component: lazyRouteComponent(() => import("./telao/rotaTelao.tsx"), "RotaTelao"),
 });
 
 const arvore = raiz.addChildren([inicio, jogo, mesas, mesa, telao]);

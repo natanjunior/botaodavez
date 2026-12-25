@@ -5,6 +5,8 @@
 export type Sonda = {
   /** Cada som tocado, em ordem. */
   sons: string[];
+  /** O estado do áudio no instante de cada som, no mesmo índice de `sons` (o `tocar` cria se faltar). */
+  audio?: ("liberado" | "bloqueado")[];
   travaTela: "ativa" | "solta";
   /** Quantas vezes o confete começou. */
   confetes: number;

@@ -1,0 +1,91 @@
+/*
+ * O telão (T12): paisagem, de 1280×720 a 1920×1080, para a TV e para a tela compartilhada numa
+ * videochamada. Só arranjo, no passo de 8 px; a cor é das peças. A letra cresce porque as peças
+ * medem pela largura do bloco em que estão: aqui só se dá largura a elas.
+ */
+.telao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding: 1.5rem 2rem 2rem;
+}
+
+/* O nome do jogo no topo (CEN-03); o som fica no canto, na mesma faixa. */
+.telao-titulo {
+  min-width: 0;
+  margin: 0;
+  padding-inline-end: 14rem;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-rotulo);
+  font-size: clamp(1.5rem, 2.5vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.telao-som {
+  position: absolute;
+  top: 1.5rem;
+  right: 2rem;
+}
+
+.telao-invalido,
+.telao-carregando {
+  margin: auto;
+  max-width: 40rem;
+  text-align: center;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+}
+
+/* Parado: QR e código | jogadores e último vencedor. */
+.telao-parado {
+  display: grid;
+  /* Coluna do QR limitada: a lista ganha largura para duas colunas e cabe em 1280×720. */
+  grid-template-columns: minmax(0, clamp(20rem, 27vw, 30rem)) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+.telao-entrada {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+.telao-entrada .qr {
+  width: min(100%, 28rem);
+  box-sizing: border-box;
+}
+.telao-entrada .qr-codigo {
+  width: 100%;
+}
+.telao-link {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-family: var(--fonte-rotulo);
+  font-size: clamp(1rem, 1.6vw, 1.75rem);
+  font-weight: 600;
+}
+.telao-lado,
+.telao-palco {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+/* Fim: o placar | o melhor tempo da noite (sozinho, o placar ocupa tudo). */
+.telao-fim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(18rem, 26vw, 30rem));
+  gap: 1.5rem;
+  align-items: start;
+}
+.telao-fim > :only-child {
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,234 @@
+import {
+  criarJogo,
+  type ItemPlacar,
+  type MensagemServidor,
+  projetar,
+  type Retrato,
+} from "@bdv/domain";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
+import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
+import type { ApiJogos } from "./api.ts";
+import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
+import type { EstadoSessao, Sessao } from "./sessao.ts";
+import { trocarSessaoDaPagina } from "./sessaoDaPagina.ts";
+import { TelaMesa } from "./TelaMesa.tsx";
+
+type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+
+const COM: EstadoSessao = { tipo: "com", email: "o@x.com" };
+const SESSAO: Sessao = {
+  entrar: async () => "ok",
+  sair: async () => {},
+  jwt: async () => "jwt-1",
+  renovar: async () => "jwt-2",
+  estado: () => COM,
+  assinar: () => () => {},
+};
+
+/** Nunca faz `fetch`: a mesa só lê o link do telão (Task 9). */
+function apiFalsa(): ApiJogos {
+  const nunca = () => new Promise<never>(() => {});
+  return {
+    listar: vi.fn(nunca),
+    criar: vi.fn(nunca),
+    apagar: vi.fn(nunca),
+    linkTelao: vi.fn(nunca),
+    trocarLinkTelao: vi.fn(nunca),
+  };
+}
+
+function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
+  const r = projetar(criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" }), { tipo: "organizador" });
+  if (r.tipo !== "jogo") throw new Error(r.tipo);
+  return { ...r, ...parcial };
+}
+
+function itemPlacar(
+  id: string,
+  nome: string,
+  vitorias: number,
+  melhorMs: number | null,
+): ItemPlacar {
+  return {
+    participacaoId: id,
+    nome,
+    avatar: { estilo: "fun-emoji", semente: nome },
+    vitorias,
+    melhorMs,
+  };
+}
+
+let versao = 0;
+function envelope(
+  retrato: Retrato = retratoJogo(),
+  gravacao: "ok" | "atrasada" | "falhou" | null = "ok",
+): MensagemServidor {
+  versao += 1;
+  return { tipo: "retrato", carga: "A", versao, gravacao, retrato };
+}
+
+/** A página do organizador com a mesa dentro, como na rota. */
+async function montar() {
+  const raiz = createRootRoute({
+    component: () => (
+      <PaginaOrganizador voltar>
+        <TelaMesa
+          codigo="K7M4Q"
+          sessao={SESSAO}
+          api={apiFalsa()}
+          urlServidor="http://localhost:8787"
+          WebSocket={WebSocketFalso as unknown as typeof WebSocket}
+        />
+      </PaginaOrganizador>
+    ),
+  });
+  const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
+  render(<RouterProvider router={createRouter({ routeTree: raiz, history })} />);
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+  const ws = WebSocketFalso.ultima();
+  act(() => ws.abrir());
+  await waitFor(() => expect(ws.enviadas).toHaveLength(1));
+  return { ws, history };
+}
+
+function receber(ws: WebSocketFalso, m: MensagemServidor) {
+  act(() => ws.receber(m));
+}
+
+/** O texto que se lê: sem o desenho dos segmentos, que é `aria-hidden`. */
+function legivel(el: Element | undefined): string {
+  const copia = el?.cloneNode(true) as Element | undefined;
+  for (const escondido of copia?.querySelectorAll("[aria-hidden='true']") ?? []) escondido.remove();
+  return copia?.textContent ?? "";
+}
+
+const rack = () => document.querySelector(".rack");
+/** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
+const AVISO = { selector: ".aviso-texto" } as const;
+
+beforeEach(() => {
+  WebSocketFalso.instancias = [];
+  esquecerMemorias();
+  versao = 0;
+  trocarSessaoDaPagina(SESSAO);
+});
+
+afterEach(() => trocarSessaoDaPagina(null));
+
+test("Carregando… antes do primeiro retrato", async () => {
+  await montar();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  expect(screen.getByText("MESA")).toBeDefined();
+  expect(rack()).toBeNull();
+});
+
+test("Esse jogo foi apagado. com VOLTAR AOS JOGOS", async () => {
+  const { ws, history } = await montar();
+  receber(ws, envelope());
+  act(() => ws.fecharDoServidor(4410));
+  const aviso = (await screen.findByText("Esse jogo foi apagado.", AVISO)).closest(".aviso");
+  expect(aviso).not.toBeNull();
+  expect(rack()).toBeNull();
+  const voltar = within(aviso as HTMLElement).getByRole("button", { name: "VOLTAR AOS JOGOS" });
+  act(() => voltar.click());
+  await waitFor(() => expect(history.location.pathname).toBe("/mesa"));
+});
+
+test("Não achamos esse jogo. no 4404", async () => {
+  const { ws } = await montar();
+  act(() => ws.fecharDoServidor(4404));
+  expect(await screen.findByText("Não achamos esse jogo.", AVISO)).toBeDefined();
+  expect(screen.getAllByRole("button", { name: "VOLTAR AOS JOGOS" }).length).toBeGreaterThan(1);
+});
+
+test("Reconectando… no topo", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope());
+  expect(screen.queryByText("Reconectando…", AVISO)).toBeNull();
+  act(() => ws.fecharDoServidor(1006));
+  const aviso = await screen.findByText("Reconectando…", AVISO);
+  // no topo: antes do rack, que continua na tela com o último retrato
+  const rackAtual = rack();
+  expect(rackAtual).not.toBeNull();
+  expect(
+    aviso.compareDocumentPosition(rackAtual as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test("avisos de gravação atrasada e falhou, e somem com ok", async () => {
+  const { ws } = await montar();
+  const atrasada = "O jogo continua, mas a gravação está atrasada.";
+  const falhou =
+    "O jogo continua, mas as últimas rodadas podem não ficar gravadas. Avise quem cuida do Botão da Vez.";
+  receber(ws, envelope(retratoJogo(), "atrasada"));
+  expect(screen.getByText(atrasada, AVISO)).toBeDefined();
+  receber(ws, envelope(retratoJogo(), "falhou"));
+  expect(screen.queryByText(atrasada, AVISO)).toBeNull();
+  expect(screen.getByText(falhou, AVISO)).toBeDefined();
+  receber(ws, envelope(retratoJogo(), "ok"));
+  expect(screen.queryByText(atrasada, AVISO)).toBeNull();
+  expect(screen.queryByText(falhou, AVISO)).toBeNull();
+});
+
+test("retrato fim troca o rack pelo FIM DE JOGO", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope());
+  expect(rack()).not.toBeNull();
+  receber(
+    ws,
+    envelope({
+      tipo: "fim",
+      nomeJogo: "Natal 2026",
+      placar: [itemPlacar("ana", "Ana", 1, 287)],
+      melhorDaNoite: {
+        participacaoId: "ana",
+        nome: "Ana",
+        avatar: { estilo: "fun-emoji", semente: "Ana" },
+        ms: 287,
+      },
+      eu: null,
+    }),
+  );
+  expect(screen.getByText("FIM DE JOGO!")).toBeDefined();
+  expect(rack()).toBeNull();
+});
+
+test("placar com 0 vitórias e o melhor tempo", async () => {
+  const { ws } = await montar();
+  receber(
+    ws,
+    envelope(
+      retratoJogo({
+        placar: [itemPlacar("ana", "Ana", 1, 287), itemPlacar("pedro", "Pedro", 0, null)],
+      }),
+    ),
+  );
+  const lateral = document.querySelector(".rack-lateral") as HTMLElement;
+  const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
+    "listitem",
+  );
+  expect(linhas.map(legivel)).toEqual(["1ºAna1 vitória · melhor 0,287", "2ºPedro0 vitórias"]);
+});
+
+test("placar vazio diz Ninguém entrou ainda", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope());
+  expect(screen.getByText("Ninguém entrou ainda")).toBeDefined();
+});
+
+test("o cabeçalho mostra o nome do jogo do retrato", async () => {
+  const { ws } = await montar();
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Botão da Vez");
+  receber(ws, envelope());
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal 2026");
+  receber(ws, envelope(retratoJogo({ nomeJogo: "Natal da família" })));
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal da família");
+});

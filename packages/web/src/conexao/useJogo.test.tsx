@@ -212,3 +212,41 @@ test("suspender e retomar passam para a conexão", async () => {
   expect(result.current.estado).toBe("aberta");
   unmount();
 });
+
+test("expõe a gravacao do último retrato", async () => {
+  const { result, unmount } = montarHook();
+  expect(result.current.gravacao).toBeNull();
+  const ws = await abrirSocket(1);
+  act(() =>
+    ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: "atrasada", retrato: ENTRAR }),
+  );
+  expect(result.current.gravacao).toBe("atrasada");
+  act(() =>
+    ws.receber({ tipo: "retrato", carga: "A", versao: 2, gravacao: "ok", retrato: ENTRAR }),
+  );
+  expect(result.current.gravacao).toBe("ok");
+  act(() => result.current.reabrir());
+  expect(result.current.gravacao).toBeNull();
+  unmount();
+});
+
+test("aoMudarEstado é chamado a cada fechamento, mesmo de código igual", async () => {
+  const aoMudarEstado = vi.fn();
+  const { unmount } = renderHook(() =>
+    useJogo({
+      codigo: "K7M4Q",
+      ola: () => OLA,
+      aoMudarEstado,
+      urlServidor: "http://localhost:8787",
+      WebSocket: WebSocketFalso as unknown as typeof WebSocket,
+    }),
+  );
+  const ws = await abrirSocket(1);
+  act(() => ws.fecharDoServidor(4401));
+  const segundo = await abrirSocket(2);
+  act(() => segundo.fecharDoServidor(4401));
+  const fechamentos = aoMudarEstado.mock.calls.filter(([, codigo]) => codigo === 4401);
+  expect(fechamentos).toHaveLength(2);
+  expect(aoMudarEstado).toHaveBeenCalledWith("aberta", null);
+  unmount();
+});

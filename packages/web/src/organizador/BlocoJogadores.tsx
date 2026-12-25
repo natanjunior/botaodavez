@@ -1,0 +1,111 @@
+import type { MensagemCliente } from "@bdv/domain";
+import { type RefObject, useRef, useState } from "react";
+import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
+import { Bloco } from "../componentes/Bloco.tsx";
+import { Confirmacao } from "../componentes/Confirmacao.tsx";
+import { DisplayLista } from "../componentes/DisplayLista.tsx";
+import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
+import { TeclaIcone } from "../componentes/TeclaIcone.tsx";
+import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
+import type { LinhaJogador } from "./mesaDoOrganizador.ts";
+import {
+  COLUNAS_JOGADORES,
+  consequenciaDeTirar,
+  ESCALAR,
+  JOGADORES,
+  perguntaTirar,
+  SEM_JOGADORES,
+  TIRAR,
+  tirarDoJogo,
+} from "./textos.ts";
+import type { Escalacao } from "./useEscalacao.ts";
+
+/**
+ * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
+ * rascunho do `useEscalacao` (a tela desenha o retrato) e a lixeira com a janela TIRAR. O
+ * invólucro `role="group"` recebe o foco quando a linha focada some e no TROCAR JOGADORES (D-74):
+ * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`.
+ */
+export function BlocoJogadores({
+  linhas,
+  escalar,
+  comandar,
+  semConexao,
+  listaRef,
+}: {
+  linhas: readonly LinhaJogador[];
+  escalar: Escalacao;
+  comandar(m: MensagemCliente): boolean;
+  semConexao: string | null;
+  listaRef: RefObject<HTMLDivElement | null>;
+}) {
+  const bloco = useRef<HTMLDivElement>(null);
+  /** A linha da janela TIRAR aberta. */
+  const [aTirar, setATirar] = useState<LinhaJogador | null>(null);
+  // `linhas` é nova a cada retrato: o efeito roda a cada um (a `chave` do plano é o retrato).
+  useFocoDevolvido({ lista: listaRef, titulo: bloco, chave: linhas });
+  const motivo = semConexao ?? undefined;
+
+  return (
+    <div ref={bloco}>
+      <Bloco titulo={JOGADORES}>
+        {/* `role="group"`: um `<div>` sem papel não pode levar `aria-label`; `<fieldset>` é de formulário */}
+        {/* biome-ignore lint/a11y/useSemanticElements: um grupo que só recebe o foco devolvido, sem campos */}
+        <div
+          role="group"
+          tabIndex={-1}
+          ref={listaRef}
+          aria-label={JOGADORES}
+          className="organizador-lista"
+        >
+          {linhas.length > 0 ? (
+            <ListaAcoes rotulo={JOGADORES} colunas={COLUNAS_JOGADORES}>
+              {linhas.map((linha) => (
+                <LinhaAcao
+                  key={linha.id}
+                  item={{
+                    id: linha.id,
+                    nome: linha.nome,
+                    avatar: linha.avatar,
+                    sinal: linha.presenca,
+                    ...(linha.detalhe === null ? {} : { detalhe: linha.detalhe }),
+                  }}
+                  acoes={
+                    <>
+                      <AcaoEstado
+                        {...ESCALAR}
+                        contexto={linha.nome}
+                        ligado={linha.escalado}
+                        motivo={motivo}
+                        onMudar={(ligado) => escalar.mudar(linha.id, ligado)}
+                      />
+                      <TeclaIcone
+                        icone="remover"
+                        cor="cinzaClara"
+                        rotulo={tirarDoJogo(linha.nome)}
+                        motivo={motivo}
+                        onClick={() => setATirar(linha)}
+                      />
+                    </>
+                  }
+                />
+              ))}
+            </ListaAcoes>
+          ) : (
+            <DisplayLista rotulo={JOGADORES} itens={[]} vazio={SEM_JOGADORES} />
+          )}
+        </div>
+      </Bloco>
+      {aTirar !== null && (
+        <Confirmacao
+          aberta
+          onFechar={() => setATirar(null)}
+          titulo={perguntaTirar(aTirar.nome)}
+          consequencia={consequenciaDeTirar(aTirar.nome)}
+          textoConfirmar={TIRAR}
+          onConfirmar={() => comandar({ tipo: "tirarDoJogo", participacaoId: aTirar.id })}
+        />
+      )}
+    </div>
+  );
+}

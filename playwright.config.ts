@@ -10,13 +10,22 @@ export default defineConfig({
   reporter: noCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: "http://localhost:4173", trace: "retain-on-failure" },
   projects: [
-    { name: "celular-android", use: { ...devices["Pixel 7"] } },
-    { name: "celular-iphone", use: { ...devices["iPhone 14"] } },
+    // a mesa e o telão são de tela grande: o celular só roda os `organizador/celular-*`
+    {
+      name: "celular-android",
+      use: { ...devices["Pixel 7"] },
+      testIgnore: /organizador\/(?!celular-)/,
+    },
+    {
+      name: "celular-iphone",
+      use: { ...devices["iPhone 14"] },
+      testIgnore: /organizador\/(?!celular-)/,
+    },
     {
       name: "desktop",
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
-      // o jogador é de celular: o desktop não roda e2e/jogador/
-      testIgnore: /jogador\//,
+      // o jogador é de celular: o desktop não roda e2e/jogador/ nem os `organizador/celular-*`
+      testIgnore: [/jogador\//, /organizador\/celular-/],
     },
   ],
   webServer: [

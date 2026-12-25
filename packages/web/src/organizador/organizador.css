@@ -1,0 +1,167 @@
+/*
+ * A página do organizador: cabeçalho e rack (D-23). Mobile primeiro, numa coluna; a partir de
+ * 64rem (o desktop, que é o alvo), duas: a principal (RODADA, PEDIDOS, JOGADORES) e a lateral
+ * (JOGO, PLACAR). Só arranjo, no passo de 8 px; a cor é das peças.
+ */
+.organizador {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 1rem min(1rem, 4vw) 2rem;
+}
+/* Recebe o foco que ficou solto (Task 12). */
+.organizador:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+/* O nome do jogo e as teclas VOLTAR AOS JOGOS e SAIR numa linha que quebra. */
+.organizador-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.organizador-titulo {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-rotulo);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.organizador-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* O login: os campos e ENTRAR, o erro embaixo, a ajuda no pé. */
+.organizador-login {
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.organizador-pilha {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.organizador-ajuda {
+  margin: 0;
+  color: var(--tinta-suave);
+}
+
+/* Meus jogos: o grupo recebe o foco quando a linha apagada some. */
+.organizador-lista {
+  min-width: 0;
+}
+.organizador-lista:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.rack,
+.rack-principal,
+.rack-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .rack {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+}
+
+/* Bloco JOGO: código e QR lado a lado quando cabem; o link quebra em qualquer ponto. */
+.jogo-entrada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.jogo-link {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.jogo-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.jogo-nome-texto {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.jogo-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.jogo-sem-link {
+  margin: 0;
+}
+
+/* Bloco RODADA: display, avisos e a fileira de teclas, de cima para baixo. */
+.rodada-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.rodada-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+/* A tecla grande, com o motivo ou a consequência embaixo, e o atalho impresso ao lado. */
+.rodada-tecla {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.rodada-tecla-corpo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rodada-atalho {
+  /* Centrado na altura da tecla grande (72 px). */
+  margin-top: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--tinta-suave);
+  border-radius: 2px;
+  color: var(--tinta-suave);
+  font-family: var(--fonte-rotulo);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+}
+.rodada-consequencia {
+  max-width: 28rem;
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}

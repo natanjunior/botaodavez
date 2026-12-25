@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest run",
+    "test:integracao": "vitest run --config vitest.integracao.config.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -20,6 +21,7 @@
     "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@fontsource/dseg14-classic": "^5.3.1",
     "@fontsource/dseg7-classic": "^5.3.1",
+    "@supabase/auth-js": "2.121.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-router": "1.172.1",
     "lucide-react": "^1.91.0",
