@@ -1,7 +1,7 @@
 import { retomar } from "@bdv/domain";
 import { type Cerebro, criarCerebro } from "./cerebro/cerebro.ts";
-import type { Dependencias, Gravador } from "./cerebro/tipos.ts";
-import { criarFila, LIMITE_FILA } from "./persistencia/fila.ts";
+import type { Dependencias } from "./cerebro/tipos.ts";
+import { criarFila, type Fila, LIMITE_FILA } from "./persistencia/fila.ts";
 import type { Repositorio } from "./persistencia/repositorio.ts";
 
 /** A varredura que descarrega os jogos ociosos roda a cada minuto. */
@@ -24,11 +24,13 @@ export type Salao = {
   vivo(codigo: string): Cerebro | null;
   esquecer(codigo: string): void; // desliga e remove (apagar)
   trocarSegredo(codigo: string, segredo: string): void;
+  /** Cancela a varredura e as novas tentativas de todas as filas; nada mais é agendado. */
+  parar(): void;
 };
 
 type Jogo = {
   cerebro: Cerebro;
-  fila: Gravador;
+  fila: Fila;
   organizadorId: string;
   segredoTelao: string;
   reservas: number;
@@ -50,6 +52,13 @@ export function criarSalao(p: {
   const cargas = new Map<string, Promise<Jogo | null>>();
   /** Os já carregados, para o acesso síncrono (`vivo`, varredura). */
   const vivos = new Map<string, Jogo>();
+  /**
+   * Todas as filas que podem ter gravação pendente, inclusive as de jogos esquecidos (que seguem
+   * gravando o que faltou), para o `parar` alcançar. A varredura tira as vazias.
+   */
+  const filas = new Set<Fila>();
+  let parado = false;
+  let cancelarVarredura: (() => void) | null = null;
 
   async function carregar(codigo: string): Promise<Jogo | null> {
     const registro = await repositorio.carregarJogo(codigo, deps.agora());
@@ -66,6 +75,8 @@ export function criarSalao(p: {
       limite: LIMITE_FILA,
       aoMudar: () => cerebro?.difundir(),
     });
+    filas.add(fila);
+    if (parado) fila.parar();
     cerebro = criarCerebro({ estado: retomado.estado, carga: deps.novoId(), deps, gravador: fila });
     // A rodada parada pelo `retomar` (se havia) fica gravada.
     fila.enfileirar(registro.estado, retomado.estado, retomado.eventos, agora);
@@ -82,7 +93,7 @@ export function criarSalao(p: {
   function iniciarCarga(codigo: string): Promise<Jogo | null> {
     const carga = carregar(codigo).then(
       (jogo) => {
-        // Esquecido durante a carga: não registra, e quem esperava tenta de novo.
+        // Esquecido (apagado) durante a carga: não registra, e quem esperava recebe `null`.
         if (cargas.get(codigo) !== carga) {
           jogo?.cerebro.desligar();
           return null;
@@ -111,18 +122,18 @@ export function criarSalao(p: {
     for (const [codigo, jogo] of [...vivos])
       if (jogo.reservas === 0 && jogo.cerebro.ocioso() && agora - jogo.ultimoUso >= ociosoMs)
         descarregar(codigo);
-    deps.agendar(varrer, VARREDURA_MS);
+    for (const fila of filas) if (fila.vazia()) filas.delete(fila);
+    cancelarVarredura = deps.agendar(varrer, VARREDURA_MS);
   }
-  deps.agendar(varrer, VARREDURA_MS);
+  cancelarVarredura = deps.agendar(varrer, VARREDURA_MS);
 
   return {
     async obter(codigo) {
       for (;;) {
         const carga = cargas.get(codigo) ?? iniciarCarga(codigo);
         const jogo = await carga;
-        // Também `null` se foi esquecido (apagado) durante a carga.
         if (jogo === null) return null;
-        // Descarregado pela varredura entre a carga e aqui: carrega de novo.
+        // Defesa: o jogo saiu do mapa entre o fim da carga e esta continuação; carrega de novo.
         if (vivos.get(codigo) !== jogo) continue;
         jogo.reservas += 1;
         jogo.ultimoUso = deps.agora();
@@ -156,6 +167,12 @@ export function criarSalao(p: {
     trocarSegredo(codigo, segredo) {
       const jogo = vivos.get(codigo);
       if (jogo !== undefined) jogo.segredoTelao = segredo;
+    },
+    parar() {
+      parado = true;
+      cancelarVarredura?.();
+      cancelarVarredura = null;
+      for (const fila of filas) fila.parar();
     },
   };
 }

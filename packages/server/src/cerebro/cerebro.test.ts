@@ -453,3 +453,28 @@ test("desligar cancela o timer", () => {
   m.cerebro.desligar();
   expect(m.relogio.pendentes()).toBe(0);
 });
+
+test("cérebro desligado é terminal: entrar fecha com 4410 e comando não grava", () => {
+  const m = comAnaEPedro();
+  m.cerebro.receber(m.mesa, { tipo: "jogar" });
+  const gravacoes = m.gravador.chamadas.length;
+  const estado = m.cerebro.estado();
+  m.cerebro.desligar();
+
+  const novo = clienteFalso("depois", m.relogio);
+  m.cerebro.entrar(novo, { papel: "organizador" });
+  expect(novo.fechadoCom).toBe(4410);
+  expect(novo.enviadas).toEqual([]);
+
+  const enviadas = m.mesa.enviadas.length;
+  m.cerebro.receber(m.mesa, { tipo: "parar" });
+  m.cerebro.receber(novo, { tipo: "parar" });
+  expect(() => m.cerebro.daMesa({ tipo: "renomearJogo", nome: "Outro" })).toThrow(/desligado/);
+  m.cerebro.sair(m.ana);
+  m.relogio.avancar(60_000);
+  expect(m.gravador.chamadas.length).toBe(gravacoes);
+  expect(m.cerebro.estado()).toBe(estado);
+  expect(m.mesa.enviadas.length).toBe(enviadas);
+  expect(novo.enviadas).toEqual([]);
+  expect(m.relogio.pendentes()).toBe(0);
+});

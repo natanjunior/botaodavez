@@ -22,26 +22,36 @@ type Situacao = ReturnType<Gravador["situacao"]>;
  * par: se uma gravação falha, a próxima leva a diferença inteira desde o que o banco já tem, e as
  * mudanças acumuladas na queda saem numa gravação só (a participação nova antes da resposta dela).
  */
+export type Fila = Gravador & {
+  /** Para de vez: cancela a próxima tentativa e não grava nem agenda mais nada (`fechar()`). */
+  parar(): void;
+};
+
 export function criarFila(p: {
   repositorio: Repositorio;
   deps: Dependencias;
   estadoGravado: EstadoJogo;
   limite: number;
   aoMudar(): void;
-}): Gravador {
+}): Fila {
   const { repositorio, deps, limite } = p;
   let ultimoGravado = p.estadoGravado;
   let atual = p.estadoGravado;
   let eventosPendentes: Evento[] = [];
   let agoraAtual = deps.agora();
-  /** Gravação em curso ou esperando a próxima tentativa (ou a fila desistiu). */
+  /** Gravação em curso ou esperando a próxima tentativa. */
   let emCurso = false;
-  /** Erros seguidos desde o último sucesso (dão a espera). */
+  /** Erros seguidos desde o último sucesso, de qualquer tipo (dão a espera). */
   let erros = 0;
-  /** Erros seguidos que não são de conexão. */
+  /** Erros seguidos que não são de conexão; um `BancoIndisponivel` no meio zera a conta. */
   let outrosErros = 0;
-  /** Esgotou as tentativas de um erro que não é de conexão: para de tentar. */
+  /**
+   * Esgotou as tentativas de um erro que não é de conexão. A fila para de tentar até o próximo
+   * `enfileirar`, e a situação fica `falhou` até uma gravação dar certo.
+   */
   let desistiu = false;
+  let parado = false;
+  let cancelarEspera: (() => void) | null = null;
   let ultimaSituacao: Situacao = "ok";
 
   function situacao(): Situacao {
@@ -74,14 +84,16 @@ export function criarFila(p: {
     eventosPendentes = eventosPendentes.slice(eventos.length);
     erros = 0;
     outrosErros = 0;
-    if (temPendencia()) void gravar();
+    desistiu = false;
+    if (temPendencia() && !parado) void gravar();
     else emCurso = false;
     avisarSeMudou();
   }
 
   function falhou(e: unknown): void {
     erros += 1;
-    if (!(e instanceof BancoIndisponivel)) {
+    if (e instanceof BancoIndisponivel) outrosErros = 0;
+    else {
       outrosErros += 1;
       if (outrosErros >= TENTATIVAS_OUTROS_ERROS) {
         // Só a mensagem: o erro pode carregar o comando SQL com dados do jogo.
@@ -90,12 +102,19 @@ export function criarFila(p: {
           erro: e instanceof Error ? e.message : String(e),
         });
         desistiu = true;
+        outrosErros = 0;
+        emCurso = false;
         avisarSeMudou();
         return;
       }
     }
     if (erros === 1) deps.log.aviso("gravação atrasada", { codigo: atual.codigo });
-    deps.agendar(() => void gravar(), esperaDe(erros));
+    if (parado) emCurso = false;
+    else
+      cancelarEspera = deps.agendar(() => {
+        cancelarEspera = null;
+        void gravar();
+      }, esperaDe(erros));
     avisarSeMudou();
   }
 
@@ -104,8 +123,8 @@ export function criarFila(p: {
       atual = novo;
       agoraAtual = agora;
       eventosPendentes.push(...eventos);
-      // Depois de desistir, `emCurso` fica `true` de propósito: nada recomeça sozinho.
-      if (!emCurso && temPendencia()) {
+      // Também recomeça depois de desistir: a mudança nova ganha outras 5 tentativas.
+      if (!emCurso && !parado && temPendencia()) {
         emCurso = true;
         void gravar();
       }
@@ -113,5 +132,10 @@ export function criarFila(p: {
     },
     situacao,
     vazia: () => !emCurso && !temPendencia(),
+    parar() {
+      parado = true;
+      cancelarEspera?.();
+      cancelarEspera = null;
+    },
   };
 }

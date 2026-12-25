@@ -5,9 +5,14 @@ import { LIMITE_BRUTO_NOME } from "./nome.ts";
 // Os tamanhos só barram abuso; o limite em grafemas é o do domínio (`normalizarNome`).
 const id = v.pipe(v.string(), v.maxLength(64));
 const nome = v.pipe(v.string(), v.maxLength(LIMITE_BRUTO_NOME));
+/**
+ * Sem caracteres de controle nem surrogate solto: o Postgres recusa `\u0000` e um avatar assim
+ * travaria a gravação do jogo inteiro. A lista de estilos é da web, não do domínio.
+ */
+const semControle = v.regex(/^[^\p{Cc}\p{Cs}]*$/u, "Caractere de controle no avatar.");
 const avatar = v.strictObject({
-  estilo: v.pipe(v.string(), v.maxLength(40)),
-  semente: v.pipe(v.string(), v.maxLength(100)),
+  estilo: v.pipe(v.string(), v.maxLength(40), semControle),
+  semente: v.pipe(v.string(), v.maxLength(100), semControle),
 });
 
 const resposta = v.variant("tipo", [

@@ -45,9 +45,16 @@ const CODIGOS_INDISPONIVEL = new Set([
   "57P01",
   "57P03",
   "53300",
+  // Postgres, transitórios: serialization_failure, deadlock_detected, query_canceled
+  "40001",
+  "40P01",
+  "57014",
 ]);
 
-/** Erro de banco fora do ar ou sem conexão; inclui a classe 08 (connection exception). */
+/**
+ * Erro de banco fora do ar, sem conexão ou transitório (vale tentar de novo); inclui a classe 08
+ * (connection exception).
+ */
 export function ehIndisponivel(e: unknown): boolean {
   if (typeof e !== "object" || e === null) return false;
   const { code, errors, cause } = e as { code?: unknown; errors?: unknown; cause?: unknown };

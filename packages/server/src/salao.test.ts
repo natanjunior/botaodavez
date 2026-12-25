@@ -269,3 +269,32 @@ test("aguardarFilas espera as filas esvaziarem ou o prazo", async () => {
   await assentar();
   expect(venceu).toBe(true);
 });
+
+test("parar cancela a varredura e as novas tentativas das filas", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  m.repo.foraDoAr = true;
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  await assentar();
+  // a varredura e a nova tentativa da fila (BancoIndisponivel)
+  expect(m.deps.relogio.pendentes()).toBe(2);
+  m.salao.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+  m.deps.relogio.avancar(10 * MIN);
+  await assentar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("esquecido: entrar fecha com 4410 e comando não grava", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  const gravar = vi.spyOn(m.repo, "gravar");
+  m.salao.esquecer("K7M4Q");
+  const cliente = clienteFalso("tarde", m.deps.relogio);
+  cerebro.entrar(cliente, { papel: "organizador" });
+  expect(cliente.fechadoCom).toBe(4410);
+  cerebro.receber(cliente, { tipo: "renomearJogo", nome: "Ceia" });
+  expect(() => cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" })).toThrow();
+  await assentar();
+  expect(gravar).not.toHaveBeenCalled();
+});

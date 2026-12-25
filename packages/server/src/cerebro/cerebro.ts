@@ -28,7 +28,10 @@ export type Cerebro = {
   receber(cliente: Cliente, mensagem: MensagemCliente): void;
   /** O socket fechou. Idempotente: cliente desconhecido é ignorado. */
   sair(cliente: Cliente): void;
-  /** Comando da API (renomearJogo, encerrar). Lança se o `reduzir` lançar (já logado). */
+  /**
+   * Comando da API (renomearJogo, encerrar). Lança se o `reduzir` lançar (já logado) ou se o
+   * cérebro estiver desligado.
+   */
   daMesa(comando: Comando): Saida;
   /** Manda o retrato a todos; a fila chama ao mudar a situação da gravação. */
   difundir(): void;
@@ -36,7 +39,11 @@ export type Cerebro = {
   fecharTelao(codigo: number): void;
   /** Sem clientes, sem rodada `emAndamento`, sem timer e com o gravador vazio. */
   ocioso(): boolean;
-  /** Cancela o timer. */
+  /**
+   * Cancela o timer e é terminal (o salão descarregou ou esqueceu o jogo): `entrar` fecha o
+   * cliente com `apagado` sem registrá-lo; `receber`, `sair`, o `tique` e a gravação não fazem
+   * mais nada; `daMesa` lança.
+   */
   desligar(): void;
 };
 
@@ -60,6 +67,7 @@ export function criarCerebro(p: {
   let estado = p.estado;
   let versao = 0;
   let cancelarTimer: (() => void) | null = null;
+  let desligado = false;
   const clientes = new Map<string, Conectado>();
   // Presença por identidade (spec §6.4). Os sockets dos dois conjuntos recebem retratos e
   // comandam; só os `contados` valem para a presença.
@@ -129,6 +137,7 @@ export function criarCerebro(p: {
    * Devolve `null` se o `reduzir` lançou.
    */
   function aplicar(ator: Ator, comando: Comando, origem: Cliente | null): Saida | null {
+    if (desligado) return null;
     const agora = deps.agora();
     let saida: Saida;
     try {
@@ -325,12 +334,17 @@ export function criarCerebro(p: {
     codigo: estado.codigo,
     estado: () => estado,
     entrar(cliente, credencial) {
+      if (desligado) {
+        cliente.fechar(FECHAMENTO.apagado);
+        return;
+      }
       const conectado = { cliente, credencial };
       clientes.set(cliente.id, conectado);
       const difundiu = credencial.papel === "jogador" && contar(cliente, credencial.identidade);
       if (!difundiu) enviarRetrato(conectado);
     },
     receber(cliente, mensagem) {
+      if (desligado) return;
       const conectado = clientes.get(cliente.id);
       const traduzido = conectado === undefined ? null : traduzir(conectado.credencial, mensagem);
       if (traduzido === null) {
@@ -350,6 +364,7 @@ export function criarCerebro(p: {
     },
     sair: esquecer,
     daMesa(comando) {
+      if (desligado) throw new Error(`O cérebro de ${estado.codigo} está desligado.`);
       const saida = aplicar({ tipo: "organizador" }, comando, null);
       if (saida === null) throw new Error(`O comando ${comando.tipo} falhou no cérebro.`);
       return saida;
@@ -377,6 +392,7 @@ export function criarCerebro(p: {
       cancelarTimer === null &&
       gravador.vazia(),
     desligar() {
+      desligado = true;
       cancelarTimer?.();
       cancelarTimer = null;
     },

@@ -8,8 +8,8 @@ import {
 } from "@bdv/domain";
 import { expect, test } from "vitest";
 import { type DepsFalsas, depsFalsas } from "../cerebro/falsos.ts";
-import type { Gravador } from "../cerebro/tipos.ts";
-import { criarFila } from "./fila.ts";
+
+import { criarFila, type Fila } from "./fila.ts";
 import { criarRepositorioMemoria, type RepositorioMemoria } from "./memoria.ts";
 import { BancoIndisponivel, type Repositorio } from "./repositorio.ts";
 
@@ -77,7 +77,7 @@ function embrulhar(base: RepositorioMemoria, falhas: (() => unknown)[] = []) {
 }
 
 type Montagem = {
-  fila: Gravador;
+  fila: Fila;
   deps: DepsFalsas;
   memoria: RepositorioMemoria;
   chamadas: Chamada[];
@@ -108,12 +108,7 @@ async function montar(
 }
 
 /** Passa o comando pela fila como o cérebro passaria. */
-function passar(
-  m: { fila: Gravador; deps: DepsFalsas },
-  estado: EstadoJogo,
-  ator: Ator,
-  c: Comando,
-) {
+function passar(m: { fila: Fila; deps: DepsFalsas }, estado: EstadoJogo, ator: Ator, c: Comando) {
   const agora = m.deps.agora();
   const saida = aplicar(estado, ator, c, agora);
   m.fila.enfileirar(estado, saida.estado, saida.eventos, agora);
@@ -251,14 +246,70 @@ test("erro que não é de conexão para depois de 5 tentativas", async () => {
       dados: { codigo: "K7M4Q", erro: "violação de chave" },
     },
   ]);
-  // sem laço: nem o tempo nem uma mudança nova fazem tentar de novo, e nada se perde
-  m.deps.relogio.avancar(60_000);
-  passar(m, m.inicial, ORGANIZADOR, renomear("Dois"));
+  // sem laço: o tempo sozinho não faz tentar de novo, e nada se perde
   m.deps.relogio.avancar(60_000);
   await assentar();
   expect(m.chamadas).toHaveLength(5);
   expect(m.fila.situacao()).toBe("falhou");
   expect(m.fila.vazia()).toBe(false);
+  expect(m.deps.relogio.pendentes()).toBe(0);
+});
+
+test("enfileirar depois de desistir tenta de novo", async () => {
+  const falhas = Array.from({ length: 6 }, () => () => new Error("violação de chave"));
+  const m = await montar({ falhas });
+  const s1 = passar(m, m.inicial, ORGANIZADOR, renomear("Um"));
+  await assentar();
+  for (const espera of [500, 1000, 2000, 4000]) {
+    m.deps.relogio.avancar(espera);
+    await assentar();
+  }
+  expect(m.chamadas).toHaveLength(5);
+  expect(m.fila.situacao()).toBe("falhou");
+  // a mudança nova recomeça: a 6ª falha não desiste (contagem zerada) e segue "falhou"
+  const s2 = passar(m, s1, ORGANIZADOR, renomear("Dois"));
+  await assentar();
+  expect(m.chamadas).toHaveLength(6);
+  expect(m.fila.situacao()).toBe("falhou");
+  m.deps.relogio.avancar(8000);
+  await assentar();
+  expect(m.chamadas.at(-1)).toEqual({ anterior: m.inicial, novo: s2, ok: true });
+  expect(m.fila.situacao()).toBe("ok");
+  expect(m.fila.vazia()).toBe(true);
+  expect((await m.memoria.carregarJogo("K7M4Q", 0))?.estado.nome).toBe("Dois");
+});
+
+test("BancoIndisponivel no meio zera a contagem dos outros erros", async () => {
+  const outro = () => new Error("violação de chave");
+  const queda = () => new BancoIndisponivel();
+  // 4 outros, uma queda, mais 4 outros: nunca 5 seguidos, então não desiste
+  const m = await montar({
+    falhas: [outro, outro, outro, outro, queda, outro, outro, outro, outro],
+  });
+  passar(m, m.inicial, ORGANIZADOR, renomear("Um"));
+  for (let i = 0; i < 10; i += 1) {
+    await assentar();
+    m.deps.relogio.avancar(8000);
+  }
+  await assentar();
+  expect(m.chamadas.map((c) => c.ok)).toEqual([...Array(9).fill(false), true]);
+  expect(m.deps.log.linhas.filter((l) => l.nivel === "erro")).toEqual([]);
+  expect(m.fila.situacao()).toBe("ok");
+});
+
+test("parar cancela a próxima tentativa e não agenda mais nada", async () => {
+  const m = await montar();
+  m.memoria.foraDoAr = true;
+  const s1 = passar(m, m.inicial, ORGANIZADOR, renomear("Um"));
+  await assentar();
+  expect(m.deps.relogio.pendentes()).toBe(1);
+  m.fila.parar();
+  expect(m.deps.relogio.pendentes()).toBe(0);
+  passar(m, s1, ORGANIZADOR, renomear("Dois"));
+  m.memoria.foraDoAr = false;
+  m.deps.relogio.avancar(60_000);
+  await assentar();
+  expect(m.chamadas).toHaveLength(1);
   expect(m.deps.relogio.pendentes()).toBe(0);
 });
 
