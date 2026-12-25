@@ -1,6 +1,13 @@
 import type { Retrato, RodadaVisivel } from "@bdv/domain";
 import { afterEach, describe, expect, it } from "vitest";
-import { esquecerMemorias, memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
+import {
+  chaveDaMesa,
+  chaveDoTelao,
+  esquecerMemorias,
+  memoriaDe,
+  registrarRetrato,
+  resultadoValendo,
+} from "./memoriaDaPagina.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
@@ -144,5 +151,35 @@ describe("memoriaDaPagina", () => {
     expect(registrarRetrato(m, escalado, meta(2, 999))).toEqual([]);
     expect({ ...m, ultimoRetrato: null }).toEqual(antes);
     expect(m.ultimoRetrato).toBe(escalado);
+  });
+
+  it("resultadoValendo sem ter visto a rodada em andamento (recarregar)", () => {
+    const m = memoriaDe(chaveDaMesa("K7M4Q"));
+    registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(true);
+    expect(resultadoValendo(m, "r2", ["ana", "pedro"])).toBe(false);
+  });
+
+  it("resultadoValendo falso depois de a escalação mudar, mesmo se voltar", () => {
+    const m = memoriaDe(chaveDaMesa("K7M4Q"));
+    registrarRetrato(m, retratoJogo({ rodada: rodada() }), meta(1));
+    registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(true);
+    expect(resultadoValendo(m, "r1", ["ana"])).toBe(false);
+    registrarRetrato(m, retratoJogo({ rodada: fechada(), escalacao: ["ana"] }), meta(1));
+    registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(false);
+  });
+
+  it("as chaves da mesa e do telão não se misturam com a do jogador", () => {
+    expect(chaveDaMesa("K7M4Q")).toBe("mesa:K7M4Q");
+    expect(chaveDoTelao("K7M4Q")).toBe("telao:K7M4Q");
+    const jogador = memoriaDe("K7M4Q");
+    const mesa = memoriaDe(chaveDaMesa("K7M4Q"));
+    const telao = memoriaDe(chaveDoTelao("K7M4Q"));
+    expect(new Set([jogador, mesa, telao]).size).toBe(3);
+    registrarRetrato(mesa, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(jogador.viuJogo).toBe(false);
+    expect(telao.viuJogo).toBe(false);
   });
 });
