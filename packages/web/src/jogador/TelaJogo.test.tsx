@@ -755,6 +755,7 @@ test("CEN-54 · fim de jogo mostra o placar e VOLTAR AO INÍCIO navega sem manda
     placar: [
       { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, vitorias: 2, melhorMs: 287 },
     ],
+    posicoes: [1],
     melhorDaNoite: { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, ms: 287 },
     eu: "ana",
   });

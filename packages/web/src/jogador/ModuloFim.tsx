@@ -38,7 +38,7 @@ export function ModuloFim({
             id: l.participacaoId,
             nome: l.nome,
             avatar: l.avatar,
-            posicao: posicaoN(i + 1),
+            posicao: posicaoN(retrato.posicoes[i] ?? i + 1),
             detalhe: vitorias(l.vitorias),
             ...(minha && l.melhorMs !== null ? { valor: emSegundos(l.melhorMs) } : {}),
             destaque: minha,

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { placar } from "./placar.ts";
+import { placar, posicoesDoPlacar } from "./placar.ts";
 import {
   aceitar,
   aplicar,
@@ -148,4 +148,24 @@ test("CEN-64 · trocar o nome mantém as vitórias", () => {
     avatar: { estilo: "fun-emoji", semente: "Aninha" },
     vitorias: 1,
   });
+});
+
+const linhaDe = (vitorias: number, melhorMs: number | null) => ({ vitorias, melhorMs });
+
+test("posições 1º, 1º, 3º com empate de vitórias e melhor tempo", () => {
+  expect(posicoesDoPlacar([linhaDe(2, 300), linhaDe(2, 300), linhaDe(1, 250)])).toEqual([1, 1, 3]);
+});
+
+test("mesmas vitórias e tempos diferentes não empatam", () => {
+  expect(posicoesDoPlacar([linhaDe(2, 300), linhaDe(2, 310)])).toEqual([1, 2]);
+});
+
+test("sem tempo dos dois empata", () => {
+  expect(posicoesDoPlacar([linhaDe(0, null), linhaDe(0, null), linhaDe(0, null)])).toEqual([
+    1, 1, 1,
+  ]);
+});
+
+test("lista vazia", () => {
+  expect(posicoesDoPlacar([])).toEqual([]);
 });

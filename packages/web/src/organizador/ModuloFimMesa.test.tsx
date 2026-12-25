@@ -31,6 +31,7 @@ function fim(parcial: Partial<RetratoFim> = {}): RetratoFim {
       linha("maria", "Vó Maria", 1, 540),
       linha("pedro", "Pedro", 0, null),
     ],
+    posicoes: [1, 2, 3],
     melhorDaNoite: {
       participacaoId: "ana",
       nome: "Ana",
@@ -68,6 +69,27 @@ test("CEN-54 · fim da mesa com o melhor tempo de todos e o da noite", async () 
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["VOLTAR AOS JOGOS"]);
   await userEvent.click(screen.getByRole("button", { name: "VOLTAR AOS JOGOS" }));
   expect(aoVoltar).toHaveBeenCalledOnce();
+});
+
+test("FIM da mesa mostra 1º, 1º, 3º", () => {
+  render(
+    <ModuloFimMesa
+      retrato={fim({
+        placar: [
+          linha("ana", "Ana", 2, 300),
+          linha("maria", "Vó Maria", 2, 300),
+          linha("pedro", "Pedro", 1, 250),
+        ],
+        posicoes: [1, 1, 3],
+      })}
+      aoVoltar={vi.fn()}
+    />,
+  );
+  expect(itensDe("PLACAR").map(legivel)).toEqual([
+    "1ºAna2 vitórias0,300",
+    "1ºVó Maria2 vitórias0,300",
+    "3ºPedro1 vitória0,250",
+  ]);
 });
 
 test("fim sem placar nem melhor tempo", () => {

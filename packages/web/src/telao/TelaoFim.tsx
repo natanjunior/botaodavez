@@ -28,7 +28,7 @@ export function TelaoFim({ retrato }: { retrato: Extract<Retrato, { tipo: "fim" 
             id: l.participacaoId,
             nome: l.nome,
             avatar: l.avatar,
-            posicao: posicaoN(i + 1),
+            posicao: posicaoN(retrato.posicoes[i] ?? i + 1),
             detalhe: vitorias(l.vitorias),
           }))}
           vazio={SEM_PLACAR}

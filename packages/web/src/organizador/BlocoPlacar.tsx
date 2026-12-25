@@ -1,4 +1,4 @@
-import type { ItemPlacar } from "@bdv/domain";
+import { type ItemPlacar, posicoesDoPlacar } from "@bdv/domain";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { emSegundos } from "../jogador/formato.ts";
@@ -10,6 +10,7 @@ import { detalheDoPlacar } from "./textos.ts";
  * tempo no detalhe. Vazio só sem jogadores.
  */
 export function BlocoPlacar({ placar }: { placar: ItemPlacar[] }) {
+  const posicoes = posicoesDoPlacar(placar);
   return (
     <Bloco titulo={PLACAR}>
       <DisplayLista
@@ -18,7 +19,7 @@ export function BlocoPlacar({ placar }: { placar: ItemPlacar[] }) {
           id: l.participacaoId,
           nome: l.nome,
           avatar: l.avatar,
-          posicao: posicaoN(i + 1),
+          posicao: posicaoN(posicoes[i] ?? i + 1),
           detalhe: detalheDoPlacar(
             vitorias(l.vitorias),
             l.melhorMs === null ? null : emSegundos(l.melhorMs),

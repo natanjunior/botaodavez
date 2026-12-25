@@ -94,7 +94,17 @@ describe("telaDoJogador", () => {
     });
     expect(tela({ tipo: "naoExiste" }, m)).toEqual({ tipo: "naoExiste" });
     expect(
-      tela({ tipo: "fim", nomeJogo: "Noite", placar: [], melhorDaNoite: null, eu: "ana" }, m),
+      tela(
+        {
+          tipo: "fim",
+          nomeJogo: "Noite",
+          placar: [],
+          posicoes: [],
+          melhorDaNoite: null,
+          eu: "ana",
+        },
+        m,
+      ),
     ).toEqual({ tipo: "fim" });
   });
 

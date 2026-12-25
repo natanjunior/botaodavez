@@ -8,6 +8,7 @@ test("index exporta a API pública", () => {
     "proximoPrazo",
     "projetar",
     "placar",
+    "posicoesDoPlacar",
     "calcularResultado",
     "indisponiveis",
     "bloqueioJogar",

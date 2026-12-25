@@ -188,6 +188,7 @@ test("retrato fim troca o rack pelo FIM DE JOGO", async () => {
       tipo: "fim",
       nomeJogo: "Natal 2026",
       placar: [itemPlacar("ana", "Ana", 1, 287)],
+      posicoes: [1],
       melhorDaNoite: {
         participacaoId: "ana",
         nome: "Ana",
@@ -216,6 +217,31 @@ test("placar com 0 vitórias e o melhor tempo", async () => {
     "listitem",
   );
   expect(linhas.map(legivel)).toEqual(["1ºAna1 vitória · melhor 0,287", "2ºPedro0 vitórias"]);
+});
+
+test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
+  const { ws } = await montar();
+  receber(
+    ws,
+    envelope(
+      retratoJogo({
+        placar: [
+          itemPlacar("ana", "Ana", 2, 300),
+          itemPlacar("maria", "Vó Maria", 2, 300),
+          itemPlacar("pedro", "Pedro", 1, 250),
+        ],
+      }),
+    ),
+  );
+  const lateral = document.querySelector(".rack-lateral") as HTMLElement;
+  const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
+    "listitem",
+  );
+  expect(linhas.map(legivel)).toEqual([
+    "1ºAna2 vitórias · melhor 0,300",
+    "1ºVó Maria2 vitórias · melhor 0,300",
+    "3ºPedro1 vitória · melhor 0,250",
+  ]);
 });
 
 test("placar vazio diz Ninguém entrou ainda", async () => {

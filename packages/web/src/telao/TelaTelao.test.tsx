@@ -547,3 +547,14 @@ test("CEN-54 · fim com só o melhor da noite", async () => {
   // sem teclas de jogo: só o som
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
 });
+
+test("FIM do telão mostra 1º, 1º, 3º", async () => {
+  jogoCom(["ana", "bia", "caio"]);
+  await abrirTelao();
+  // Ana e Bia: uma vitória cada, no mesmo tempo; o telão não recebe tempo nenhum (D-26)
+  disputar("r1", { ana: t(300), caio: t(900) }, false);
+  disputar("r2", { bia: t(300), caio: t(900) }, false);
+  fazer(ORG, { tipo: "encerrar" });
+  const linhas = [...lista("PLACAR").querySelectorAll("li")].map((li) => li.textContent);
+  expect(linhas).toEqual(["1ºAna1 vitória", "1ºBia1 vitória", "3ºCaio0 vitórias"]);
+});
