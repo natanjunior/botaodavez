@@ -80,6 +80,7 @@ test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o temp
   const rodadaId = mesa.retrato().rodada?.id ?? "";
   await anaToca;
   await pedroVe;
+  // fica (D-93): é o tempo do usuário, o Pedro é mais lento que a Ana, não uma espera por estado
   await pedro.waitForTimeout(400);
   await tocarBotao(pedro);
   const idAna = mesa.idDe("Ana");
@@ -128,8 +129,8 @@ test("CEN-44 · o resultado fica até a mesa escalar de novo", async ({ browser 
   await mesa.escalar(["Ana", "Pedro"]);
   await anaVence(mesa, ana, pedro);
 
-  // o tempo passa, chegam outros retratos (a mesa renomeia o jogo) e o resultado fica
-  await ana.waitForTimeout(2000);
+  // chegam outros retratos (a mesa renomeia o jogo) e o resultado fica: sem espera fixa (D-93), o
+  // retrato do nome novo é o momento sabido depois do fim da rodada
   await mesa.renomearJogo("Natal 2026");
   await expect(ana.getByText("Natal 2026").first()).toBeVisible();
   await expect(titulo(ana)).toHaveText("ANA VENCEU!");
@@ -148,18 +149,21 @@ test("CEN-45 · ninguém venceu", async ({ browser }) => {
   await mesa.escalar(["Ana", "Pedro"]);
 
   // os dois queimam no amarelo
+  const revelacoes = await Promise.all([vigiarARevelacao(ana), vigiarARevelacao(pedro)]);
   const queimadas = [ana, pedro].map((page) => noBotao(page, "ESPERA", { tocar: true }));
   await mesa.jogar();
   await Promise.all(queimadas);
   await mesa.esperar((r) => r.rodada?.resultado?.tipo === "ninguem");
+  await Promise.all(revelacoes.map((viu) => viu()));
 
   for (const page of [ana, pedro]) {
     await expect(titulo(page)).toHaveText("NINGUÉM VENCEU");
     await expect(tecla(page, "QUEIMOU!")).toBeVisible();
     await expect(linhaDa(page, "ORDEM DE CHEGADA", "Ana")).toContainText("QUEIMOU");
     await expect(linhaDa(page, "ORDEM DE CHEGADA", "Pedro")).toContainText("QUEIMOU");
-    // sem vencedor, sem festa
-    await page.waitForTimeout(500);
+    // sem vencedor, sem festa. Sem espera fixa (D-93): o fim da pausa e o `aoRevelar` são o mesmo
+    // tique (`useRevelacao`), e o título só aparece depois da pausa (nela a tela mostra "E O
+    // VENCEDOR É…", visto acima); com o título na tela, os sons da revelação já tocaram
     const sonda = await lerSonda(page);
     expect(sonda.confetes).toBe(0);
     expect(sonda.sons).not.toContain("ganhou");
@@ -187,12 +191,16 @@ test("CEN-46 · empate pendente e depois dividido", async ({ browser }) => {
   const comAna = await mesa.esperar((r) => r.rodada?.respostas[idAna]?.tipo === "tempo");
   const resposta = comAna.rodada?.respostas[idAna];
   const ms = resposta?.tipo === "tempo" ? resposta.ms : 0;
+  const viuARevelacao = await vigiarARevelacao(ana);
   pedro.responder(rodadaId, { tipo: "tempo", ms });
   await mesa.esperar((r) => r.empate !== null);
+  await viuARevelacao();
 
   await expect(titulo(ana)).toHaveText("EMPATE!");
   await expect(apoio(ana)).toContainText("O organizador vai decidir");
-  await ana.waitForTimeout(500);
+  // sem espera fixa (D-93): o fim da pausa e o `aoRevelar` são o mesmo tique (`useRevelacao`), e
+  // o título só aparece depois da pausa (nela, "E O VENCEDOR É…", visto acima): já tocou o que
+  // a revelação tocaria
   expect((await lerSonda(ana)).sons).not.toContain("ganhou");
 
   await mesa.dividir();

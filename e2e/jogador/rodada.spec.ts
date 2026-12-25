@@ -81,7 +81,7 @@ test("CEN-25 · CEN-27 · CEN-28 · ESPERA, JÁ! e o tempo no display", async ({
 });
 
 test("CEN-29 · tocar no amarelo queima e mostra os rivais", async ({ browser }) => {
-  const { mesa, pedro } = await anaEPedroEscalados(browser);
+  const { mesa, ana, pedro } = await anaEPedroEscalados(browser);
 
   // o dedo encosta no mesmo quadro em que o amarelo aparece
   const queimar = noBotao(pedro, "ESPERA", { tocar: true });
@@ -90,13 +90,17 @@ test("CEN-29 · tocar no amarelo queima e mostra os rivais", async ({ browser })
 
   await expect(tecla(pedro, "QUEIMOU!")).toBeVisible();
   await expect.poll(async () => (await lerSonda(pedro)).sons).toContain("queimou");
-  // não vira verde depois do amarelo: a resposta já foi
-  await pedro.waitForTimeout(1800);
+  const id = mesa.idDe("Pedro");
+  const queimou = (await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "queimou")).rodada
+    ?.respostas[id];
+  // não vira verde depois do amarelo: a resposta já foi. Sem espera fixa (D-93) e sem robô (a
+  // conferência dos RIVAIS abaixo conta dois): a Ana tem o mesmo amarelo da rodada, então o
+  // verde dela marca a hora em que o do Pedro chegaria
+  await noBotao(ana, "JÁ!");
   await expect(tecla(pedro, "JÁ!")).toHaveCount(0);
+  expect(mesa.retrato().rodada?.respostas[id]).toEqual(queimou);
   await expect(pedro.getByRole("list", { name: "RIVAIS" }).getByRole("listitem")).toHaveCount(2);
   await expect(rival(pedro, "Ana")).toBeVisible();
-  const id = mesa.idDe("Pedro");
-  await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "queimou");
   mesa.fechar();
 });
 

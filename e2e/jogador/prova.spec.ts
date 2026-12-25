@@ -42,7 +42,8 @@ async function provarQueda(page: Page, mesa: Mesa, codigo: string, modo: ModoRed
 
   await rede.cair();
   await presencaDe(mesa, "Ana", "offline", PRAZO_QUEDA_MS);
-  // segura: as tentativas de reconectar com a rede caída não passam
+  // segura: as tentativas de reconectar com a rede caída não passam. Fica (D-93): simula o tempo
+  // do usuário, a rede fora do ar por um tempo, e não espera estado nenhum
   await page.waitForTimeout(3000);
   const ana = mesa.retrato().jogadores.find((j) => j.nome === "Ana");
   expect(ana?.presenca).toBe("offline");

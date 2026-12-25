@@ -4,6 +4,7 @@
  * e pelos atalhos (D-75).
  */
 import { expect, type Locator, type Page } from "@playwright/test";
+import { lerSonda } from "../comum/apoio-jogo.ts";
 import {
   abrirMesaNaPagina,
   abrirTelao,
@@ -171,8 +172,9 @@ test("CEN-44 · o resultado fica na mesa e no telão até a mesa escalar alguém
 
   await expect(titulo(page)).toHaveText("ANA VENCEU!");
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
-  // depois da pausa da revelação, o resultado continua nas duas telas
-  await telao.waitForTimeout(1000);
+  // depois da pausa da revelação, o resultado continua nas duas telas. Sem espera fixa (D-93): o
+  // `vitoria` toca no fim da pausa do telão
+  await expect.poll(async () => (await lerSonda(telao)).sons).toContain("vitoria");
   await expect(titulo(page)).toHaveText("ANA VENCEU!");
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
   await expect(tecla(page, "JOGAR OUTRA VEZ")).toBeVisible();
