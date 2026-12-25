@@ -50,8 +50,8 @@ function retratoJogo(r: RodadaVisivel): RetratoJogo & { eu: string; rodada: Roda
   };
 }
 
-function montar(p: { foraDesta?: boolean } = {}) {
-  const r = rodada();
+function montar(p: { foraDesta?: boolean; rodada?: Partial<RodadaVisivel> } = {}) {
+  const r = rodada(p.rodada);
   // a chegada que o `aoRetrato` grava antes do render
   memoriaDe(CODIGO).chegadaDaRodada.set(r.id, performance.now());
   const enviar = vi.fn(() => true);
@@ -149,6 +149,16 @@ test("CEN-41 · fora desta rodada mostra a mensagem e o botão NÃO APERTOU", ()
   apertar(performance.now() + 200);
   expect(screen.getByRole("button", { name: "NÃO APERTOU" })).toBeDefined();
   expect(enviar).not.toHaveBeenCalled();
+});
+
+test("recarregou depois de apertar não mostra fora desta rodada", () => {
+  // página recém-aberta (foraDesta), mas o servidor já tem a minha resposta: APERTOU com ele (§6.6)
+  montar({
+    foraDesta: true,
+    rodada: { respondeu: ["ana"], respostas: { ana: { tipo: "tempo", ms: 312 } } },
+  });
+  expect(screen.queryByText("Você ficou fora desta rodada")).toBeNull();
+  expect(screen.getByRole("button", { name: "APERTOU" })).toBeDefined();
 });
 
 test("CEN-58 · ESPERA, JÁ! e APERTOU são textos distintos", () => {

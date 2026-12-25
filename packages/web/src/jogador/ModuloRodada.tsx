@@ -55,9 +55,12 @@ export function ModuloRodada({
     caixa.current?.querySelector<HTMLButtonElement>("button.botao-rodada")?.focus();
   }, []);
 
+  // §6.4 regra 1: só sem resposta minha no servidor; com ela, o APERTOU do servidor basta (§6.6)
+  const semResposta = retrato.rodada.respostas[retrato.eu] === undefined;
+
   return (
     <Bloco titulo={rodadaN(retrato.rodada.numero)}>
-      {foraDesta && (
+      {foraDesta && semResposta && (
         <DisplayMensagem tom="aguardando" titulo={FORA_DESTA} apoio={FORA_DESTA_APOIO} />
       )}
       <div ref={caixa}>
