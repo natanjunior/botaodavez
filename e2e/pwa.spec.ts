@@ -266,7 +266,12 @@ function trocarSwNoDisco(): void {
   );
 }
 
+/**
+ * Só quem tem a trava mexe no `sw.js`: o `afterEach` roda mesmo depois do `test.skip` do
+ * `beforeEach`, e o `afterAll` do topo roda em todos os projetos, em paralelo com o android.
+ */
 function devolverSwOriginal(): void {
+  if (!comTrava) return;
   if (!existsSync(COPIA_DO_SW)) return;
   writeFileSync(SW_NO_DISCO, readFileSync(COPIA_DO_SW));
   unlinkSync(COPIA_DO_SW);
