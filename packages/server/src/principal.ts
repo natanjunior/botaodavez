@@ -6,14 +6,21 @@ import type { Dependencias } from "./cerebro/tipos.ts";
 import { instalarWebSocket } from "./conexao.ts";
 import { type Config, lerConfig } from "./config.ts";
 import { criarLimites } from "./limite.ts";
-import { criarLog } from "./log.ts";
+import { criarLog, descreverErro } from "./log.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./persistencia/postgres.ts";
 import { criarSalao, OCIOSO_MS } from "./salao.ts";
 
 const log = criarLog();
 
 // Não sai do processo: com 1 réplica, isso derrubaria todos os jogos (spec §4).
-const naoTratado = (e: unknown) => log.erro("naoTratado", { mensagem: String(e) });
+// O próprio handler não pode lançar: um erro aqui voltaria como outra `uncaughtException`.
+const naoTratado = (e: unknown) => {
+  try {
+    log.erro("naoTratado", { mensagem: descreverErro(e) });
+  } catch {
+    // sem log possível: segue sem derrubar o processo
+  }
+};
 process.on("unhandledRejection", naoTratado);
 process.on("uncaughtException", naoTratado);
 
@@ -21,7 +28,7 @@ let config: Config;
 try {
   config = lerConfig(process.env);
 } catch (e) {
-  log.erro("configInvalida", { mensagem: String(e) });
+  log.erro("configInvalida", { mensagem: descreverErro(e) });
   process.exit(1);
 }
 
@@ -56,7 +63,7 @@ try {
   fechar = servidor.fechar;
   log.info("servidorNoAr", { porta: servidor.porta });
 } catch (e) {
-  log.erro("falhaAoIniciar", { mensagem: String(e) });
+  log.erro("falhaAoIniciar", { mensagem: descreverErro(e) });
   process.exit(1);
 }
 
@@ -72,7 +79,7 @@ const aoSinal = (sinal: NodeJS.Signals) => {
   fechar().then(
     () => process.exit(0),
     (e: unknown) => {
-      log.erro("falhaAoFechar", { mensagem: String(e) });
+      log.erro("falhaAoFechar", { mensagem: descreverErro(e) });
       process.exit(1);
     },
   );
