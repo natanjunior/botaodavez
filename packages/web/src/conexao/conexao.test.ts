@@ -232,7 +232,7 @@ test("mensagem inválida é ignorada e registrada", async () => {
   await passar();
   WebSocketFalso.ultima().abrir();
   WebSocketFalso.ultima().receber("isto não é json");
-  WebSocketFalso.ultima().receber({ tipo: "batida", extra: 1 });
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "outro" });
   WebSocketFalso.ultima().receber({ tipo: "desconhecido" });
   expect(recebidas).toEqual([]);
   expect(log).toHaveBeenCalledTimes(3);

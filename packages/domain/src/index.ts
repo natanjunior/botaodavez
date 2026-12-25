@@ -38,6 +38,7 @@ export {
   PRAZO_PING_IMEDIATO_MS,
   SILENCIO_CLIENTE_MS,
   TAMANHO_MAX_QUADRO,
+  TIPOS_RETRATO,
   TOKEN_VALIDO,
 } from "./protocolo.ts";
 export { calcularResultado } from "./resultado.ts";

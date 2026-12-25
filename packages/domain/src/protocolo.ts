@@ -33,6 +33,21 @@ export const TAMANHO_MAX_QUADRO = 16384;
 /** 128 bits em base64url sem `=`: o token do jogador e o segredo do telão. */
 export const TOKEN_VALIDO = /^[A-Za-z0-9_-]{22}$/;
 
+/** Os tipos de retrato que o cliente conhece. Um tipo novo exige uma versão nova do cliente. */
+export const TIPOS_RETRATO = [
+  "naoExiste",
+  "entrar",
+  "aguardando",
+  "recusado",
+  "fora",
+  "jogo",
+  "fim",
+] as const satisfies readonly Retrato["tipo"][];
+
+// Falha a compilação se `Retrato["tipo"]` ganhar um tipo que não está na lista.
+type Faltando = Exclude<Retrato["tipo"], (typeof TIPOS_RETRATO)[number]>;
+const _todos: [Faltando] extends [never] ? true : never = true;
+
 const segredo = v.pipe(v.string(), v.regex(TOKEN_VALIDO));
 const jwt = v.pipe(v.string(), v.maxLength(4096));
 
@@ -52,11 +67,10 @@ export type Ola = v.InferOutput<typeof esquemaOla>;
 
 // O servidor é a autoridade (05, princípio 5): do retrato e da recusa só se confere o
 // discriminante, e o tipo é o do domínio. Um schema completo duplicaria `projecao.ts` e
-// `tipos.ts`.
+// `tipos.ts`. O envelope aceita campo a mais, para um cliente em cache não recusar o que um
+// servidor mais novo manda.
 const retrato = v.pipe(
-  v.looseObject({
-    tipo: v.picklist(["naoExiste", "entrar", "aguardando", "recusado", "fora", "jogo", "fim"]),
-  }),
+  v.looseObject({ tipo: v.picklist(TIPOS_RETRATO) }),
   v.transform((r) => r as unknown as Retrato),
 );
 const recusa = v.pipe(
@@ -66,15 +80,15 @@ const recusa = v.pipe(
 
 /** O que o servidor manda pelo socket. */
 export const esquemaEnvelopeServidor = v.variant("tipo", [
-  v.strictObject({
+  v.looseObject({
     tipo: v.literal("retrato"),
     carga: v.string(),
     versao: v.number(),
     gravacao: v.nullable(v.picklist(["ok", "atrasada", "falhou"])),
     retrato,
   }),
-  v.strictObject({ tipo: v.literal("recusa"), recusa }),
-  v.strictObject({
+  v.looseObject({ tipo: v.literal("recusa"), recusa }),
+  v.looseObject({
     tipo: v.literal("erro"),
     erro: v.picklist([
       "mensagemInvalida",
@@ -85,7 +99,7 @@ export const esquemaEnvelopeServidor = v.variant("tipo", [
     ]),
     esperarMs: v.exactOptional(v.number()),
   }),
-  v.strictObject({ tipo: v.literal("batida") }),
+  v.looseObject({ tipo: v.literal("batida") }),
 ]);
 
 export type MensagemServidor = v.InferOutput<typeof esquemaEnvelopeServidor>;
