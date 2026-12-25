@@ -11,7 +11,7 @@ import type { Som } from "../aparelho/sons.ts";
 import type { EstadoBotao } from "../componentes/BotaoRodada.tsx";
 import type { RecusaContada } from "../conexao/useJogo.ts";
 import { decidirToque, decidirVolta, type FaseLocal, restanteDoAmarelo } from "./medicao.ts";
-import { memoriaDe } from "./memoriaDaPagina.ts";
+import { memoriaDe, type RespostaLocal } from "./memoriaDaPagina.ts";
 
 export type RodadaDoJogador = {
   /** espera | amarelo | verde | apertou | queimou | naoApertou */
@@ -59,6 +59,8 @@ export function useRodadaJogador(p: {
   const oculta = useRef(false);
   const ocultaNoVerde = useRef(false);
   const timers = useRef<Timers>({});
+  /** O `n` da última recusa já vista (no envio ou tratada): só uma mais nova fala da resposta. */
+  const recusaVista = useRef(p.ultimaRecusa?.n ?? 0);
 
   const [faseDesenhada, setFaseDesenhada] = useState<FaseLocal>(() =>
     deveComecar(p) ? "amarelo" : "espera",
@@ -76,14 +78,18 @@ export function useRodadaJogador(p: {
 
   const registrar = useCallback(
     (resposta: Resposta) => {
-      const { codigo, rodada, enviar, conexaoN, tocar } = atual.current;
+      const { codigo, rodada, eu, conexaoN, tocar, ultimaRecusa } = atual.current;
       const memoria = memoriaDe(codigo);
       if (memoria.respostas.has(rodada.id)) return; // CEN-35
       cancelar();
       fase.current = "fim";
-      const local = { resposta, confirmada: false, enviadaNaConexao: null as number | null };
+      // o servidor já decidiu (§6.6): nada a guardar nem a enviar
+      if (rodada.respostas[eu] !== undefined) return;
+      const local: RespostaLocal = { resposta, confirmada: false, enviadaNaConexao: null };
       memoria.respostas.set(rodada.id, local);
-      if (enviar({ tipo: "responder", rodadaId: rodada.id, resposta }))
+      recusaVista.current = ultimaRecusa?.n ?? 0;
+      // falso (socket fechado ou `ola` pendente): sai no reenvio do primeiro retrato da conexão nova
+      if (atual.current.enviar({ tipo: "responder", rodadaId: rodada.id, resposta }))
         local.enviadaNaConexao = conexaoN;
       const sonda = lerSonda();
       if (sonda !== undefined) sonda.respostas++;
@@ -128,7 +134,11 @@ export function useRodadaJogador(p: {
     inicioVerde.current = null;
     oculta.current = false;
     ocultaNoVerde.current = false;
-    if (deveComecar(atual.current)) {
+    if (atual.current.rodada.respostas[atual.current.eu] !== undefined || atual.current.foraDesta) {
+      // o servidor já decidiu, ou a página recém-aberta ficou fora desta rodada (D-65)
+      fase.current = "fim";
+      setFaseDesenhada("fim");
+    } else if (deveComecar(atual.current)) {
       fase.current = "amarelo";
       setFaseDesenhada("amarelo");
       agendarAmarelo();
@@ -142,6 +152,49 @@ export function useRodadaJogador(p: {
     }
     return cancelar;
   }, [rodadaId, emAndamento, agendarAmarelo, cancelar]);
+
+  // O servidor vence (§6.6) e a confirmação da resposta local
+  const { rodada, ultimaRecusa, conexaoN } = p;
+  useEffect(() => {
+    const { codigo, eu } = atual.current;
+    const memoria = memoriaDe(codigo);
+    // uma rodada só por vez: as respostas de outras rodadas já não estão em andamento
+    for (const [id, outra] of memoria.respostas) if (id !== rodada.id) outra.confirmada = true;
+    if (rodada.respostas[eu] !== undefined) {
+      cancelar();
+      fase.current = "fim";
+      setFaseDesenhada("fim");
+    }
+    const local = memoria.respostas.get(rodada.id);
+    if (local === undefined || local.confirmada) return;
+    if (
+      rodada.respostas[eu] !== undefined ||
+      rodada.respondeu.includes(eu) ||
+      rodada.estado !== "emAndamento"
+    ) {
+      local.confirmada = true;
+      return;
+    }
+    if (ultimaRecusa === null || ultimaRecusa.n <= recusaVista.current) return;
+    recusaVista.current = ultimaRecusa.n;
+    if (local.enviadaNaConexao === null) return; // a recusa não é desta resposta
+    if (RECUSAS_QUE_CONFIRMAM.has(ultimaRecusa.codigo)) local.confirmada = true;
+    else if (ultimaRecusa.codigo === "respostaInvalida" || ultimaRecusa.codigo === "semPermissao")
+      console.warn(`recusa ${ultimaRecusa.codigo}`);
+  }, [rodada, ultimaRecusa, cancelar]);
+
+  // Reenvio (CEN-37, 39): só num retrato novo; o `aberta` da conexão não muda estas dependências
+  useEffect(() => {
+    const { codigo, eu, enviar } = atual.current;
+    const local = memoriaDe(codigo).respostas.get(rodada.id);
+    if (local === undefined || local.confirmada) return;
+    if (local.enviadaNaConexao !== null && conexaoN <= local.enviadaNaConexao) return;
+    if (rodada.estado !== "emAndamento" || rodada.respondeu.includes(eu)) return;
+    if (rodada.respostas[eu] !== undefined) return;
+    recusaVista.current = atual.current.ultimaRecusa?.n ?? 0;
+    if (enviar({ tipo: "responder", rodadaId: rodada.id, resposta: local.resposta }))
+      local.enviadaNaConexao = conexaoN;
+  }, [conexaoN, rodada]);
 
   // D-58: oculta cancela os timers; a volta decide com a chegada da memória (nunca a do último retrato)
   useEffect(() => {
@@ -173,6 +226,8 @@ export function useRodadaJogador(p: {
 
   const apertar = useCallback(
     (instante: number) => {
+      const { rodada: r, eu, foraDesta } = atual.current;
+      if (r.respostas[eu] !== undefined || foraDesta) return;
       const resposta = decidirToque({
         fase: fase.current,
         inicioVerde: inicioVerde.current,
@@ -184,9 +239,21 @@ export function useRodadaJogador(p: {
     [registrar],
   );
 
+  // o display segue o servidor quando ele traz a minha resposta; a local só vale sem ela
+  const servidor = p.rodada.respostas[p.eu];
   const local = memoriaDe(p.codigo).respostas.get(p.rodada.id)?.resposta ?? null;
-  return { ...estadoExposto(local, faseDesenhada), apertar };
+  if (servidor === undefined && local === null && p.foraDesta)
+    return { estado: "naoApertou", tempoMs: null, apertar };
+  return { ...estadoExposto(servidor ?? local, faseDesenhada), apertar };
 }
+
+/** Recusas que dizem que a resposta já não precisa sair (o servidor a tem, ou não a aceita mais). */
+const RECUSAS_QUE_CONFIRMAM: ReadonlySet<RecusaContada["codigo"]> = new Set([
+  "respostaDuplicada",
+  "rodadaFechada",
+  "semRodada",
+  "naoEscalado",
+]);
 
 function deveComecar(p: {
   codigo: string;

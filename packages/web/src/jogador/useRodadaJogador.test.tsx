@@ -1,7 +1,9 @@
 import type { MensagemCliente, Retrato, RodadaVisivel } from "@bdv/domain";
 import { act, renderHook } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
+import type { RecusaContada } from "../conexao/useJogo.ts";
 import { esquecerMemorias, memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
 import { useRodadaJogador } from "./useRodadaJogador.ts";
 
@@ -353,4 +355,267 @@ test("sem chegada na memória usa a da montagem e a grava", () => {
   const { result } = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
   expect(memoriaDe(CODIGO).chegadaDaRodada.get("r1")).toBe(agora);
   expect(result.current.estado).toBe("amarelo");
+});
+
+// ── Task 7: reenvio, o servidor vence e rodada que a página não viu começar ──
+
+/** Recusa contada como o `useJogo` entrega. */
+function recusa(codigo: RecusaContada["codigo"], n: number): RecusaContada {
+  return { codigo, n };
+}
+
+/** Toca no verde (com `enviar` do teste) e devolve o hook. */
+function apertarNoVerde(p: { enviar?: () => boolean; ms?: number } = {}) {
+  const montado = montar(p.enviar === undefined ? {} : { enviar: p.enviar });
+  const inicioVerde = ateOVerde(1500);
+  act(() => montado.result.current.apertar(inicioVerde + (p.ms ?? 250)));
+  return montado;
+}
+
+test("CEN-37 · enviar falhou: reenvia no primeiro retrato da conexão nova, não no aberta", () => {
+  let online = false;
+  const m = apertarNoVerde({ enviar: () => online });
+  expect(m.enviar).toHaveBeenCalledTimes(1);
+  online = true;
+  // a conexão abriu (o `aberta` re-renderiza a tela), mas nenhum retrato novo chegou
+  m.rerender({ ...m.props });
+  expect(m.enviar).toHaveBeenCalledTimes(1);
+  // o primeiro retrato da conexão nova
+  m.rerender({ ...m.props, conexaoN: 2, rodada: rodada() });
+  expect(m.enviar).toHaveBeenCalledTimes(2);
+  expect(m.enviar).toHaveBeenLastCalledWith(responder({ tipo: "tempo", ms: 250 }));
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.enviadaNaConexao).toBe(2);
+  // outro retrato da mesma conexão: nada
+  m.rerender({ ...m.props, conexaoN: 2, rodada: rodada({ respondeu: ["pedro"] }) });
+  expect(m.enviar).toHaveBeenCalledTimes(2);
+});
+
+test("reenvia em cada conexão nova até confirmar", () => {
+  const m = apertarNoVerde();
+  expect(m.enviar).toHaveBeenCalledTimes(1);
+  m.rerender({ ...m.props, conexaoN: 2, rodada: rodada() });
+  m.rerender({ ...m.props, conexaoN: 3, rodada: rodada() });
+  expect(m.enviar).toHaveBeenCalledTimes(3);
+  m.rerender({ ...m.props, conexaoN: 3, rodada: rodada({ respondeu: ["ana"] }) });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(true);
+  m.rerender({ ...m.props, conexaoN: 4, rodada: rodada() });
+  expect(m.enviar).toHaveBeenCalledTimes(3);
+});
+
+test("não reenvia se a rodada mudou, fechou ou já me tem em respondeu", () => {
+  // a rodada mudou
+  const a = apertarNoVerde({ enviar: () => false });
+  a.rerender({ ...a.props, conexaoN: 2, rodada: rodada({ id: "r2", respondeu: [] }) });
+  expect(a.enviar).not.toHaveBeenCalledWith(responder({ tipo: "tempo", ms: 250 }, "r2"));
+  expect(a.enviar).toHaveBeenCalledTimes(1);
+  a.unmount();
+  esquecerMemorias();
+
+  // a rodada fechou
+  const b = apertarNoVerde({ enviar: () => false });
+  b.rerender({ ...b.props, conexaoN: 2, rodada: rodada({ estado: "fechada" }) });
+  expect(b.enviar).toHaveBeenCalledTimes(1);
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(true);
+  b.unmount();
+  esquecerMemorias();
+
+  // o servidor já me tem em respondeu
+  const c = apertarNoVerde({ enviar: () => false });
+  c.rerender({ ...c.props, conexaoN: 2, rodada: rodada({ respondeu: ["ana"] }) });
+  expect(c.enviar).toHaveBeenCalledTimes(1);
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(true);
+});
+
+test("respostaDuplicada para o reenvio", () => {
+  const m = apertarNoVerde();
+  m.rerender({ ...m.props, conexaoN: 2, rodada: rodada() });
+  expect(m.enviar).toHaveBeenCalledTimes(2);
+  m.rerender({
+    ...m.props,
+    conexaoN: 2,
+    rodada: rodada(),
+    ultimaRecusa: recusa("respostaDuplicada", 1),
+  });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(true);
+  m.rerender({
+    ...m.props,
+    conexaoN: 3,
+    rodada: rodada(),
+    ultimaRecusa: recusa("respostaDuplicada", 1),
+  });
+  expect(m.enviar).toHaveBeenCalledTimes(2);
+});
+
+test("recusa antiga ou de outro tipo não confirma; respostaInvalida avisa no console", () => {
+  const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const montado = montar();
+  // uma recusa que já existia antes do envio
+  montado.rerender({ ...montado.props, ultimaRecusa: recusa("respostaDuplicada", 1) });
+  const inicioVerde = ateOVerde(1500);
+  act(() => montado.result.current.apertar(inicioVerde + 250));
+  montado.rerender({ ...montado.props, ultimaRecusa: recusa("respostaDuplicada", 1) });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(false);
+  montado.rerender({ ...montado.props, ultimaRecusa: recusa("nomeEmUso", 2) });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(false);
+  montado.rerender({ ...montado.props, ultimaRecusa: recusa("respostaInvalida", 3) });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(false);
+  expect(aviso).toHaveBeenCalledWith("recusa respostaInvalida");
+  aviso.mockRestore();
+});
+
+test("enviar que devolve false no toque (ola pendente) sai no reenvio do primeiro retrato", () => {
+  let olaFeito = false;
+  const m = apertarNoVerde({ enviar: () => olaFeito });
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.enviadaNaConexao).toBeNull();
+  olaFeito = true;
+  m.rerender({ ...m.props, conexaoN: 2, rodada: rodada() });
+  expect(m.enviar).toHaveBeenCalledTimes(2);
+  expect(m.enviar).toHaveBeenLastCalledWith(responder({ tipo: "tempo", ms: 250 }));
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.enviadaNaConexao).toBe(2);
+});
+
+test("CEN-40 · mediu tempo offline e a mesa fechou sem ele: mostra NÃO APERTOU", () => {
+  const m = apertarNoVerde({ enviar: () => false });
+  expect(m.result.current.estado).toBe("apertou");
+  m.rerender({
+    ...m.props,
+    conexaoN: 2,
+    rodada: rodada({
+      estado: "fechada",
+      respondeu: ["ana"],
+      respostas: { ana: { tipo: "naoApertou" } },
+    }),
+  });
+  expect(m.result.current.estado).toBe("naoApertou");
+  expect(m.result.current.tempoMs).toBeNull();
+  expect(m.enviar).toHaveBeenCalledTimes(1);
+  // a resposta local fica na memória, confirmada
+  expect(memoriaDe(CODIGO).respostas.get("r1")).toEqual({
+    resposta: { tipo: "tempo", ms: 250 },
+    confirmada: true,
+    enviadaNaConexao: null,
+  });
+});
+
+test("tique no meio do verde local: NÃO APERTOU sem toque possível", () => {
+  const m = montar();
+  const inicioVerde = ateOVerde(1500);
+  expect(m.result.current.estado).toBe("verde");
+  m.rerender({
+    ...m.props,
+    rodada: rodada({ respondeu: ["ana"], respostas: { ana: { tipo: "naoApertou" } } }),
+  });
+  expect(m.result.current.estado).toBe("naoApertou");
+  act(() => m.result.current.apertar(inicioVerde + 300));
+  expect(m.result.current.estado).toBe("naoApertou");
+  avancar(20000);
+  expect(m.enviar).not.toHaveBeenCalled();
+});
+
+test("recarregou depois de apertar: APERTOU com o tempo do servidor, sem mandar nada", () => {
+  const props: Props = {
+    codigo: CODIGO,
+    rodada: rodada({ respondeu: ["ana"], respostas: { ana: { tipo: "tempo", ms: 300 } } }),
+    eu: "ana",
+    conexaoN: 1,
+    foraDesta: true,
+    enviar: vi.fn(() => true),
+    ultimaRecusa: null,
+    tocar: vi.fn(),
+  };
+  const { result } = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
+  expect(result.current.estado).toBe("apertou");
+  expect(result.current.tempoMs).toBe(300);
+  avancar(20000);
+  act(() => result.current.apertar(performance.now()));
+  expect(props.enviar).not.toHaveBeenCalled();
+  expect(result.current.tempoMs).toBe(300);
+});
+
+test("CEN-41 · página recém-aberta não manda nada e mostra fora desta rodada", () => {
+  const enviar = vi.fn(() => true);
+  const props: Props = {
+    codigo: CODIGO,
+    rodada: rodada(),
+    eu: "ana",
+    conexaoN: 1,
+    foraDesta: true,
+    enviar,
+    ultimaRecusa: null,
+    tocar: vi.fn(),
+  };
+  const { result, rerender } = renderHook((q: Props) => useRodadaJogador(q), {
+    initialProps: props,
+  });
+  expect(result.current.estado).toBe("naoApertou");
+  avancar(20000);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  act(() => result.current.apertar(performance.now()));
+  // uma conexão nova também não manda nada
+  rerender({ ...props, conexaoN: 2, rodada: rodada() });
+  expect(result.current.estado).toBe("naoApertou");
+  expect(result.current.tempoMs).toBeNull();
+  expect(enviar).not.toHaveBeenCalled();
+  expect(memoriaDe(CODIGO).respostas.has("r1")).toBe(false);
+});
+
+test("D-59 · a mesma página que perdeu o começo joga com o amarelo inteiro", () => {
+  const memoria = memoriaDe(CODIGO);
+  // a página já viu o jogo na conexão 1, antes da rodada
+  registrarRetrato(
+    memoria,
+    { ...retratoJogo(rodada()), rodada: null },
+    {
+      conexao: 1,
+      chegada: performance.now(),
+    },
+  );
+  avancar(5000);
+  // a rodada começou com a conexão caída; o primeiro retrato dela chega na conexão 2
+  const r = rodada({ respondeu: ["pedro"] });
+  registrarRetrato(memoria, retratoJogo(r), { conexao: 2, chegada: performance.now() });
+  expect(memoria.foraDesta.has("r1")).toBe(false);
+  const enviar = vi.fn(() => true);
+  const props: Props = {
+    codigo: CODIGO,
+    rodada: r,
+    eu: "ana",
+    conexaoN: 2,
+    foraDesta: false,
+    enviar,
+    ultimaRecusa: null,
+    tocar: vi.fn(),
+  };
+  const { result } = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
+  expect(result.current.estado).toBe("amarelo");
+  avancar(1499);
+  expect(result.current.estado).toBe("amarelo");
+  avancar(1);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  expect(result.current.estado).toBe("verde");
+  const inicioVerde = performance.now();
+  act(() => result.current.apertar(inicioVerde + 400));
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "tempo", ms: 400 }));
+});
+
+test("remontar no meio da rodada não recomeça o amarelo", () => {
+  const primeira = apertarNoVerde({ ms: 280 });
+  primeira.unmount();
+  // StrictMode monta, desmonta e monta de novo; troca de módulo remonta o hook
+  const { result } = renderHook((q: Props) => useRodadaJogador(q), {
+    initialProps: primeira.props,
+    wrapper: StrictMode,
+  });
+  expect(result.current.estado).toBe("apertou");
+  expect(result.current.tempoMs).toBe(280);
+  avancar(20000);
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+  expect(result.current.estado).toBe("apertou");
+  expect(primeira.enviar).toHaveBeenCalledTimes(1);
 });
