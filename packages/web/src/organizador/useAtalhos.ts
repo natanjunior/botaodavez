@@ -45,7 +45,11 @@ export function useAtalhos(p: {
     };
 
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.repeat || noCampo(evento.target) || janelaAberta()) return;
+      // `defaultPrevented`: a tecla já foi usada por outro (o Radix fecha a janela com o Esc num
+      // ouvinte em captura e, no navegador, o React a tira do DOM antes de o evento chegar aqui).
+      if (evento.defaultPrevented || evento.repeat || noCampo(evento.target) || janelaAberta()) {
+        return;
+      }
       if (evento.code === "Space") {
         // Foco numa tecla só fica lá pelo teclado (o clique o solta): o espaço aperta aquela tecla.
         if (evento.target instanceof Element && evento.target.closest("button") !== null) return;

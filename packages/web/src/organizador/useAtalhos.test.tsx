@@ -153,6 +153,28 @@ test("nada com janela aberta", async () => {
   expect(comandos(ws)).toEqual([]);
 });
 
+test("o Esc que fecha a janela não para a rodada (a janela some antes do atalho)", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, EM_ANDAMENTO());
+  await user.click(tecla("Tirar Bia do jogo"));
+  expect(screen.getByRole("alertdialog")).toBeDefined();
+  // No navegador, o Radix fecha a janela no ouvinte em captura (com preventDefault) e o React a
+  // tira do DOM antes da bolha chegar ao atalho. No jsdom o React não renderiza entre os ouvintes:
+  // este ouvinte, em captura depois do Radix, faz a janela sumir da busca do atalho.
+  const sumirJanela = (evento: KeyboardEvent) => {
+    if (evento.key === "Escape")
+      document.querySelector('[role="alertdialog"]')?.removeAttribute("role");
+  };
+  document.addEventListener("keydown", sumirJanela, true);
+  try {
+    await user.keyboard("{Escape}");
+  } finally {
+    document.removeEventListener("keydown", sumirJanela, true);
+  }
+  expect(comandos(ws)).toEqual([]);
+});
+
 test("D-75 · espaço não faz nada com empate pendente", async () => {
   const user = userEvent.setup();
   const ws = await montarMesa();
