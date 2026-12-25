@@ -23,8 +23,10 @@ import {
   fecharSem,
   jogarSem,
   RECUSA_GENERICA,
+  SAIU_ALGUEM,
   SEM_CONEXAO,
   SEM_VENCEDOR,
+  saiuDoJogo,
   venceram,
 } from "./textos.ts";
 
@@ -120,13 +122,18 @@ export function mesaDoOrganizador(e: {
   const { retrato, memoria, agora, conectada } = e;
   const semConexao = conectada ? null : SEM_CONEXAO;
   const porId = new Map(retrato.jogadores.map((j) => [j.participacaoId, j]));
-  const nomesDe = (ids: readonly string[]) => ids.flatMap((id) => porId.get(id)?.nome ?? []);
+  /** Quem saiu ou foi tirado não está em `jogadores`; o nome dele ainda está na ordem da rodada. */
+  const naOrdem = new Map(
+    (retrato.rodada?.resultado?.ordem ?? []).map((i) => [i.participacaoId, i.nome]),
+  );
+  const nomeDe = (id: string): string | undefined => porId.get(id)?.nome ?? naOrdem.get(id);
+  const nomesDe = (ids: readonly string[]) => ids.flatMap((id) => nomeDe(id) ?? []);
   const travar = (recusa: Recusa | null): Trava =>
     semConexao !== null
       ? { pode: false, motivo: semConexao }
       : recusa === null
         ? LIVRE
-        : { pode: false, motivo: motivoDaTrava(recusa, nomesDe) };
+        : { pode: false, motivo: motivoDaTrava(recusa, (id) => porId.has(id), nomesDe) };
 
   const rodada = retrato.rodada;
   const fase = faseDa(retrato, memoria);
@@ -182,11 +189,14 @@ export function mesaDoOrganizador(e: {
         : (() => {
             const nomes = nomesDe(empate.vencedores);
             const n = empate.vencedores.length;
+            // Sem o nome de algum empatado, a frase sairia com uma pessoa a menos: melhor não dizer.
+            const completo = nomes.length === n;
             return {
               nomes,
               dividir: n === 2 ? DIVIDIR_DOIS : dividirN(n),
               desempatar: travar(empate.bloqueio),
-              voltouAPendente: empate.rodadaId !== rodada?.id ? continuamEmpatados(nomes) : null,
+              voltouAPendente:
+                empate.rodadaId !== rodada?.id && completo ? continuamEmpatados(nomes) : null,
             };
           })(),
     placar: retrato.placar,
@@ -205,11 +215,25 @@ function tituloDa(rodada: RodadaVisivel): string {
   return rodada.desempateDe !== null ? DESEMPATE : rodadaN(rodada.numero);
 }
 
-/** Por que a tecla trava, escrito para quem joga (CEN-20, CEN-22). */
-function motivoDaTrava(recusa: Recusa, nomesDe: (ids: readonly string[]) => string[]): string {
+/**
+ * Por que a tecla trava, escrito para quem joga (CEN-20, CEN-22). No `escaladoIndisponivel`,
+ * quem não está mais ativo (empatado que saiu ou foi tirado) pesa mais que quem está offline:
+ * esse não volta, e "tenta de novo" nunca destravaria.
+ */
+function motivoDaTrava(
+  recusa: Recusa,
+  ativo: (id: string) => boolean,
+  nomesDe: (ids: readonly string[]) => string[],
+): string {
   if (recusa.codigo === "minimoDois") return ESCALE_DOIS;
   if (recusa.codigo === "escaladoIndisponivel") {
-    const nomes = nomesDe(recusa.ids ?? []);
+    const ids = recusa.ids ?? [];
+    const sairam = ids.filter((id) => !ativo(id));
+    if (sairam.length > 0) {
+      const nomes = nomesDe(sairam);
+      return nomes.length === sairam.length ? saiuDoJogo(nomes) : SAIU_ALGUEM;
+    }
+    const nomes = nomesDe(ids);
     if (nomes.length > 0) return estaoOffline(nomes);
   }
   return RECUSA_GENERICA;

@@ -22,6 +22,7 @@ import {
   continuamEmpatados,
   ESCALE_DOIS,
   RECUSA_GENERICA,
+  SAIU_ALGUEM,
   SEM_CONEXAO,
 } from "./textos.ts";
 
@@ -428,6 +429,55 @@ describe("mesaDoOrganizador · resultado", () => {
     const v = vista();
     expect(v.resultado?.titulo).toBe("NINGUÉM VENCEU");
     expect(v.empate?.voltouAPendente).toBe("Ana e Pedro continuam empatados.");
+  });
+
+  it("empatado tirado do jogo: nome vem da ordem e DESEMPATAR diz que ele saiu", () => {
+    jogoCom(["ana", "pedro", "bia"]);
+    disputar("r1", { ana: t(300), pedro: t(300), bia: t(500) });
+    fazer(ORG, { tipo: "tirarDoJogo", participacaoId: "pedro" });
+    expect(retrato.jogadores.map((j) => j.participacaoId)).not.toContain("pedro");
+    const v = vista();
+    expect(v.empate).toEqual({
+      nomes: ["Ana", "Pedro"],
+      dividir: "OS DOIS GANHAM",
+      desempatar: { pode: false, motivo: "Pedro saiu do jogo" },
+      voltouAPendente: null,
+    });
+    // Tirar muda a escalação: o resultado vence (CEN-44), o empate continua decidível.
+    expect(v.fase).toBe("livre");
+  });
+
+  it("empatado que sai depois do desempate parado sem responder: sem frase pela metade", () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(300), pedro: t(300) });
+    fazer(ORG, { tipo: "desempatar", rodadaId: "r2", sorteio: 0.45 });
+    responder("ana", "r2", t(280));
+    fazer(ORG, { tipo: "parar" });
+    expect(vista().empate?.voltouAPendente).toBe("Ana e Pedro continuam empatados.");
+    fazer(quem("pedro"), { tipo: "sair" });
+    const v = vista();
+    expect(v.empate).toEqual({
+      nomes: ["Ana"],
+      dividir: "OS DOIS GANHAM",
+      desempatar: { pode: false, motivo: SAIU_ALGUEM },
+      voltouAPendente: null,
+    });
+  });
+
+  it("empatado que sai depois de responder no desempate parado: nome vem da ordem", () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(300), pedro: t(300) });
+    fazer(ORG, { tipo: "desempatar", rodadaId: "r2", sorteio: 0.45 });
+    responder("pedro", "r2", t(280));
+    fazer(ORG, { tipo: "parar" });
+    fazer(quem("pedro"), { tipo: "sair" });
+    const v = vista();
+    expect(v.empate).toEqual({
+      nomes: ["Ana", "Pedro"],
+      dividir: "OS DOIS GANHAM",
+      desempatar: { pode: false, motivo: "Pedro saiu do jogo" },
+      voltouAPendente: "Ana e Pedro continuam empatados.",
+    });
   });
 
   it("recarregar (memória nova) mostra o último resultado", () => {

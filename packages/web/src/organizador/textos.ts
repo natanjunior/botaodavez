@@ -36,6 +36,14 @@ export function estaoOffline(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} ${nomes.length === 1 ? "está" : "estão"} offline`;
 }
 
+/** "Pedro saiu do jogo" · "Ana e Pedro saíram do jogo" (empatado que saiu ou foi tirado). */
+export function saiuDoJogo(nomes: readonly string[]): string {
+  return `${juntarNomes(nomes)} ${nomes.length === 1 ? "saiu" : "saíram"} do jogo`;
+}
+
+/** Empatado que saiu e cujo nome a mesa não tem mais (fora da ordem da última rodada). */
+export const SAIU_ALGUEM = "Alguém do empate saiu do jogo";
+
 /** "JOGAR SEM ANA" · "JOGAR SEM ELES" (D-71, sem artigo). */
 export function jogarSem(nomes: readonly string[]): string {
   const [unico] = nomes;
