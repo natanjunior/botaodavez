@@ -4,6 +4,7 @@
     "includes": [
       "packages/**",
       "e2e/**",
+      "cenarios/**",
       "*.json",
       "*.ts",
       "!**/dist",
