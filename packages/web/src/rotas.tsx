@@ -1,7 +1,7 @@
 /**
- * As rotas do app, em código (sem o plugin de arquivos). As telas que faltam são vazias: a E4 e a
- * E5 constroem por cima. As rotas estáticas (`/mesa`) vencem a dinâmica (`/$codigo`) pelo ranqueamento do
- * TanStack Router.
+ * As rotas do app, em código (sem o plugin de arquivos). `/` e `/$codigo` são do jogador (E4); as
+ * da mesa e do telão continuam vazias até a E5. As rotas estáticas (`/mesa`) vencem a dinâmica
+ * (`/$codigo`) pelo ranqueamento do TanStack Router.
  */
 import {
   createRootRoute,
@@ -11,6 +11,7 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { TelaInicio } from "./jogador/TelaInicio.tsx";
+import { TelaJogo } from "./jogador/TelaJogo.tsx";
 
 const raiz = createRootRoute({ component: Outlet });
 
@@ -25,11 +26,7 @@ const jogo = createRoute({
   path: "$codigo",
   component: function Jogo() {
     const { codigo } = jogo.useParams();
-    return (
-      <main>
-        <h1>{`Jogo ${codigo}`}</h1>
-      </main>
-    );
+    return <TelaJogo codigo={codigo} />;
   },
 });
 

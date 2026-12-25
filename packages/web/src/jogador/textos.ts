@@ -13,6 +13,18 @@ export const NOME_INVALIDO = "Esse nome não vale. Tenta outro.";
 export const NOME_LONGO = "Até 20 letras";
 export const NOME_VAZIO = "Escreve seu nome";
 
+export const CARREGANDO = "Carregando…";
+export const SALA = "SALA";
+export const PROXIMA_RODADA = "PRÓXIMA RODADA";
+export function rodadaN(numero: number): string {
+  return `RODADA ${numero}`;
+}
+export const JOGADORES = "JOGADORES";
+export const RIVAIS = "RIVAIS";
+export const ULTIMO_VENCEDOR = "ÚLTIMO VENCEDOR";
+export const MEU_TEMPO = "MEU TEMPO";
+export const CODIGO_PEQUENO = "Código";
+
 export const SEM_VENCEDOR_AINDA = "Ninguém venceu ainda";
 export const SEM_JOGADORES = "Ninguém entrou ainda";
 export const SEM_RIVAIS = "Só você nesta rodada";

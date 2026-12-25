@@ -1,0 +1,551 @@
+import type { JogadorVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router";
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
+import { lerToken } from "../conexao/token.ts";
+import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
+import { esquecerMemorias } from "./memoriaDaPagina.ts";
+import { TelaJogo } from "./TelaJogo.tsx";
+
+/** Conta os desenhos do cabeçalho e da lista: o verde não pode passar por eles. */
+const desenhos = vi.hoisted(() => ({ cabecalho: 0, lista: 0 }));
+
+vi.mock("./CabecalhoJogo.tsx", async (original) => {
+  const real = await original<typeof import("./CabecalhoJogo.tsx")>();
+  return {
+    ...real,
+    CabecalhoJogo(p: Parameters<typeof real.CabecalhoJogo>[0]) {
+      desenhos.cabecalho += 1;
+      return <real.CabecalhoJogo {...p} />;
+    },
+  };
+});
+
+vi.mock("./ListaJogadores.tsx", async (original) => {
+  const real = await original<typeof import("./ListaJogadores.tsx")>();
+  return {
+    ...real,
+    ListaJogadores(p: Parameters<typeof real.ListaJogadores>[0]) {
+      desenhos.lista += 1;
+      return <real.ListaJogadores {...p} />;
+    },
+  };
+});
+
+type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+
+const CODIGO = "K7M4Q";
+const AMARELO_MS = 1500;
+const ERRO_CODIGO = "Não achamos esse jogo. Confere o código?";
+const TECLA_OUTRA = "NÃO É VOCÊ? ENTRAR COMO OUTRA PESSOA";
+
+function jogador(
+  participacaoId: string,
+  nome: string,
+  presenca: JogadorVisivel["presenca"] = "online",
+): JogadorVisivel {
+  return {
+    participacaoId,
+    nome,
+    avatar: { estilo: "fun-emoji", semente: nome },
+    presenca,
+    vistoPorUltimo: null,
+  };
+}
+
+const ANA = jogador("ana", "Ana");
+const PEDRO = jogador("pedro", "Pedro", "offline");
+const MARIA = jogador("maria", "Vó Maria");
+
+function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
+  return {
+    tipo: "jogo",
+    codigo: CODIGO,
+    nomeJogo: "Natal 2026",
+    publico: "jogador",
+    eu: "ana",
+    jogadores: [ANA, PEDRO, MARIA],
+    pedidos: [],
+    escalacao: [],
+    bloqueioJogar: null,
+    empate: null,
+    rodada: null,
+    ultimosVencedores: [],
+    placar: [],
+    ...parcial,
+  };
+}
+
+function rodada(parcial: Partial<RodadaVisivel> = {}): RodadaVisivel {
+  return {
+    id: "r1",
+    numero: 1,
+    estado: "emAndamento",
+    duracaoAmareloMs: AMARELO_MS,
+    escalados: ["ana", "pedro"],
+    respondeu: [],
+    respostas: {},
+    resultado: null,
+    desempateDe: null,
+    ...parcial,
+  };
+}
+
+const ENTRAR: Retrato = { tipo: "entrar", codigo: CODIGO, nomeJogo: "Natal 2026" };
+
+/** A rota `$codigo` de verdade, com o `WebSocketFalso` injetado. */
+function montar(endereco = `/${CODIGO}`) {
+  const raiz = createRootRoute({ component: Outlet });
+  const inicio = createRoute({
+    getParentRoute: () => raiz,
+    path: "/",
+    component: () => <p>INÍCIO</p>,
+  });
+  const jogo = createRoute({
+    getParentRoute: () => raiz,
+    path: "$codigo",
+    component: function Jogo() {
+      const { codigo } = jogo.useParams();
+      return (
+        <TelaJogo
+          codigo={codigo}
+          WebSocket={WebSocketFalso as unknown as typeof WebSocket}
+          urlServidor="http://localhost:8787"
+        />
+      );
+    },
+  });
+  const roteador = createRouter({
+    routeTree: raiz.addChildren([inicio, jogo]),
+    history: createMemoryHistory({ initialEntries: [endereco] }),
+  });
+  render(<RouterProvider router={roteador} />);
+  return { roteador, usuario: userEvent.setup({ advanceTimers: avancarSeFalso }) };
+}
+
+function avancarSeFalso(ms: number) {
+  if (vi.isFakeTimers()) vi.advanceTimersByTime(ms);
+}
+
+async function abrirConexao(quantas = 1): Promise<WebSocketFalso> {
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(quantas));
+  const ws = WebSocketFalso.ultima();
+  act(() => ws.abrir());
+  return ws;
+}
+
+let versao = 0;
+function receber(ws: WebSocketFalso, retrato: Retrato) {
+  versao += 1;
+  act(() => ws.receber({ tipo: "retrato", carga: "A", versao, gravacao: null, retrato }));
+}
+
+/** Monta, abre a conexão e entrega o primeiro retrato `jogo`, ainda com o relógio de verdade. */
+async function noJogo(retrato: Retrato = retratoJogo()) {
+  const montado = montar();
+  const ws = await abrirConexao();
+  receber(ws, retrato);
+  await screen.findByRole("heading", { name: "Natal 2026" });
+  return { ...montado, ws };
+}
+
+/** Daqui em diante, o relógio da rodada é falso. */
+function relogioFalso() {
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "requestAnimationFrame",
+      "cancelAnimationFrame",
+      "performance",
+    ],
+  });
+}
+
+function ateOVerde() {
+  act(() => {
+    vi.advanceTimersByTime(AMARELO_MS);
+  });
+  act(() => {
+    vi.advanceTimersToNextFrame();
+  });
+}
+
+/** Um `pointerdown` no botão da rodada, com o carimbo `instante`. */
+function apertar(instante: number) {
+  const botao = document.querySelector<HTMLButtonElement>("button.botao-rodada");
+  if (botao === null) throw new Error("sem botão da rodada");
+  const evento = createEvent.pointerDown(botao, { button: 0 });
+  Object.defineProperty(evento, "timeStamp", { value: instante });
+  fireEvent(botao, evento);
+}
+
+function mudarVisibilidade(valor: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { value: valor, configurable: true });
+  act(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+}
+
+/** `TextoFixo` desenha as duas opções; a que vale é a sem `aria-hidden`. */
+function visivel(texto: string): boolean {
+  return screen.getAllByText(texto).some((e) => e.getAttribute("aria-hidden") === null);
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  esquecerMemorias();
+  WebSocketFalso.instancias = [];
+  desenhos.cabecalho = 0;
+  desenhos.lista = 0;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  esquecerMemorias();
+  Reflect.deleteProperty(document, "visibilityState");
+  Reflect.deleteProperty(navigator, "wakeLock");
+});
+
+test("código em minúsculas abre o normalizado; inválido mostra o erro sem conectar", async () => {
+  const { roteador } = montar("/k7m4q");
+  await waitFor(() => expect(roteador.state.location.pathname).toBe(`/${CODIGO}`));
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+  expect(WebSocketFalso.ultima().url).toContain(`/ws/${CODIGO}`);
+  expect(WebSocketFalso.instancias).toHaveLength(1);
+  expect(screen.getByText("Carregando…")).toBeDefined();
+});
+
+test("código inválido mostra o formulário com o erro e não conecta", async () => {
+  const { roteador, usuario } = montar("/abc");
+  expect(await screen.findByText(ERRO_CODIGO)).toBeDefined();
+  expect(WebSocketFalso.instancias).toHaveLength(0);
+  const campo = screen.getByRole("textbox", { name: "Código do jogo" });
+  await usuario.clear(campo);
+  await usuario.type(campo, "k7m4q");
+  await usuario.click(screen.getByRole("button", { name: "ENTRAR" }));
+  await waitFor(() => expect(roteador.state.location.pathname).toBe(`/${CODIGO}`));
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+});
+
+test("CEN-16 · outra pessoa troca o token, apaga o perfil e reabre", async () => {
+  const tokenAntigo = lerToken();
+  guardarPerfil({ nome: "Pedro", avatar: { estilo: "fun-emoji", semente: "Cocada" } });
+  const { usuario } = montar();
+  const ws = await abrirConexao();
+  expect(ws.enviadas[0]).toContain(tokenAntigo);
+  receber(ws, { tipo: "fora", motivo: "saiu", codigo: CODIGO, nomeJogo: "Natal 2026" });
+  const campo = await screen.findByRole<HTMLInputElement>("textbox", { name: "NOME" });
+  expect(campo.value).toBe("Pedro");
+
+  await usuario.click(screen.getByRole("button", { name: TECLA_OUTRA }));
+  await usuario.click(screen.getByRole("button", { name: "TROCAR" }));
+
+  const tokenNovo = localStorage.getItem("bdv:token");
+  expect(tokenNovo).not.toBe(tokenAntigo);
+  expect(lerPerfil()).toBeNull();
+  const novo = await abrirConexao(2);
+  expect(novo.enviadas[0]).toContain(tokenNovo);
+  receber(novo, ENTRAR);
+  const limpo = await screen.findByRole<HTMLInputElement>("textbox", { name: "NOME" });
+  expect(limpo.value).toBe("");
+  expect(screen.queryByRole("button", { name: TECLA_OUTRA })).toBeNull();
+});
+
+test("recusa jogoEncerrado na tela de entrar mostra o formulário com Não achamos esse jogo", async () => {
+  const { usuario } = montar();
+  const ws = await abrirConexao();
+  receber(ws, ENTRAR);
+  await usuario.type(await screen.findByRole("textbox", { name: "NOME" }), "Ana");
+  await usuario.click(screen.getByRole("button", { name: "ENTRAR" }));
+  expect(ws.enviadas.at(-1)).toContain("pedirEntrada");
+  act(() => ws.receber({ tipo: "recusa", recusa: { codigo: "jogoEncerrado" } }));
+  expect(await screen.findByText(ERRO_CODIGO)).toBeDefined();
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Código do jogo" }).value).toBe(
+    CODIGO,
+  );
+  // o mesmo código de novo reabre a conexão
+  await usuario.click(screen.getByRole("button", { name: "ENTRAR" }));
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(2));
+  expect(screen.queryByText(ERRO_CODIGO)).toBeNull();
+});
+
+test("retrato entrar mostra a tela de entrar com o nome do jogo", async () => {
+  montar();
+  const ws = await abrirConexao();
+  receber(ws, ENTRAR);
+  expect(await screen.findByRole("heading", { name: "Natal 2026" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(screen.getByRole("textbox", { name: "NOME" })).toBeDefined();
+});
+
+test("CEN-06 · aguardando mostra o aviso com meu nome", async () => {
+  montar();
+  const ws = await abrirConexao();
+  receber(ws, {
+    tipo: "aguardando",
+    codigo: CODIGO,
+    nomeJogo: "Natal 2026",
+    nome: "Ana",
+    avatar: { estilo: "fun-emoji", semente: "Ana" },
+  });
+  expect(await screen.findByText("Aguardando o organizador aceitar…")).toBeDefined();
+  expect(screen.getByText("Ana")).toBeDefined();
+});
+
+test.each([4404, 4410])(
+  "CEN-09 · fechamento %i mostra o formulário com o código e o erro (CEN-11)",
+  async (codigo) => {
+    montar();
+    const ws = await abrirConexao();
+    receber(ws, retratoJogo());
+    act(() => ws.fecharDoServidor(codigo));
+    expect(await screen.findByText(ERRO_CODIGO)).toBeDefined();
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Código do jogo" }).value).toBe(
+      CODIGO,
+    );
+  },
+);
+
+test("4400 mostra o erro de programa com RECARREGAR", async () => {
+  montar();
+  const ws = await abrirConexao();
+  act(() => ws.fecharDoServidor(4400));
+  expect(await screen.findByText("Algo deu errado. Recarrega a página.")).toBeDefined();
+  expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+});
+
+test("minha luz ONLINE com a conexão aberta; OFFLINE e Reconectando… quando cai", async () => {
+  const { ws } = await noJogo();
+  expect(visivel("ONLINE")).toBe(true);
+  expect(visivel("OFFLINE")).toBe(false);
+  expect(screen.queryByText("Reconectando…")).toBeNull();
+  act(() => ws.fecharDoServidor(1006));
+  expect(visivel("OFFLINE")).toBe(true);
+  expect(visivel("ONLINE")).toBe(false);
+  expect(screen.getByText("Reconectando…")).toBeDefined();
+});
+
+test("o cabeçalho mostra meu nome e o mudo guarda a escolha", async () => {
+  const { usuario } = await noJogo();
+  const banner = screen.getByRole("region", { name: "Natal 2026" });
+  expect(within(banner).getByText("Ana")).toBeDefined();
+  expect(within(banner).getByText(CODIGO)).toBeDefined();
+  expect(visivel("SOM LIGADO")).toBe(true);
+  await usuario.click(screen.getByRole("button", { name: "DESLIGAR SOM" }));
+  expect(visivel("SOM DESLIGADO")).toBe(true);
+  expect(localStorage.getItem("bdv:mudo")).toBe("1");
+});
+
+test("CEN-18 · sala lista os jogadores com o sinal de presença e me destaca", async () => {
+  await noJogo();
+  const lista = screen.getByRole("list", { name: "JOGADORES" });
+  const linhas = within(lista).getAllByRole("listitem");
+  expect(linhas.map((l) => l.textContent)).toEqual(["AnaOnline", "PedroOffline", "Vó MariaOnline"]);
+  expect(linhas[0]?.className).toContain("lista-destaque");
+  expect(linhas[1]?.className).not.toContain("lista-destaque");
+});
+
+test("último vencedor aparece na sala", async () => {
+  const { ws } = await noJogo();
+  expect(screen.getByText("Ninguém venceu ainda")).toBeDefined();
+  receber(
+    ws,
+    retratoJogo({
+      ultimosVencedores: [
+        { participacaoId: "pedro", nome: "Pedro", avatar: PEDRO.avatar, ms: 312 },
+      ],
+    }),
+  );
+  const lista = screen.getByRole("list", { name: "ÚLTIMO VENCEDOR" });
+  expect(within(lista).getByText("Pedro")).toBeDefined();
+  expect(lista.textContent).toContain("0,312");
+});
+
+test("CEN-21 · escalado vê VOCÊ FOI ESCALADO! e o foco vai para o botão", async () => {
+  const { ws } = await noJogo();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(screen.getByText("VOCÊ FOI ESCALADO!")).toBeDefined();
+  const botao = screen.getByRole("button", { name: "JÁ VAI COMEÇAR" });
+  expect(document.activeElement).toBe(botao);
+});
+
+test("CEN-17 · espectador vê os escalados e a lista de rivais", async () => {
+  const { ws } = await noJogo();
+  receber(
+    ws,
+    retratoJogo({
+      escalacao: ["pedro", "maria"],
+      rodada: rodada({ escalados: ["pedro", "maria"] }),
+    }),
+  );
+  expect(screen.getByText("Pedro × Vó Maria")).toBeDefined();
+  expect(document.querySelector("button.botao-rodada")).toBeNull();
+  const rivais = screen.getByRole("list", { name: "RIVAIS" });
+  expect(
+    within(rivais)
+      .getAllByRole("listitem")
+      .map((l) => l.textContent),
+  ).toEqual(["PedroAguardando", "Vó MariaAguardando"]);
+  expect(screen.queryByRole("list", { name: "JOGADORES" })).toBeNull();
+});
+
+test("CEN-30 · rivais com Já apertou e Aguardando, compactos acima de 4", async () => {
+  const { ws } = await noJogo();
+  receber(
+    ws,
+    retratoJogo({
+      escalacao: ["ana", "pedro", "maria"],
+      rodada: rodada({ escalados: ["ana", "pedro", "maria"], respondeu: ["pedro"] }),
+    }),
+  );
+  const rivais = screen.getByRole("list", { name: "RIVAIS" });
+  const linhas = within(rivais).getAllByRole("listitem");
+  expect(linhas.map((l) => l.textContent)).toEqual([
+    "AnaAguardando",
+    "PedroJá apertou",
+    "Vó MariaAguardando",
+  ]);
+  expect(linhas[0]?.className).toContain("lista-destaque");
+  // nenhum tempo dos outros durante a rodada (D-26)
+  expect(rivais.textContent).not.toMatch(/\d,\d{3}/);
+
+  const cinco = [ANA, PEDRO, MARIA, jogador("zeca", "Zeca"), jogador("rosa", "Tia Rosa")];
+  const ids = cinco.map((j) => j.participacaoId);
+  receber(
+    ws,
+    retratoJogo({
+      jogadores: cinco,
+      escalacao: ids,
+      rodada: rodada({ escalados: ids, respondeu: ["pedro"] }),
+    }),
+  );
+  const compacta = screen.getByRole("list", { name: "RIVAIS" });
+  expect(compacta.className).toContain("lista-compacta");
+  expect(within(compacta).getByText("Pedro, Já apertou")).toBeDefined();
+});
+
+test("ocultar suspende e mostrar retoma a conexão", async () => {
+  const { ws } = await noJogo();
+  mudarVisibilidade("hidden");
+  expect(ws.readyState).toBe(WebSocketFalso.CLOSED);
+  expect(visivel("OFFLINE")).toBe(true);
+  mudarVisibilidade("visible");
+  const nova = await abrirConexao(2);
+  receber(nova, retratoJogo());
+  expect(visivel("ONLINE")).toBe(true);
+});
+
+class TravaFalsa extends EventTarget {
+  release = vi.fn(async () => {});
+}
+
+test("CEN-60 · trava de tela ativa escalado e na rodada, solta na sala", async () => {
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  const travas: TravaFalsa[] = [];
+  const pedido = vi.fn(async () => {
+    const trava = new TravaFalsa();
+    travas.push(trava);
+    return trava;
+  });
+  Object.defineProperty(navigator, "wakeLock", { value: { request: pedido }, configurable: true });
+  const assentar = () => act(async () => {});
+
+  const { ws } = await noJogo();
+  await assentar();
+  expect(pedido).not.toHaveBeenCalled();
+
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"] }));
+  await assentar();
+  expect(pedido).toHaveBeenCalledTimes(1);
+
+  // escalado e depois na rodada: a mesma trava
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  await assentar();
+  expect(pedido).toHaveBeenCalledTimes(1);
+  expect(travas[0]?.release).not.toHaveBeenCalled();
+
+  // na rodada mesmo fora da escalação (a mesa tirou a escalação durante a rodada)
+  receber(ws, retratoJogo({ escalacao: [], rodada: rodada() }));
+  await assentar();
+  expect(travas[0]?.release).not.toHaveBeenCalled();
+
+  receber(ws, retratoJogo());
+  await assentar();
+  expect(travas[0]?.release).toHaveBeenCalledOnce();
+});
+
+test("rodada nova remonta o módulo da rodada", async () => {
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  relogioFalso();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(screen.getByRole("button", { name: "ESPERA" })).toBeDefined();
+  ateOVerde();
+  apertar(performance.now() + 312);
+  expect(screen.getByRole("img", { name: "MEU TEMPO: 0,312" })).toBeDefined();
+
+  receber(
+    ws,
+    retratoJogo({
+      escalacao: ["ana", "pedro"],
+      rodada: rodada({
+        estado: "fechada",
+        respondeu: ["ana"],
+        respostas: { ana: { tipo: "tempo", ms: 312 } },
+        resultado: { tipo: "vencedor", vencedores: ["ana"], ordem: [], empate: null },
+      }),
+    }),
+  );
+  expect(document.querySelector("button.botao-rodada-amarelo")).toBeNull();
+
+  // jogar outra vez: amarelo de novo, sem o tempo nem a vez gasta da anterior
+  receber(
+    ws,
+    retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ id: "r2", numero: 2 }) }),
+  );
+  expect(screen.getByRole("button", { name: "ESPERA" })).toBeDefined();
+  expect(screen.getByRole("img", { name: "MEU TEMPO: vazio" })).toBeDefined();
+  apertar(performance.now() + 100);
+  expect(screen.getByRole("button", { name: "QUEIMOU!" })).toBeDefined();
+
+  // a seguinte direto, sem o retrato do fechamento no meio (retratos coalescidos)
+  receber(
+    ws,
+    retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ id: "r3", numero: 3 }) }),
+  );
+  expect(screen.getByRole("button", { name: "ESPERA" })).toBeDefined();
+  ateOVerde();
+  apertar(performance.now() + 250);
+  expect(screen.getByRole("img", { name: "MEU TEMPO: 0,250" })).toBeDefined();
+});
+
+test("verde re-renderiza só o ModuloRodada", async () => {
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  relogioFalso();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(screen.getByRole("button", { name: "ESPERA" })).toBeDefined();
+  const antes = { ...desenhos };
+  expect(antes.cabecalho).toBeGreaterThan(0);
+  expect(antes.lista).toBeGreaterThan(0);
+  ateOVerde();
+  expect(screen.getByRole("button", { name: "JÁ!" })).toBeDefined();
+  expect(desenhos).toEqual(antes);
+});
