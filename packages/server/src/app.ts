@@ -2,6 +2,7 @@ import { serve, type WebSocketServerLike } from "@hono/node-server";
 import { Hono } from "hono";
 import type { Sql } from "postgres";
 import type { WebSocketServer } from "ws";
+import type { AmbienteApi } from "./api.ts";
 import type { Config } from "./config.ts";
 import type { Log } from "./log.ts";
 import type { Salao } from "./salao.ts";
@@ -30,6 +31,8 @@ export function criarServidor(p: {
   config: Config;
   log: Log;
   rotas?: (app: Hono) => void;
+  /** A API dos jogos (`criarApi`), montada em `/api`. */
+  api?: Hono<AmbienteApi>;
   wss?: WebSocketServer;
   aoFechar?: () => Promise<void>;
 }): { app: Hono; iniciar(porta?: number): Promise<{ porta: number; fechar(): Promise<void> }> } {
@@ -40,6 +43,7 @@ export function criarServidor(p: {
   });
   app.get("/saude", (c) => c.json({ ok: true }));
   p.rotas?.(app);
+  if (p.api) app.route("/api", p.api);
 
   // o tipo do ws declara noServer como `boolean | undefined`, o que o exactOptionalPropertyTypes recusa
   const websocket = p.wss && { server: p.wss as WebSocketServerLike };

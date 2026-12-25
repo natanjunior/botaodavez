@@ -1,5 +1,6 @@
 import type { Sql } from "postgres";
-import { aleatorioSeguro } from "../aleatorio.ts";
+import { aleatorioSeguro, novoSegredo } from "../aleatorio.ts";
+import { criarApi } from "../api.ts";
 import { criarServidor, fecharEmOrdem } from "../app.ts";
 import { criarVerificadorJwt } from "../auth.ts";
 import type { Dependencias } from "../cerebro/tipos.ts";
@@ -42,7 +43,10 @@ export async function subirServidor(
     urlBanco?: string;
     limites?: ValoresLimites;
     tempos?: { prazoOlaMs: number; batidaMs: number };
+    /** O `sorteio` do cérebro e o aleatório dos códigos da API. */
     aleatorio?: () => number;
+    /** O segredo do telão que a API gera. */
+    novoSegredo?: () => string;
     log?: Log;
     /** Atrasa cada `salao.obter` do WebSocket, para o teste pegar o aperto de mão no meio. */
     atrasoObterMs?: number;
@@ -69,11 +73,10 @@ export async function subirServidor(
     log,
   };
   const sql = conectarBanco(config);
-  const salao = criarSalao({
-    repositorio: criarRepositorioPostgres(sql),
-    deps,
-    ociosoMs: OCIOSO_MS,
-  });
+  const repositorio = criarRepositorioPostgres(sql);
+  const salao = criarSalao({ repositorio, deps, ociosoMs: OCIOSO_MS });
+  const verificarJwt = criarVerificadorJwt(config.urlSupabase);
+  const limites = criarLimites(deps.agora, overrides.limites ?? LIMITES_ALTOS);
   const atraso = overrides.atrasoObterMs;
   const salaoDoWs: Salao =
     atraso === undefined
@@ -87,17 +90,30 @@ export async function subirServidor(
         };
   const ws = instalarWebSocket({
     salao: salaoDoWs,
-    verificarJwt: criarVerificadorJwt(config.urlSupabase),
-    limites: criarLimites(deps.agora, overrides.limites ?? LIMITES_ALTOS),
+    verificarJwt,
+    limites,
     config,
     log,
     deps,
     ...(overrides.tempos && { tempos: overrides.tempos }),
   });
+  // a API usa o salão sem atraso: o `atrasoObterMs` é só do aperto de mão
+  const api = criarApi({
+    salao,
+    repositorio,
+    verificarJwt,
+    limites,
+    config,
+    log,
+    deps,
+    aleatorio: deps.sorteio,
+    novoSegredo: overrides.novoSegredo ?? novoSegredo,
+  });
   const { porta, fechar } = await criarServidor({
     config,
     log,
     rotas: ws.rotas,
+    api,
     wss: ws.wss,
     aoFechar: fecharEmOrdem({ ws, salao, sql }),
   }).iniciar(0);

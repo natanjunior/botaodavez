@@ -1,4 +1,5 @@
 import { aleatorioSeguro } from "./aleatorio.ts";
+import { criarApi } from "./api.ts";
 import { criarServidor, fecharEmOrdem } from "./app.ts";
 import { criarVerificadorJwt } from "./auth.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
@@ -35,15 +36,12 @@ const deps: Dependencias = {
   log,
 };
 const sql = conectarBanco(config);
-const salao = criarSalao({ repositorio: criarRepositorioPostgres(sql), deps, ociosoMs: OCIOSO_MS });
-const ws = instalarWebSocket({
-  salao,
-  verificarJwt: criarVerificadorJwt(config.urlSupabase),
-  limites: criarLimites(deps.agora),
-  config,
-  log,
-  deps,
-});
+const repositorio = criarRepositorioPostgres(sql);
+const salao = criarSalao({ repositorio, deps, ociosoMs: OCIOSO_MS });
+const verificarJwt = criarVerificadorJwt(config.urlSupabase);
+const limites = criarLimites(deps.agora);
+const ws = instalarWebSocket({ salao, verificarJwt, limites, config, log, deps });
+const api = criarApi({ salao, repositorio, verificarJwt, limites, config, log, deps });
 
 let fechar: () => Promise<void>;
 try {
@@ -51,6 +49,7 @@ try {
     config,
     log,
     rotas: ws.rotas,
+    api,
     wss: ws.wss,
     aoFechar: fecharEmOrdem({ ws, salao, sql }),
   }).iniciar(config.porta);
