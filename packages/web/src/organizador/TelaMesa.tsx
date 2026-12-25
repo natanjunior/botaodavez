@@ -5,8 +5,9 @@ import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { chaveDaMesa, memoriaDe } from "../jogador/memoriaDaPagina.ts";
-import { ERRO_PROGRAMA, RECONECTANDO } from "../jogador/textos.ts";
+import { ERRO_PROGRAMA, RECONECTANDO, SEM_CONEXAO_COMPUTADOR } from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos } from "./api.ts";
 import { BlocoJogadores } from "./BlocoJogadores.tsx";
 import { BlocoJogo } from "./BlocoJogo.tsx";
@@ -23,6 +24,7 @@ import {
   JOGO_APAGADO,
   JOGO_NAO_EXISTE,
   MESA,
+  SAIR,
   VOLTAR_AOS_JOGOS,
 } from "./textos.ts";
 import { useAtalhos } from "./useAtalhos.ts";
@@ -56,7 +58,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     ...(WebSocket === undefined ? {} : { WebSocket }),
     ...(urlServidor === undefined ? {} : { urlServidor }),
   });
-  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada } = conexao;
+  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada, semConexao } = conexao;
   const retrato = jogo.retrato;
   // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
   useTituloDaPagina(retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null);
@@ -101,6 +103,27 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
 
   switch (situacao) {
     case "conectando":
+      // Os fechamentos que decidem a tela já saíram acima (no `situacaoDa`): aqui, o app
+      // desatualizado ou a T11 (spec E6 §6.5 e §6.6), e senão o carregando.
+      if (jogo.precisaAtualizar) return <TelaAtualizeOApp codigo={codigo} />;
+      if (semConexao.motivo !== null) {
+        return (
+          <TelaSemConexao
+            texto={SEM_CONEXAO_COMPUTADOR}
+            motivo={semConexao.motivo}
+            codigo={codigo}
+            tentarAgora={semConexao.tentarAgora}
+            tentando={semConexao.tentando}
+            limiteAte={semConexao.limiteAte}
+            // só a sessão deste aparelho (D-78); com ela fora, o portão mostra o login
+            extra={
+              <Tecla cor="cinzaClara" onClick={() => void sessao.sair().catch(() => {})}>
+                {SAIR}
+              </Tecla>
+            }
+          />
+        );
+      }
       return <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />;
     case "naoExiste":
       return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} acao={teclaVoltar} />;

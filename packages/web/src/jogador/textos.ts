@@ -45,6 +45,19 @@ export const ATUALIZE_O_APP_TEXTO = "Atualize o app para continuar jogando.";
 export const ATUALIZAR = "ATUALIZAR";
 export const ATUALIZE_O_APP = "ATUALIZE O APP";
 
+/**
+ * A tela "sem conexão" (T11, spec E6 §6.6, D-87) das telas com jogo. O título é
+ * `TITULO_SEM_CONEXAO`: o nome `SEM_CONEXAO` é o "Sem conexão com o servidor" da mesa.
+ */
+export const TITULO_SEM_CONEXAO = "SEM CONEXÃO";
+export const SEM_CONEXAO_CELULAR =
+  "Confere o Wi-Fi ou os dados do celular. O jogo volta sozinho quando a internet voltar.";
+export const SEM_CONEXAO_COMPUTADOR =
+  "Confere a internet deste computador. O jogo volta sozinho quando a internet voltar.";
+export const LIMITE_REDE = "Muitas tentativas a partir desta rede. Tentando de novo em instantes.";
+export const TENTANDO_EM_INSTANTES = "Tentando de novo em instantes";
+export const TENTAR_AGORA = "TENTAR AGORA";
+
 /** INSTALAR O APP (spec E6 §6.5, D-86): a tecla e os passos do iPhone. */
 export const INSTALAR_O_APP = "INSTALAR O APP";
 export const INSTALAR_NO_IPHONE = "INSTALAR NO IPHONE";

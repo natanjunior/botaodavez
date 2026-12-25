@@ -9,6 +9,7 @@ import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayCodigo } from "../componentes/Display.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { ESTILO_AVATAR, SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
 import { motivoDoNome } from "./formato.ts";
@@ -28,9 +29,6 @@ import {
 } from "./textos.ts";
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
 import "./jogador.css";
-
-/** Quanto a tecla ENTRAR fica esperando uma resposta antes de se oferecer de novo. */
-const ESPERA_DA_RESPOSTA_MS = 5000;
 
 export function TelaEntrar({
   cabecalho,

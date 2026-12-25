@@ -2,6 +2,7 @@ import { FECHAMENTO, type MensagemCliente } from "@bdv/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { olaDaMesa } from "../conexao/ola.ts";
 import { type ErroContado, type Jogo, useJogo } from "../conexao/useJogo.ts";
+import { type SemConexao, useSemConexao } from "../conexao/useSemConexao.ts";
 import { chaveDaMesa, memoriaDe, registrarRetrato } from "../jogador/memoriaDaPagina.ts";
 import { PRAZO_JWT_MS } from "./constantesSessao.ts";
 import { destinoDaRecusa } from "./recusas.ts";
@@ -30,6 +31,12 @@ export type ConexaoDaMesa = {
    * primeiro retrato o `ola` assíncrono pode não ter saído, e o `enviar` devolveria `false`.
    */
   conectada: boolean;
+  /**
+   * A T11 da mesa (spec E6 §6.6): a situação `"conectando"` passa pela mesma regra das outras
+   * telas com jogo. No N1 da E5 (o `jwt()` nulo por rede), o `ola` rejeita e a conexão tenta de
+   * novo sem nunca um retrato: aos 10 s, a T11 no lugar do "Carregando…" para sempre.
+   */
+  semConexao: SemConexao;
 };
 
 /**
@@ -93,6 +100,7 @@ export function useConexaoDaMesa(p: {
     ...(urlServidor === undefined ? {} : { urlServidor }),
   });
 
+  const semConexao = useSemConexao(jogo);
   const [aviso, setAviso] = useState<string | null>(null);
   const [nomeInvalido, setNomeInvalido] = useState<number | null>(null);
   /** O `n` da última recusa no instante do último envio; `null` antes de qualquer comando. */
@@ -132,6 +140,7 @@ export function useConexaoDaMesa(p: {
     recusaGenerica: aviso,
     nomeInvalido,
     conectada: jogo.estado === "aberta" && retratoNestaConexao,
+    semConexao,
   };
 }
 

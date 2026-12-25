@@ -14,8 +14,10 @@ import { DisplayCodigo } from "../componentes/Display.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
 import { olaDoJogador } from "../conexao/ola.ts";
+import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { lerToken, trocarToken } from "../conexao/token.ts";
 import { useJogo } from "../conexao/useJogo.ts";
+import { useSemConexao } from "../conexao/useSemConexao.ts";
 import { CabecalhoJogo } from "./CabecalhoJogo.tsx";
 import { FormularioCodigo } from "./FormularioCodigo.tsx";
 import { ListaJogadores } from "./ListaJogadores.tsx";
@@ -40,6 +42,7 @@ import {
   RECONECTANDO,
   SAIR_DO_JOGO,
   SAIR_JOGO,
+  SEM_CONEXAO_CELULAR,
   TROCAR_DEPOIS,
   TROCAR_NOME,
 } from "./textos.ts";
@@ -141,6 +144,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     aoOcultar: jogo.suspender,
     aoMostrar: jogo.retomar,
   });
+  const semConexao = useSemConexao(jogo);
 
   const tela = telaDoJogador({
     retrato: jogo.retrato,
@@ -238,6 +242,44 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     );
   }
 
+  if (tela.tipo === "erroPrograma") {
+    return (
+      <Pagina>
+        <Aviso
+          tipo="alerta"
+          texto={ERRO_PROGRAMA}
+          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
+        />
+        {versao}
+      </Pagina>
+    );
+  }
+
+  // Depois dos ramos que o fechamento decide (o formulário e o erro de programa), antes do resto:
+  // sem retrato, o app desatualizado ou a T11 (spec E6 §6.5 e §6.6). Com retrato, nada muda.
+  if (retrato === null && jogo.precisaAtualizar) {
+    return (
+      <Pagina>
+        <TelaAtualizeOApp codigo={codigo} />
+      </Pagina>
+    );
+  }
+  if (semConexao.motivo !== null) {
+    return (
+      <Pagina>
+        {versao}
+        <TelaSemConexao
+          texto={SEM_CONEXAO_CELULAR}
+          motivo={semConexao.motivo}
+          codigo={codigo}
+          tentarAgora={semConexao.tentarAgora}
+          tentando={semConexao.tentando}
+          limiteAte={semConexao.limiteAte}
+        />
+      </Pagina>
+    );
+  }
+
   switch (tela.tipo) {
     case "carregando":
       return (
@@ -247,17 +289,6 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
           <p className="jogador-carregando" role="status">
             {CARREGANDO}
           </p>
-        </Pagina>
-      );
-    case "erroPrograma":
-      return (
-        <Pagina>
-          <Aviso
-            tipo="alerta"
-            texto={ERRO_PROGRAMA}
-            acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
-          />
-          {versao}
         </Pagina>
       );
     case "entrar":

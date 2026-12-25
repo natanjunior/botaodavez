@@ -98,3 +98,21 @@
   margin-inline-end: 0.5rem;
   vertical-align: middle;
 }
+
+/* A T11 e o ATUALIZE O APP (spec E6 §6.6): um rack de um módulo, em coluna, nas três telas com jogo. */
+.sem-conexao {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+/* TENTAR AGORA e, na mesa, o SAIR: lado a lado, quebrando na tela estreita. */
+.sem-conexao-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}

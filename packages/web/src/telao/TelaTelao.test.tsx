@@ -580,3 +580,61 @@ test("o telão não mostra o aviso na revelação", async () => {
   expect(screen.getByText(versaoNova, { selector: ".aviso-texto" })).toBeDefined();
   expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
 });
+
+// ── T11 do telão (spec E6 §6.6) ──
+
+/** O relógio falso desde a montagem: o prazo de 10 s conta dela. Sem `waitFor` daqui em diante. */
+function relogioDoPrazo() {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+  });
+}
+
+async function andar(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+async function primeiroSocket(): Promise<WebSocketFalso> {
+  for (let i = 0; i < 100 && WebSocketFalso.instancias.length === 0; i++) await andar(50);
+  expect(WebSocketFalso.instancias).toHaveLength(1);
+  return WebSocketFalso.ultima();
+}
+
+test("T11 no telão com o texto do computador", async () => {
+  relogioDoPrazo();
+  montar();
+  await primeiroSocket();
+  await andar(9_000);
+  expect(titulos()).not.toContain("SEM CONEXÃO");
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  await andar(1_000);
+  expect(titulos()).toEqual(["SEM CONEXÃO"]);
+  expect(apoios()).toEqual([
+    "Confere a internet deste computador. O jogo volta sozinho quando a internet voltar.",
+  ]);
+  expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "TENTAR AGORA" })).toBeDefined();
+  // o primeiro retrato tira a T11 (o socket de agora: o `partysocket` desistiu dos que não abriram)
+  jogoCom(["ana", "pedro"]);
+  const atual = WebSocketFalso.ultima();
+  act(() => atual.abrir());
+  ws = atual;
+  enviar();
+  expect(titulos()).not.toContain("SEM CONEXÃO");
+  expect(screen.getByRole("heading", { level: 1, name: "Natal 2026" })).toBeDefined();
+});
+
+test("link inválido continua depois de 10 s", async () => {
+  relogioDoPrazo();
+  montar();
+  const atual = await primeiroSocket();
+  act(() => atual.abrir());
+  act(() => atual.fecharDoServidor(FECHAMENTO.naoExiste));
+  await andar(10_000);
+  expect(screen.getByText(LINK_INVALIDO)).toBeDefined();
+  expect(titulos()).not.toContain("SEM CONEXÃO");
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+});

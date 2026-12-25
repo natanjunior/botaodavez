@@ -879,3 +879,115 @@ test("a sala mostra INSTALAR O APP e o escalado não", async () => {
   receber(ws, retratoJogo());
   expect(instalar()).not.toBeNull();
 });
+
+// ── T11 e ATUALIZE O APP (spec E6 §6.5 e §6.6) ──
+
+const SEM_CONEXAO_CELULAR =
+  "Confere o Wi-Fi ou os dados do celular. O jogo volta sozinho quando a internet voltar.";
+
+function definirOnLine(valor: boolean) {
+  Object.defineProperty(navigator, "onLine", { value: valor, configurable: true });
+  act(() => {
+    window.dispatchEvent(new Event(valor ? "online" : "offline"));
+  });
+}
+
+/** O título e o apoio desenhados do `DisplayMensagem` (a região viva repete o mesmo texto). */
+function titulosDaMensagem(): string[] {
+  return [...document.querySelectorAll(".mensagem-titulo")].map((e) => e.textContent ?? "");
+}
+function apoiosDaMensagem(): string[] {
+  return [...document.querySelectorAll(".mensagem-apoio")].map((e) => e.textContent ?? "");
+}
+
+/** O relógio falso desde a montagem: o prazo de 10 s conta dela. Sem `waitFor` daqui em diante. */
+function relogioDoPrazo() {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+  });
+}
+
+async function andar(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+async function ateOSocket(n: number): Promise<WebSocketFalso> {
+  for (let i = 0; i < 100 && WebSocketFalso.instancias.length < n; i++) await andar(50);
+  expect(WebSocketFalso.instancias).toHaveLength(n);
+  return WebSocketFalso.ultima();
+}
+
+test("T11 no celular offline antes do primeiro retrato", async () => {
+  Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  try {
+    montar();
+    await waitFor(() => expect(titulosDaMensagem()).toEqual(["SEM CONEXÃO"]));
+    expect(apoiosDaMensagem()).toEqual([SEM_CONEXAO_CELULAR]);
+    expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "TENTAR AGORA" })).toBeDefined();
+    expect(screen.queryByText("Carregando…")).toBeNull();
+    // a internet voltou e o primeiro retrato chegou: o jogo assume
+    definirOnLine(true);
+    const ws = await abrirConexao(WebSocketFalso.instancias.length);
+    receber(ws, retratoJogo());
+    expect(await screen.findByRole("heading", { name: "Natal 2026" })).toBeDefined();
+    expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+  } finally {
+    Reflect.deleteProperty(navigator, "onLine");
+  }
+});
+
+test("com retrato a queda continua Reconectando…", async () => {
+  const { ws } = await noJogo();
+  try {
+    definirOnLine(false);
+    act(() => ws.fecharDoServidor(1006));
+    expect(screen.getByText("Reconectando…")).toBeDefined();
+    expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+    expect(screen.getByRole("heading", { name: "Natal 2026" })).toBeDefined();
+  } finally {
+    Reflect.deleteProperty(navigator, "onLine");
+  }
+});
+
+test("só retratos de tipo desconhecido mostram ATUALIZE O APP e nenhuma T11 aos 10 s", async () => {
+  relogioDoPrazo();
+  montar();
+  const ws = await ateOSocket(1);
+  act(() => ws.abrir());
+  act(() =>
+    ws.receber({
+      tipo: "retrato",
+      carga: "A",
+      versao: 1,
+      gravacao: null,
+      retrato: { tipo: "sorteio" },
+    }),
+  );
+  await andar();
+  expect(titulosDaMensagem()).toEqual(["ATUALIZE O APP"]);
+  expect(apoiosDaMensagem()).toEqual(["Atualize o app para continuar jogando."]);
+  await andar(10_000);
+  expect(titulosDaMensagem()).toEqual(["ATUALIZE O APP"]);
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+  // e a versão nova chegando traz a ATUALIZAR
+  act(() => marcarVersaoNova());
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("código que não existe continua no formulário depois de 10 s", async () => {
+  relogioDoPrazo();
+  montar();
+  const ws = await ateOSocket(1);
+  act(() => ws.abrir());
+  act(() => ws.fecharDoServidor(4404));
+  await andar();
+  expect(screen.getByText(ERRO_CODIGO)).toBeDefined();
+  await andar(10_000);
+  expect(screen.getByText(ERRO_CODIGO)).toBeDefined();
+  expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+});
