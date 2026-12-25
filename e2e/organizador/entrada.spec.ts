@@ -35,7 +35,10 @@ test("CEN-01 · senha errada mostra E-mail ou senha não conferem.", async ({ pa
 
   await preencherLogin(page, `${SENHA_E2E}-errada`);
 
-  await expect(page.getByText("E-mail ou senha não conferem.", { exact: true })).toBeVisible();
+  // pela peça: o `Aviso` repete o texto na região viva logo depois, e o `getByText` acharia os dois
+  await expect(
+    page.locator(".aviso-texto", { hasText: "E-mail ou senha não conferem." }),
+  ).toBeVisible();
   await expect(telaDeLogin(page)).toBeVisible();
   await expect(meusJogos(page)).toHaveCount(0);
 });

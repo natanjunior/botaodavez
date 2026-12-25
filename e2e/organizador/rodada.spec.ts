@@ -101,7 +101,10 @@ test("CEN-38, 40 · robô cai no meio, Aguardando <nome> (offline), FECHAR SEM <
   await ana.responder({ tipo: "tempo", ms: 300 });
   await pedro.cair();
 
-  await expect(page.getByText("Aguardando Pedro (offline)", { exact: true })).toBeVisible();
+  // pela peça: o `Aviso` repete o texto na região viva logo depois, e o `getByText` acharia os dois
+  await expect(
+    page.locator(".aviso-texto", { hasText: "Aguardando Pedro (offline)" }),
+  ).toBeVisible();
   // a rodada espera: o resultado ainda não saiu
   await expect(titulo(page)).toHaveCount(0);
   await expect(tecla(page, "PARAR")).toBeVisible();
