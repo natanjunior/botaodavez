@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { __trocarArmazenamento } from "../aparelho/armazenamento.ts";
 import { CHAVE_SESSAO, PRAZO_JWT_MS } from "../organizador/constantesSessao.ts";
 import type { Sessao } from "../organizador/sessao.ts";
 import { trocarSessaoDaPagina } from "../organizador/sessaoDaPagina.ts";
@@ -199,5 +200,18 @@ test("import lento estoura o prazo e o ola sai sem jwt", async () => {
   } finally {
     vi.doUnmock(CAMINHO_SESSAO);
     vi.resetModules();
+  }
+});
+
+test("jwtDoOrganizador sem localStorage devolve null na hora", () => {
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("x", "SecurityError");
+  });
+  __trocarArmazenamento(null);
+  try {
+    expect(jwtDoOrganizador()).toBeNull();
+  } finally {
+    vi.restoreAllMocks();
+    __trocarArmazenamento(null);
   }
 });

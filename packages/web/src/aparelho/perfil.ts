@@ -1,4 +1,5 @@
 import type { DadosAvatar } from "@bdv/domain";
+import { armazenamentoSeguro } from "./armazenamento.ts";
 
 /** Onde o nome e o avatar lembrados moram no aparelho (RN-61). */
 const CHAVE = "bdv:perfil";
@@ -15,7 +16,7 @@ function ehPerfil(valor: unknown): valor is Perfil {
 }
 
 /** O perfil deste aparelho, ou `null` se não há um que valha. */
-export function lerPerfil(armazenamento: Storage = localStorage): Perfil | null {
+export function lerPerfil(armazenamento: Storage = armazenamentoSeguro()): Perfil | null {
   const guardado = armazenamento.getItem(CHAVE);
   if (guardado === null) return null;
   try {
@@ -26,10 +27,13 @@ export function lerPerfil(armazenamento: Storage = localStorage): Perfil | null 
   }
 }
 
-export function guardarPerfil(perfil: Perfil, armazenamento: Storage = localStorage): void {
+export function guardarPerfil(
+  perfil: Perfil,
+  armazenamento: Storage = armazenamentoSeguro(),
+): void {
   armazenamento.setItem(CHAVE, JSON.stringify(perfil));
 }
 
-export function apagarPerfil(armazenamento: Storage = localStorage): void {
+export function apagarPerfil(armazenamento: Storage = armazenamentoSeguro()): void {
   armazenamento.removeItem(CHAVE);
 }

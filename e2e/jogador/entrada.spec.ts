@@ -1,6 +1,14 @@
 /** Entrar no jogo pelo celular: pedido, recusa, volta, troca de pessoa e códigos que não valem. */
 import { expect, type Page } from "@playwright/test";
-import { entrarNoJogo, jogadorNaSala, paginaDoAparelho, test } from "../comum/apoio-jogo.ts";
+import {
+  entrarNoJogo,
+  jogadorNaSala,
+  noBotao,
+  paginaDoAparelho,
+  prepararSonda,
+  test,
+  tocarBotao,
+} from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e } from "../comum/mesa.ts";
 
 const AGUARDANDO = "Aguardando o organizador aceitar…";
@@ -217,5 +225,57 @@ test("CEN-62 · recusado vê o aviso e pode tentar de novo", async ({ page }) =>
   await entrar(page).click();
   await expect(aguardando(page)).toBeVisible();
   await mesa.esperar((r) => r.pedidos.some((p) => p.nome === "Fulano"));
+  mesa.fechar();
+});
+
+test("com o localStorage lançando, o celular entra e joga; recarregar é um celular novo", async ({
+  page,
+  browser,
+}) => {
+  const erros: string[] = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+  await prepararSonda(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      configurable: true,
+      get: () => {
+        throw new DOMException("bloqueado", "SecurityError");
+      },
+    });
+  });
+  const codigo = await criarJogoE2e();
+  const mesa = await abrirMesa(codigo);
+
+  await entrarNoJogo(page, codigo, "Ana");
+  // a prova de que o bloqueio valeu nesta página
+  const acesso = await page.evaluate(() => {
+    try {
+      return typeof window.localStorage;
+    } catch (erro) {
+      return (erro as Error).name;
+    }
+  });
+  expect(acesso).toBe("SecurityError");
+  await mesa.esperar((r) => r.pedidos.some((p) => p.nome === "Ana"));
+  await mesa.aceitar("Ana");
+  await expect(online(page)).toBeVisible();
+
+  // a rodada pede dois escalados: o segundo é um celular comum
+  await jogadorNaSala(browser, mesa, codigo, "Pedro");
+  await mesa.escalar(["Ana", "Pedro"]);
+  // chamado antes do `jogar`, para não perder o amarelo
+  const amarelo = noBotao(page, "ESPERA");
+  await mesa.jogar();
+  await amarelo;
+  await noBotao(page, "JÁ!");
+  await tocarBotao(page);
+  const id = mesa.idDe("Ana");
+  await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
+
+  // sem armazenamento o app não tem como lembrar: token novo, sem perfil
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeVisible();
+  await expect(campoNome(page)).toHaveValue("");
+  expect(erros).toEqual([]);
   mesa.fechar();
 });

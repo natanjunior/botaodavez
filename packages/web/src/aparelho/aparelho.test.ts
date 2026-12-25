@@ -1,8 +1,22 @@
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { __trocarArmazenamento } from "./armazenamento.ts";
 import { guardarMudo, lerMudo } from "./mudo.ts";
 import { apagarPerfil, guardarPerfil, lerPerfil, type Perfil } from "./perfil.ts";
 
 const ANA: Perfil = { nome: "Ana", avatar: { estilo: "fun-emoji", semente: "Ana" } };
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  __trocarArmazenamento(null);
+});
+
+/** O navegador com o armazenamento bloqueado: nem o acesso à propriedade passa. */
+function bloquearArmazenamento() {
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("x", "SecurityError");
+  });
+  __trocarArmazenamento(null);
+}
 
 function armazenamentoFalso(): Storage {
   const dados = new Map<string, string>();
@@ -62,4 +76,20 @@ test("mudo começa desligado e é lembrado", () => {
   guardarMudo(false, armazenamento);
   expect(armazenamento.getItem("bdv:mudo")).toBe("0");
   expect(lerMudo(armazenamento)).toBe(false);
+});
+
+test("lerMudo e guardarMudo não lançam sem localStorage", () => {
+  bloquearArmazenamento();
+  expect(lerMudo()).toBe(false);
+  guardarMudo(true);
+  expect(lerMudo()).toBe(true);
+});
+
+test("o perfil vale na página mesmo sem localStorage", () => {
+  bloquearArmazenamento();
+  expect(lerPerfil()).toBeNull();
+  guardarPerfil(ANA);
+  expect(lerPerfil()).toEqual(ANA);
+  apagarPerfil();
+  expect(lerPerfil()).toBeNull();
 });

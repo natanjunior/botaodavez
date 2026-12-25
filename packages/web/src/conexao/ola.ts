@@ -1,4 +1,5 @@
 import type { Ola } from "@bdv/domain";
+import { armazenamentoSeguro } from "../aparelho/armazenamento.ts";
 // Só as constantes (arquivo sem import): o celular importa este módulo e não pode puxar o auth-js.
 import { CHAVE_SESSAO, PRAZO_JWT_MS } from "../organizador/constantesSessao.ts";
 
@@ -26,7 +27,7 @@ export function comPrazo<T>(p: Promise<T>, ms: number): Promise<T> {
  * download do pedaço do pacote **e** o `jwt()`, para o `ola` nunca passar do `PRAZO_OLA_MS`.
  */
 export function jwtDoOrganizador(): string | null | Promise<string | null> {
-  if (localStorage.getItem(CHAVE_SESSAO) === null) return null;
+  if (armazenamentoSeguro().getItem(CHAVE_SESSAO) === null) return null;
   return comPrazo(
     import("../organizador/sessaoDaPagina.ts").then((m) => m.sessaoDaPagina().jwt()),
     PRAZO_JWT_MS,
