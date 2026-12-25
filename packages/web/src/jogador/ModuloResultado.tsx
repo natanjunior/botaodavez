@@ -1,6 +1,5 @@
 import type { ItemOrdemVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
-import { useEffect, useRef, useState } from "react";
-import { lerSonda } from "../aparelho/sonda.ts";
+import { useState } from "react";
 import type { Som } from "../aparelho/sons.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
@@ -32,9 +31,10 @@ import {
   TODOS_GANHAM,
   venceu,
 } from "./textos.ts";
+import { useRevelacao } from "./useRevelacao.ts";
 
-/** O suspense da revelação (D-57). A sonda do e2e pode encurtar. */
-export const PAUSA_REVELACAO_MS = 1500;
+/** O suspense da revelação (D-57), hoje no `useRevelacao` (comum ao telão). */
+export { PAUSA_REVELACAO_MS } from "./useRevelacao.ts";
 
 /** `"10,000"` (o limite do verde) cabe em 5 casas, como no `ModuloRodada`. */
 const CASAS_TEMPO = 5;
@@ -139,17 +139,10 @@ function linhaDaOrdem(i: ItemOrdemVisivel, eu: string | null): ItemLista {
   };
 }
 
-/** Vale a pausa: um resultado (nunca a parada) visto ao vivo nesta conexão e ainda não revelado. */
-function pausaPendente(codigo: string, tela: TelaResultado): boolean {
-  return (
-    tela.tipo === "resultado" && tela.revelar && !memoriaDe(codigo).reveladas.has(tela.rodadaId)
-  );
-}
-
 /**
  * O fim da rodada no celular (spec §6.10): a revelação, a mensagem, o meu botão, o meu tempo e
- * a ordem de chegada. O início da pausa mora na memória da página, não aqui: um retrato novo ou
- * uma remontagem no meio dela não a reinicia, e o som e o confete saem uma vez só.
+ * a ordem de chegada. A pausa é a do `useRevelacao`: um retrato novo ou uma remontagem no meio
+ * dela não a reinicia, e o som e o confete saem uma vez só.
  */
 export function ModuloResultado({
   codigo,
@@ -166,35 +159,21 @@ export function ModuloResultado({
   confeteExtra: number;
 }) {
   const id = tela.rodadaId;
-  const [emPausa, setEmPausa] = useState(() => pausaPendente(codigo, tela));
   const [confetesDaRevelacao, setConfetesDaRevelacao] = useState(0);
-  // o timer da pausa lê o retrato do fim dela, não o da montagem
-  const atual = useRef({ retrato, tocar });
-  atual.current = { retrato, tocar };
-
-  useEffect(() => {
-    if (!emPausa) return;
-    const memoria = memoriaDe(codigo);
-    const pausa = lerSonda()?.pausaRevelacaoMs ?? PAUSA_REVELACAO_MS;
-    let inicio = memoria.inicioRevelacao.get(id);
-    if (inicio === undefined) {
-      inicio = performance.now();
-      memoria.inicioRevelacao.set(id, inicio);
-    }
-    const restante = Math.max(0, inicio + pausa - performance.now());
-    const espera = setTimeout(() => {
-      setEmPausa(false);
-      if (memoria.reveladas.has(id)) return;
-      // antes do som e do confete: nada se repete numa remontagem
-      memoria.reveladas.add(id);
-      const r = atual.current.retrato;
+  const { emPausa } = useRevelacao({
+    memoria: memoriaDe(codigo),
+    rodadaId: id,
+    // um resultado (nunca a parada) visto ao vivo nesta conexão
+    comPausa: tela.tipo === "resultado" && tela.revelar,
+    // o `useRevelacao` chama o deste render: lê o retrato do fim da pausa, não o da montagem
+    aoRevelar() {
+      const r = retrato;
       const resultado = r.rodada?.id === id ? r.rodada.resultado : null;
       if (resultado?.tipo !== "vencedor") return;
       setConfetesDaRevelacao((n) => n + 1);
-      if (r.eu !== null && resultado.vencedores.includes(r.eu)) atual.current.tocar("ganhou");
-    }, restante);
-    return () => clearTimeout(espera);
-  }, [emPausa, codigo, id]);
+      if (r.eu !== null && resultado.vencedores.includes(r.eu)) tocar("ganhou");
+    },
+  });
 
   const rodada = retrato.rodada;
   const confete = rodada?.estado !== "emAndamento" && (

@@ -47,6 +47,7 @@ class OsciladorFalso {
 
 class ContextoFalso {
   state = "suspended";
+  onstatechange: (() => void) | null = null;
   currentTime = 0;
   destination = {};
   osciladores: OsciladorFalso[] = [];
@@ -63,6 +64,19 @@ class ContextoFalso {
 }
 
 const comoContexto = (falso: ContextoFalso) => falso as unknown as AudioContext;
+
+/** Muda o estado como o navegador: o `onstatechange` vem junto. */
+function mudarEstado(contexto: ContextoFalso, estado: string) {
+  contexto.state = estado;
+  contexto.onstatechange?.();
+}
+
+/** Um contexto cujo `resume` pega (gesto válido): vira `running` e avisa. */
+function contextoQueRetoma(): ContextoFalso {
+  const contexto = new ContextoFalso();
+  contexto.resume.mockImplementation(async () => mudarEstado(contexto, "running"));
+  return contexto;
+}
 
 /** Troca o `AudioContext` da página e devolve os contextos que nascerem. */
 function instalarAudio(estado = "suspended"): ContextoFalso[] {
@@ -299,4 +313,134 @@ test("tocar registra o som na sonda", async () => {
   result.current.tocar("queimou");
   result.current.tocar("ganhou");
   expect(window.__bdvSonda.sons).toEqual(["escalado", "queimou", "ganhou"]);
+});
+
+test("rufar termina em 1,4875 s e vitória em 1,4 s", () => {
+  const rufar = tocarEColher("rufar");
+  const vitoria = tocarEColher("vitoria");
+
+  expect(rufar).toHaveLength(24);
+  // 0,0625 s não cabe nos 3 decimais do arredondamento: confere com folga de meio milésimo
+  rufar.forEach((n, i) => {
+    expect(n.tipo).toBe("triangle");
+    expect(n.frequencia).toEqual([["set", i % 2 === 0 ? 98 : 110, n.inicio]]);
+    expect(n.inicio).toBeCloseTo(i * 0.0625, 2);
+    expect(n.fim).toBeCloseTo(i * 0.0625 + 0.05, 2);
+  });
+  expect(Math.max(...rufar.map((n) => n.fim))).toBeCloseTo(1.4875, 2);
+
+  expect(vitoria).toEqual([
+    nota("square", 523.25, 0, 0.15),
+    nota("square", 659.25, 0.15, 0.3),
+    nota("square", 783.99, 0.3, 0.45),
+    nota("square", 1046.5, 0.45, 0.7),
+    nota("square", 783.99, 0.7, 0.8),
+    nota("square", 1046.5, 0.8, 1.4),
+  ]);
+  expect(Math.max(...vitoria.map((n) => n.fim))).toBe(1.4);
+});
+
+test("liberado só com o contexto running", () => {
+  const contexto = new ContextoFalso();
+  const tocador = criarTocador({ criarContexto: () => comoContexto(contexto) });
+  expect(tocador.liberado()).toBe(false);
+  tocador.desbloquear();
+  expect(tocador.liberado()).toBe(false);
+  mudarEstado(contexto, "running");
+  expect(tocador.liberado()).toBe(true);
+  mudarEstado(contexto, "interrupted");
+  expect(tocador.liberado()).toBe(false);
+});
+
+test("liberar resolve true depois do resume", async () => {
+  const contexto = contextoQueRetoma();
+  const tocador = criarTocador({ criarContexto: () => comoContexto(contexto) });
+  await expect(tocador.liberar()).resolves.toBe(true);
+  expect(contexto.resume).toHaveBeenCalled();
+  expect(tocador.liberado()).toBe(true);
+
+  // o resume que não pega (fora de um gesto válido) deixa bloqueado
+  const preso = new ContextoFalso();
+  const outro = criarTocador({ criarContexto: () => comoContexto(preso) });
+  await expect(outro.liberar()).resolves.toBe(false);
+  preso.resume.mockRejectedValueOnce(new Error("negado"));
+  await expect(outro.liberar()).resolves.toBe(false);
+});
+
+test("sem AudioContext, liberar resolve false e não lança", async () => {
+  const tocador = criarTocador({
+    criarContexto: () => {
+      throw new Error("sem áudio");
+    },
+  });
+  await expect(tocador.liberar()).resolves.toBe(false);
+  expect(tocador.liberado()).toBe(false);
+
+  // o jsdom não tem `AudioContext`: o tocador da página também não lança
+  const { tocadorDaPagina } = await carregarPagina();
+  await expect(tocadorDaPagina().liberar()).resolves.toBe(false);
+});
+
+test("assinar avisa quando o contexto muda de estado", async () => {
+  const contexto = contextoQueRetoma();
+  const tocador = criarTocador({ criarContexto: () => comoContexto(contexto) });
+  const ouvinte = vi.fn();
+  const sair = tocador.assinar(ouvinte);
+  // o contexto ainda não existe: a assinatura vale para o que nascer
+  tocador.desbloquear();
+  await Promise.resolve();
+  expect(tocador.liberado()).toBe(true);
+  expect(ouvinte).toHaveBeenCalled();
+
+  ouvinte.mockClear();
+  mudarEstado(contexto, "interrupted");
+  expect(ouvinte).toHaveBeenCalledOnce();
+
+  sair();
+  mudarEstado(contexto, "running");
+  expect(ouvinte).toHaveBeenCalledOnce();
+});
+
+test("useAudioLiberado vira true com um gesto qualquer", async () => {
+  const { criarTocador: criar, trocarTocadorDaPagina, useAudioLiberado } = await carregarPagina();
+  const contexto = contextoQueRetoma();
+  trocarTocadorDaPagina(criar({ criarContexto: () => comoContexto(contexto) }));
+  const { result } = renderHook(() => useAudioLiberado());
+  expect(result.current.liberado).toBe(false);
+
+  // não foi a tecla LIGAR SOM: um toque qualquer na página
+  await act(async () => {
+    document.body.dispatchEvent(new Event("pointerup", { bubbles: true }));
+  });
+  expect(result.current.liberado).toBe(true);
+
+  act(() => mudarEstado(contexto, "interrupted"));
+  expect(result.current.liberado).toBe(false);
+  await act(async () => result.current.liberar());
+  expect(result.current.liberado).toBe(true);
+  trocarTocadorDaPagina(null);
+});
+
+test("a sonda registra o estado do áudio junto de cada som", async () => {
+  const {
+    criarTocador: criar,
+    trocarTocadorDaPagina,
+    tocadorDaPagina,
+    useSons,
+  } = await carregarPagina();
+  const contexto = contextoQueRetoma();
+  trocarTocadorDaPagina(criar({ criarContexto: () => comoContexto(contexto) }));
+  // a sonda da E4 não tem `audio`: o tocar cria
+  window.__bdvSonda = novaSonda();
+  const { result } = renderHook(() => useSons());
+
+  result.current.tocar("rufar");
+  await tocadorDaPagina().liberar();
+  result.current.tocar("rufar");
+  result.current.tocar("vitoria");
+  expect(window.__bdvSonda.sons).toEqual(["rufar", "rufar", "vitoria"]);
+  expect(window.__bdvSonda.audio).toEqual(["bloqueado", "liberado", "liberado"]);
+  // bloqueado não toca; liberado toca as 24 notas do rufar e as 6 da vitória
+  expect(contexto.osciladores).toHaveLength(30);
+  trocarTocadorDaPagina(null);
 });
