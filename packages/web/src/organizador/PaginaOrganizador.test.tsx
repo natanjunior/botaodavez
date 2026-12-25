@@ -4,12 +4,13 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "../App.tsx";
 import { criarRoteador } from "../rotas.tsx";
+import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { PaginaOrganizador, useTituloDaPagina } from "./PaginaOrganizador.tsx";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { trocarSessaoDaPagina } from "./sessaoDaPagina.ts";
@@ -57,17 +58,25 @@ afterEach(() => trocarSessaoDaPagina(null));
 test("CEN-01 · entrar troca o login pelo conteúdo sem mudar a URL", async () => {
   const sessao = sessaoFalsa({ tipo: "sem" });
   trocarSessaoDaPagina(sessao);
-  const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
-  render(<App roteador={criarRoteador(history)} />);
+  // a mesa conecta depois do login: sem isto, o WebSocket do jsdom tentaria a rede
+  WebSocketFalso.instancias = [];
+  vi.stubGlobal("WebSocket", WebSocketFalso);
+  try {
+    const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
+    render(<App roteador={criarRoteador(history)} />);
 
-  const usuario = userEvent.setup();
-  await usuario.type(await screen.findByLabelText("E-MAIL"), "o@x.com");
-  await usuario.type(screen.getByLabelText("SENHA"), "segredo");
-  await usuario.click(screen.getByRole("button", { name: "ENTRAR" }));
+    const usuario = userEvent.setup();
+    await usuario.type(await screen.findByLabelText("E-MAIL"), "o@x.com");
+    await usuario.type(screen.getByLabelText("SENHA"), "segredo");
+    await usuario.click(screen.getByRole("button", { name: "ENTRAR" }));
 
-  expect(await screen.findByText("K7M4Q")).toBeDefined();
-  expect(screen.queryByRole("heading", { name: "ENTRAR COMO ORGANIZADOR" })).toBeNull();
-  expect(history.location.pathname).toBe("/mesa/K7M4Q");
+    // a mesa do mesmo jogo, conectando
+    await waitFor(() => expect(WebSocketFalso.ultima().url).toContain("/ws/K7M4Q"));
+    expect(screen.queryByRole("heading", { name: "ENTRAR COMO ORGANIZADOR" })).toBeNull();
+    expect(history.location.pathname).toBe("/mesa/K7M4Q");
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 test("SAIR chama sair e volta ao login", async () => {

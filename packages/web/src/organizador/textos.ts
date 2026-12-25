@@ -40,6 +40,17 @@ export const MEUS_JOGOS = "MEUS JOGOS";
 export const MESA = "MESA";
 export const JOGO_NAO_EXISTE = "Não achamos esse jogo.";
 
+// Mesa: conexão e fim
+export const JOGO_APAGADO = "Esse jogo foi apagado.";
+export const GRAVACAO_ATRASADA = "O jogo continua, mas a gravação está atrasada.";
+export const GRAVACAO_FALHOU =
+  "O jogo continua, mas as últimas rodadas podem não ficar gravadas. Avise quem cuida do Botão da Vez.";
+
+/** "3 vitórias · melhor 0,287"; sem o "· melhor" para quem nunca teve tempo. */
+export function detalheDoPlacar(vitorias: string, melhor: string | null): string {
+  return melhor === null ? vitorias : `${vitorias} · melhor ${melhor}`;
+}
+
 function maiusculas(texto: string): string {
   return texto.toLocaleUpperCase("pt-BR");
 }

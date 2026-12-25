@@ -7,12 +7,12 @@ import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
-import { Bloco } from "../componentes/Bloco.tsx";
 import { criarApiJogos } from "./api.ts";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import { sessaoDaPagina } from "./sessaoDaPagina.ts";
 import { TelaJogos } from "./TelaJogos.tsx";
-import { JOGO_NAO_EXISTE, MESA } from "./textos.ts";
+import { TelaMesa } from "./TelaMesa.tsx";
+import { JOGO_NAO_EXISTE } from "./textos.ts";
 
 const rotaMesa = getRouteApi("/mesa/$codigo");
 
@@ -31,7 +31,7 @@ export function RotaJogos() {
   );
 }
 
-/** `/mesa/<codigo>`: o código em minúsculas vira o certo; inválido não conecta (a mesa chega na Task 8). */
+/** `/mesa/<codigo>`: o código em minúsculas vira o certo; inválido não conecta. */
 export function RotaMesa() {
   const { codigo } = rotaMesa.useParams();
   const navegar = useNavigate();
@@ -47,9 +47,8 @@ export function RotaMesa() {
       {normalizado === null ? (
         <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} />
       ) : (
-        <Bloco titulo={MESA}>
-          <p>{normalizado}</p>
-        </Bloco>
+        // remonta a cada código: a conexão e o rascunho da mesa são de um jogo só
+        <TelaMesa key={normalizado} codigo={normalizado} sessao={sessaoDaPagina()} />
       )}
     </PaginaOrganizador>
   );
