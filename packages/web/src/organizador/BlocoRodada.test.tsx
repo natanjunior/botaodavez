@@ -431,6 +431,44 @@ describe("BlocoRodada · teclas", () => {
     rerender(<Bloco {...props} />);
     expect(document.activeElement).toBe(tecla("PARAR"));
   });
+
+  test("PARAR focado e a rodada fecha empatada: o foco vai ao título, não ao JOGAR OUTRA VEZ", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    const props = {
+      comandar: vi.fn(() => true),
+      conectada: true,
+      aoTrocarJogadores: vi.fn(),
+      afundada: null,
+    } as const;
+    const { rerender } = render(<Bloco {...props} />);
+    tecla("PARAR").focus();
+    responder("ana", "r1", t(300));
+    responder("pedro", "r1", t(300));
+    rerender(<Bloco {...props} />);
+    expect(screen.getByText("EMPATE!")).toBeDefined();
+    expect(document.activeElement).not.toBe(tecla("JOGAR OUTRA VEZ"));
+    expect(document.activeElement?.classList.contains("bloco-titulo")).toBe(true);
+  });
+
+  test("PARAR focado e a rodada fecha sem empate: o foco vai ao JOGAR OUTRA VEZ", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    const props = {
+      comandar: vi.fn(() => true),
+      conectada: true,
+      aoTrocarJogadores: vi.fn(),
+      afundada: null,
+    } as const;
+    const { rerender } = render(<Bloco {...props} />);
+    tecla("PARAR").focus();
+    responder("ana", "r1", t(300));
+    responder("pedro", "r1", t(500));
+    rerender(<Bloco {...props} />);
+    expect(document.activeElement).toBe(tecla("JOGAR OUTRA VEZ"));
+  });
 });
 
 describe("BlocoRodada · na mesa", () => {

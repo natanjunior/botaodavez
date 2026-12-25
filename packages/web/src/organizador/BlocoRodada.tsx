@@ -60,7 +60,8 @@ function ComAtalho({ atalho, children }: { atalho: string; children: ReactNode }
  *
  * Quando a tecla focada some com o retrato novo (JOGAR que vira PARAR, FECHAR SEM de quem
  * respondeu, DESEMPATAR), o foco vai para a tecla grande do momento, antes de o `BlocoJogadores`
- * puxá-lo para a lista.
+ * puxá-lo para a lista. Com o empate pendente, JOGAR OUTRA VEZ não recebe esse foco (descartaria o
+ * empate num Enter): vai o título do bloco.
  */
 export function BlocoRodada({
   vista,
@@ -84,6 +85,7 @@ export function BlocoRodada({
   const idConsequencia = useId();
   /** A última tecla focada aqui dentro. */
   const focado = useRef<Element | null>(null);
+  const involucro = useRef<HTMLDivElement>(null);
   const semConexaoMotivo = semConexao ?? undefined;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda a cada retrato (`vista`)
@@ -92,7 +94,19 @@ export function BlocoRodada({
     if (ultimo === null || ultimo.isConnected) return;
     if (document.activeElement !== document.body && document.activeElement !== null) return;
     focado.current = null;
-    (teclaParar.current ?? teclaJogar.current)?.focus();
+    // Com o empate pendente, a tecla laranja descarta o empate (D-75): um Espaço ou Enter nela,
+    // posta em foco pelo app, não pode decidir isso. Aí o foco vai ao título do bloco.
+    const laranja = jogar.consequencia === null ? teclaJogar.current : null;
+    const destino = teclaParar.current ?? laranja;
+    if (destino !== null) {
+      destino.focus();
+      return;
+    }
+    const titulo = involucro.current?.querySelector<HTMLElement>(".bloco-titulo");
+    if (titulo) {
+      titulo.tabIndex = -1;
+      titulo.focus();
+    }
   }, [vista]);
 
   const jogarSem = () => {
@@ -236,6 +250,7 @@ export function BlocoRodada({
     // Só observa o foco das teclas de dentro (o `focusin` sobe até aqui); não é interativo.
     // biome-ignore lint/a11y/noStaticElementInteractions: o invólucro só anota a tecla focada
     <div
+      ref={involucro}
       className="rodada"
       onFocus={(evento) => {
         focado.current = evento.target;
