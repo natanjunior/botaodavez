@@ -175,6 +175,11 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     for (const { page } of celulares) await expect(page.getByText(/^[321]$/)).toHaveCount(0);
     await anaToca;
     const soAna = await comTempos(observador, [idAna]);
+    // a Ana vê o próprio tempo na hora, com o Pedro e a Vó ainda sem tocar (CEN-28)
+    await expect(meuTempo(ana)).toHaveAttribute(
+      "aria-label",
+      `MEU TEMPO: ${emSegundos(msDe(soAna, idAna))}`,
+    );
 
     // o telão e os outros celulares veem "já apertou", sem tempo (CEN-30, CEN-52)
     await expect(
