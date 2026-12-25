@@ -47,9 +47,12 @@ export const ATUALIZE_O_APP_TEXTO = "Atualize o app para continuar jogando.";
 export const ATUALIZAR = "ATUALIZAR";
 export const ATUALIZE_O_APP = "ATUALIZE O APP";
 
+/** O motivo das teclas que mandam um comando sem conexão: SAIR DO JOGO no celular e a mesa. */
+export const SEM_CONEXAO_SERVIDOR = "Sem conexão com o servidor";
+
 /**
  * A tela "sem conexão" (T11, spec E6 §6.6, D-87) das telas com jogo. O título é
- * `TITULO_SEM_CONEXAO`: o nome `SEM_CONEXAO` é o "Sem conexão com o servidor" da mesa.
+ * `TITULO_SEM_CONEXAO`: o nome `SEM_CONEXAO` é o de `SEM_CONEXAO_SERVIDOR` na mesa.
  */
 export const TITULO_SEM_CONEXAO = "SEM CONEXÃO";
 export const SEM_CONEXAO_CELULAR =

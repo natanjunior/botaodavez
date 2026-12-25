@@ -31,8 +31,8 @@ type Timers = {
 
 /**
  * A rodada no celular (spec §6.6): amarelo contado da chegada, verde no quadro, o toque pelo
- * carimbo e a página oculta (D-58). A fase e o `inicioVerde` moram em refs; o estado do React só
- * serve ao desenho.
+ * carimbo e a página oculta (D-58). A fase e o `inicioVerde` moram em refs (o carimbo também na
+ * memória da página, para uma remontagem); o estado do React só serve ao desenho.
  */
 export function useRodadaJogador(p: {
   codigo: string;
@@ -62,9 +62,10 @@ export function useRodadaJogador(p: {
   /** O `n` da última recusa já vista (no envio ou tratada): só uma mais nova fala da resposta. */
   const recusaVista = useRef(p.ultimaRecusa?.n ?? 0);
 
-  const [faseDesenhada, setFaseDesenhada] = useState<FaseLocal>(() =>
-    deveComecar(p) ? "amarelo" : "espera",
-  );
+  const [faseDesenhada, setFaseDesenhada] = useState<FaseLocal>(() => {
+    if (!deveComecar(p)) return "espera";
+    return verdeGuardado(p) === undefined ? "amarelo" : "verde";
+  });
   // só para redesenhar depois de guardar uma resposta (ela mora na memória da página)
   const [, setVersao] = useState(0);
 
@@ -101,20 +102,35 @@ export function useRodadaJogador(p: {
     [cancelar],
   );
 
+  /** Passa a verde contando do carimbo `inicio` e agenda o limite do não apertou a partir dele. */
+  const ficarVerde = useCallback(
+    (inicio: number) => {
+      inicioVerde.current = inicio;
+      fase.current = "verde";
+      setFaseDesenhada("verde");
+      // CEN-32; se atrasar, o toque depois do limite já é `naoApertou` pelo carimbo
+      timers.current.limite = setTimeout(
+        () => {
+          timers.current.limite = undefined;
+          registrar({ tipo: "naoApertou" });
+        },
+        Math.max(0, inicio + limite.current - performance.now()),
+      );
+    },
+    [registrar],
+  );
+
   const comecarVerde = useCallback(() => {
     timers.current.amarelo = undefined;
     timers.current.quadro = requestAnimationFrame((t) => {
       timers.current.quadro = undefined;
-      inicioVerde.current = t;
-      fase.current = "verde";
-      flushSync(() => setFaseDesenhada("verde"));
-      // CEN-32; se atrasar, o toque depois do limite já é `naoApertou` pelo carimbo
-      timers.current.limite = setTimeout(() => {
-        timers.current.limite = undefined;
-        registrar({ tipo: "naoApertou" });
-      }, limite.current);
+      const { codigo, rodada } = atual.current;
+      const memoria = memoriaDe(codigo);
+      const inicio = memoria.inicioVerde.get(rodada.id) ?? t;
+      memoria.inicioVerde.set(rodada.id, inicio);
+      flushSync(() => ficarVerde(inicio));
     });
-  }, [registrar]);
+  }, [ficarVerde]);
 
   /** Agenda o resto do amarelo, contado da chegada que a memória guarda. Nenhum som aqui. */
   const agendarAmarelo = useCallback(() => {
@@ -141,9 +157,15 @@ export function useRodadaJogador(p: {
       fase.current = "fim";
       setFaseDesenhada("fim");
     } else if (deveComecar(atual.current)) {
-      fase.current = "amarelo";
-      setFaseDesenhada("amarelo");
-      agendarAmarelo();
+      const guardado = verdeGuardado(atual.current);
+      if (guardado !== undefined) {
+        // remontagem depois do verde: ele já foi visto, nada de amarelo nem de verde novo
+        ficarVerde(guardado);
+      } else {
+        fase.current = "amarelo";
+        setFaseDesenhada("amarelo");
+        agendarAmarelo();
+      }
     } else if (!emAndamento) {
       // CEN-36: rodada parada (ou fechada) sem toque possível
       fase.current = "fim";
@@ -153,7 +175,7 @@ export function useRodadaJogador(p: {
       setFaseDesenhada(fase.current);
     }
     return cancelar;
-  }, [rodadaId, emAndamento, agendarAmarelo, cancelar]);
+  }, [rodadaId, emAndamento, agendarAmarelo, ficarVerde, cancelar]);
 
   // O servidor vence (§6.6) e a confirmação da resposta local
   const { rodada, ultimaRecusa, conexaoN } = p;
@@ -269,6 +291,11 @@ function deveComecar(p: {
     !memoriaDe(p.codigo).respostas.has(p.rodada.id) &&
     !p.foraDesta
   );
+}
+
+/** O carimbo do primeiro quadro verde desta rodada, se a página já a viu verde. */
+function verdeGuardado(p: { codigo: string; rodada: RodadaVisivel }): number | undefined {
+  return memoriaDe(p.codigo).inicioVerde.get(p.rodada.id);
 }
 
 /**

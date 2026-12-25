@@ -43,6 +43,7 @@ import {
   SAIR_DO_JOGO,
   SAIR_JOGO,
   SEM_CONEXAO_CELULAR,
+  SEM_CONEXAO_SERVIDOR,
   TROCAR_DEPOIS,
   TROCAR_NOME,
 } from "./textos.ts";
@@ -125,6 +126,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   /** Depois de o bloco TROCAR NOME fechar, o foco volta para a tecla que o abriu. */
   const teclaTrocar = useRef<HTMLButtonElement>(null);
   const [focarTrocar, setFocarTrocar] = useState(false);
+  /** O pedido é do bloco que está aberto: depois de CANCELAR, a confirmação não fecha o próximo. */
+  const blocoEsperando = useRef(false);
 
   const jogo = useJogo({
     codigo,
@@ -173,13 +176,19 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     if (foraDoJogo) setSaindo(false);
   }, [foraDoJogo]);
 
+  // Sem conexão, o `sair` se perderia: a janela fecha e a tecla trava com o motivo.
+  const semServidor = jogo.estado !== "aberta";
+  useEffect(() => {
+    if (semServidor) setSaindo(false);
+  }, [semServidor]);
+
   // O retrato trouxe o meu nome e avatar pedidos: fecha o bloco e guarda o que veio nele.
   useEffect(() => {
     if (pedidoRenomear === null || eu === null) return;
     if (eu.nome !== pedidoRenomear.nome || !mesmoAvatar(eu.avatar, pedidoRenomear.avatar)) return;
     guardarPerfil({ nome: eu.nome, avatar: eu.avatar });
     setPedidoRenomear(null);
-    if (trocarNomeAberto) {
+    if (trocarNomeAberto && blocoEsperando.current) {
       setTrocarNomeAberto(false);
       setFocarTrocar(true);
     }
@@ -191,8 +200,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     teclaTrocar.current?.focus();
   }, [focarTrocar]);
 
+  // Não apaga o `pedidoRenomear`: o comando já saiu, e o perfil grava quando o retrato confirmar.
   function fecharTrocarNome() {
-    setPedidoRenomear(null);
     setTrocarNomeAberto(false);
     setFocarTrocar(true);
   }
@@ -354,20 +363,29 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       {/* fora da minha rodada (§6.3); com o bloco aberto, ele tem as próprias teclas */}
       {tela.tipo !== "rodada" && tela.tipo !== "trocarNome" && (
         <div className="jogador-teclas">
-          {/* o motivo fica embaixo desta tecla, sem empurrar a outra para a linha de baixo */}
+          {/* o motivo fica embaixo de cada tecla, sem empurrar a outra para a linha de baixo */}
           <div>
             <Tecla
               ref={teclaTrocar}
               cor="cinzaClara"
               motivo={rodadaEmAndamento ? TROCAR_DEPOIS : undefined}
-              onClick={() => setTrocarNomeAberto(true)}
+              onClick={() => {
+                blocoEsperando.current = false;
+                setTrocarNomeAberto(true);
+              }}
             >
               {TROCAR_NOME}
             </Tecla>
           </div>
-          <Tecla cor="cinzaClara" onClick={() => setSaindo(true)}>
-            {SAIR_DO_JOGO}
-          </Tecla>
+          <div>
+            <Tecla
+              cor="cinzaClara"
+              motivo={semServidor ? SEM_CONEXAO_SERVIDOR : undefined}
+              onClick={() => setSaindo(true)}
+            >
+              {SAIR_DO_JOGO}
+            </Tecla>
+          </div>
         </div>
       )}
       {/* no pé, só na sala: nunca escalado, na rodada ou assistindo (D-86) */}
@@ -422,7 +440,10 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
           <TrocarNome
             atual={{ nome: eu.nome, avatar: eu.avatar }}
             jogo={jogo}
-            aoPedir={setPedidoRenomear}
+            aoPedir={(pedido) => {
+              blocoEsperando.current = true;
+              setPedidoRenomear(pedido);
+            }}
             aoFechar={fecharTrocarNome}
           />
         );

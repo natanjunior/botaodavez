@@ -991,3 +991,44 @@ test("código que não existe continua no formulário depois de 10 s", async () 
   expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
   expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
 });
+
+test("E4 N1 · SAIR DO JOGO travada sem conexão, com o motivo", async () => {
+  const { ws, usuario } = await noJogo();
+  const sair = () => screen.getByRole("button", { name: "SAIR DO JOGO" });
+  expect(sair().getAttribute("aria-disabled")).toBeNull();
+  act(() => ws.fecharDoServidor(1006));
+  expect(sair().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Sem conexão com o servidor")).toBeDefined();
+  await usuario.click(sair());
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("a janela Sair do jogo fecha quando a conexão cai", async () => {
+  const { ws, usuario } = await noJogo();
+  await usuario.click(screen.getByRole("button", { name: "SAIR DO JOGO" }));
+  expect(screen.getByRole("alertdialog", { name: "Sair do jogo?" })).toBeDefined();
+  act(() => ws.fecharDoServidor(1006));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("CANCELAR antes do retrato não grava o perfil, e o retrato depois grava o nome novo", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  expect(blocoTrocar()).toBeNull();
+  expect(localStorage.getItem("bdv:perfil")).toBeNull();
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(JSON.parse(localStorage.getItem("bdv:perfil") ?? "null")).toMatchObject({
+    nome: "Aninha",
+  });
+});
+
+test("o retrato do pedido cancelado não fecha o bloco reaberto", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(blocoTrocar()).not.toBeNull();
+  expect(lerPerfil()).toEqual({ nome: "Aninha", avatar: ANA.avatar });
+});

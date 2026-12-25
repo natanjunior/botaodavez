@@ -100,6 +100,20 @@ describe("efeitosDaMudanca", () => {
     ).toEqual([]);
   });
 
+  it("E4 N2 · escalado durante a rodada não toca no amarelo da rodada seguinte", () => {
+    const m = memoriaDe("K7M4Q");
+    const escalacao = ["ana", "pedro", "zeca"];
+    m.escaladoDurante = "r1";
+    const anterior = retratoJogo({ rodada: rodada(), escalacao });
+    // o fim da r1 não chegou (queda): o retrato seguinte já é a r2, com eu nela
+    const novo = retratoJogo({
+      rodada: rodada({ id: "r2", numero: 2, escalados: escalacao }),
+      escalacao,
+    });
+    expect(efeitosDaMudanca(anterior, novo, m)).toEqual([]);
+    expect(m.escaladoDurante).toBeNull();
+  });
+
   it("escalado durante a rodada e tirado antes do fim não toca", () => {
     const m = memoriaDe("K7M4Q");
     registrarRetrato(m, retratoJogo({ rodada: rodada() }), meta);
