@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { criarApi } from "./api.ts";
+import type { VerificarJwt } from "./auth.ts";
 import type { Cerebro } from "./cerebro/cerebro.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
 import type { Config } from "./config.ts";
@@ -26,7 +27,10 @@ const config: Config = {
 /** O `getConnInfo` do Node lê o IP daqui. */
 const AMBIENTE_NODE = { incoming: { socket: { remoteAddress: "10.0.0.1" } } };
 
-function montar(obter: Salao["obter"]) {
+const verificarPadrao: VerificarJwt = async (jwt) =>
+  jwt === JWT ? { ok: true, sub: DONO } : { ok: false, motivo: "invalido" };
+
+function montar(obter: Salao["obter"], verificarJwt = verificarPadrao) {
   const linhas: string[] = [];
   const deps: Dependencias = {
     agora: Date.now,
@@ -47,7 +51,7 @@ function montar(obter: Salao["obter"]) {
   const api = criarApi({
     salao,
     repositorio: {} as Repositorio,
-    verificarJwt: async (jwt) => (jwt === JWT ? DONO : null),
+    verificarJwt,
     limites: criarLimites(Date.now),
     config,
     log: deps.log,
@@ -137,5 +141,23 @@ describe("caminho de erro interno da API", () => {
     const telao = await pedir("GET", "/jogos/K7M4Q/telao");
     expect(telao.status).toBe(200);
     expect(contagem.liberar).toBe(2);
+  });
+});
+
+describe("JWT do organizador na API", () => {
+  const semJogo: Salao["obter"] = async () => null;
+
+  it("JWT inválido é 401", async () => {
+    const { pedir } = montar(semJogo, async () => ({ ok: false, motivo: "invalido" }));
+    const r = await pedir("GET", "/jogos/K7M4Q/telao");
+    expect(r.status).toBe(401);
+    expect(await r.json()).toEqual({ erro: "naoAutenticado" });
+  });
+
+  it("JWKS fora do ar é 503 bancoIndisponivel, não 401", async () => {
+    const { pedir } = montar(semJogo, async () => ({ ok: false, motivo: "indisponivel" }));
+    const r = await pedir("GET", "/jogos/K7M4Q/telao");
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ erro: "bancoIndisponivel" });
   });
 });

@@ -66,6 +66,7 @@ test("envelope aceita recusa, erro e batida", () => {
     aceitaEnvelope({ tipo: "recusa", recusa: { codigo: "escaladoIndisponivel", ids: ["ana"] } }),
   ).toBe(true);
   expect(aceitaEnvelope({ tipo: "erro", erro: "limite", esperarMs: 500 })).toBe(true);
+  expect(aceitaEnvelope({ tipo: "erro", erro: "naoAutenticado" })).toBe(true);
   expect(aceitaEnvelope({ tipo: "erro", erro: "interno" })).toBe(true);
   expect(aceitaEnvelope({ tipo: "batida" })).toBe(true);
 });
@@ -82,6 +83,7 @@ test("FECHAMENTO tem os códigos da aplicação e o interno 1011", () => {
     semOla: 4400,
     limite: 4429,
     bancoIndisponivel: 4503,
+    naoAutenticado: 4401,
     interno: 1011,
   });
 });

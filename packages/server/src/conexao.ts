@@ -17,7 +17,7 @@ import { getConnInfo } from "@hono/node-server/conninfo";
 import type { Hono } from "hono";
 import * as v from "valibot";
 import { type WebSocket, WebSocketServer } from "ws";
-import { hashToken, segredoIgual } from "./auth.ts";
+import { hashToken, segredoIgual, type VerificarJwt } from "./auth.ts";
 import { type Cerebro, publicoDe } from "./cerebro/cerebro.ts";
 import type { Cliente, Credencial, Dependencias } from "./cerebro/tipos.ts";
 import type { Config } from "./config.ts";
@@ -34,6 +34,8 @@ const ESTOUROS_PARA_FECHAR = 3;
  * código que existe viraria um oráculo.
  */
 const MAX_PENDENTES = 50;
+/** Até quando o `encerrar` espera o `close` de cada socket derrubado. */
+const PRAZO_ENCERRAR_MS = 2000;
 
 type Verificacao = { vivo(): void; morto(): void; cancelar(): void };
 
@@ -48,18 +50,20 @@ type Socket = {
 
 export function instalarWebSocket(p: {
   salao: Salao;
-  verificarJwt: (jwt: string) => Promise<string | null>;
+  verificarJwt: VerificarJwt;
   limites: Limites;
   config: Config;
   log: Log;
   deps: Dependencias;
   tempos?: { prazoOlaMs: number; batidaMs: number };
-}): { rotas(app: Hono): void; wss: WebSocketServer; encerrar(): void } {
+}): { rotas(app: Hono): void; wss: WebSocketServer; encerrar(): Promise<void> } {
   const { salao, verificarJwt, limites, config, log, deps } = p;
   const prazoOlaMs = p.tempos?.prazoOlaMs ?? PRAZO_OLA_MS;
   const batidaMs = p.tempos?.batidaMs ?? BATIDA_MS;
   const wss = new WebSocketServer({ noServer: true, maxPayload: TAMANHO_MAX_QUADRO });
   const sockets = new Map<WebSocket, Socket>();
+  /** O `encerrar` esperando o último `close`. */
+  let aoEsvaziar: (() => void) | null = null;
 
   /** Nenhum destes lança: um erro do socket dentro do `difundir` pularia o `enfileirar`. */
   function enviar(raw: WebSocket, m: MensagemServidor): void {
@@ -211,21 +215,25 @@ export function instalarWebSocket(p: {
       }
     }
 
+    /**
+     * `sub` é o do JWT da mesa, já verificado antes do banco. No celular, o JWT opcional que não
+     * passa (inválido ou JWKS fora) só deixa o jogador sem a marca de organizador.
+     */
     async function resolverCredencial(
       ola: Ola,
-      organizadorId: string,
-      segredoTelao: string,
+      jogo: { organizadorId: string; segredoTelao: string },
+      sub: string | null,
     ): Promise<Credencial | null> {
       switch (ola.papel) {
         case "jogador": {
-          const organizador =
-            ola.jwt === undefined ? false : (await verificarJwt(ola.jwt)) === organizadorId;
+          const jwt = ola.jwt === undefined ? null : await verificarJwt(ola.jwt);
+          const organizador = jwt?.ok === true && jwt.sub === jogo.organizadorId;
           return { papel: "jogador", identidade: hashToken(ola.token), organizador };
         }
         case "organizador":
-          return (await verificarJwt(ola.jwt)) === organizadorId ? { papel: "organizador" } : null;
+          return sub === jogo.organizadorId ? { papel: "organizador" } : null;
         case "telao":
-          return segredoIgual(ola.segredo, segredoTelao) ? { papel: "telao" } : null;
+          return segredoIgual(ola.segredo, jogo.segredoTelao) ? { papel: "telao" } : null;
       }
     }
 
@@ -252,8 +260,9 @@ export function instalarWebSocket(p: {
     /**
      * A ficha do `naoExiste` é reservada aqui, antes do primeiro `await` (Rulings 10 e 12): sem
      * ficha, todo código é recusado igual, sem olhar o banco, e no máximo `fichas` apertos do IP
-     * correm ao mesmo tempo. Volta ao balde só no sucesso ou na falha do servidor; o
-     * `naoExiste`, o limite e o cliente que some no meio a deixam gasta.
+     * correm ao mesmo tempo. Volta ao balde só no sucesso, na falha do servidor e no JWT da mesa
+     * recusado (que não é `naoExiste`); o `naoExiste`, o limite e o cliente que some no meio a
+     * deixam gasta.
      */
     async function apertarMao(sock: Socket, cod: string, ola: Ola): Promise<void> {
       const { raw } = sock;
@@ -262,11 +271,31 @@ export function instalarWebSocket(p: {
         recusarPorLimite(raw, ip);
         return;
       }
+      // O JWT da mesa é conferido antes do banco (Ruling 16): a resposta não depende do código.
+      // Inválido ou vencido fecha com 4401 e o JWKS fora com 4503; a ficha volta nos dois.
+      let sub: string | null = null;
+      if (ola.papel === "organizador") {
+        const jwt = await verificarJwt(ola.jwt);
+        if (fechado()) return;
+        if (!jwt.ok) {
+          fase = "fechado";
+          devolverFicha();
+          if (jwt.motivo === "indisponivel") {
+            enviar(raw, { tipo: "erro", erro: "bancoIndisponivel" });
+            fechar(raw, FECHAMENTO.bancoIndisponivel);
+          } else {
+            enviar(raw, { tipo: "erro", erro: "naoAutenticado" });
+            fechar(raw, FECHAMENTO.naoAutenticado);
+          }
+          return;
+        }
+        sub = jwt.sub;
+      }
       let reserva: Awaited<ReturnType<Salao["obter"]>>;
       try {
         reserva = await salao.obter(cod);
       } catch (e) {
-        if (fase === "fechado") return;
+        if (fechado()) return;
         fase = "fechado";
         devolverFicha();
         if (e instanceof BancoIndisponivel) {
@@ -288,11 +317,7 @@ export function instalarWebSocket(p: {
         return;
       }
       try {
-        const credencial = await resolverCredencial(
-          ola,
-          reserva.organizadorId,
-          reserva.segredoTelao,
-        );
+        const credencial = await resolverCredencial(ola, reserva, sub);
         if (fechado()) return;
         const { cerebro } = reserva;
         if (
@@ -384,6 +409,7 @@ export function instalarWebSocket(p: {
         if (atual !== null) protegido("wsSair", () => atual.cerebro.sair(atual.cliente));
         // Já saiu do cérebro: o `morto` de quem ainda esperava não acha mais nada.
         resolverVerificacoes(s, "morto");
+        if (sockets.size === 0) aoEsvaziar?.();
       },
     };
   }
@@ -412,11 +438,29 @@ export function instalarWebSocket(p: {
         ),
       );
     },
+    /**
+     * Derruba todos os sockets e resolve quando o `close` de cada um já rodou (o `sair` do
+     * cérebro, que enfileira o `desconectou`), ou no prazo. O `close` do `terminate()` só chega
+     * numa volta seguinte do laço: sem esperar, as filas parariam antes de receber a saída.
+     */
     encerrar() {
       cancelarBatida?.();
       cancelarBatida = null;
       for (const raw of wss.clients) terminar(raw);
       for (const s of sockets.values()) terminar(s.raw);
+      if (sockets.size === 0) return Promise.resolve();
+      return new Promise<void>((resolver) => {
+        const cancelarPrazo = deps.agendar(() => {
+          aoEsvaziar = null;
+          log.aviso("wsEncerrarPrazo", { sockets: sockets.size });
+          resolver();
+        }, PRAZO_ENCERRAR_MS);
+        aoEsvaziar = () => {
+          aoEsvaziar = null;
+          cancelarPrazo();
+          resolver();
+        };
+      });
     },
   };
 }

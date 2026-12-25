@@ -10,12 +10,13 @@ import type { Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
 import { aleatorioSeguro, novoSegredo } from "./aleatorio.ts";
+import { criarVerificadorJwt } from "./auth.ts";
 import { LIMITES_PADRAO } from "./limite.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./persistencia/postgres.ts";
 import type { Repositorio } from "./persistencia/repositorio.ts";
 import { type ClienteTeste, conectar } from "./teste/cliente-ws.ts";
 import { type ServidorTeste, subirServidor } from "./teste/servidor.ts";
-import { criarOrganizador, envSupabase, limparBanco } from "./teste/supabase.ts";
+import { criarOrganizador, envSupabase, jwtVencido, limparBanco } from "./teste/supabase.ts";
 
 const CURTOS = { prazoOlaMs: 300, batidaMs: 2500 };
 const AVATAR = { estilo: "fun-emoji", semente: "x" };
@@ -413,6 +414,59 @@ describe("quadros", () => {
     await retrato(mesa, "jogo", (r) => r.nomeJogo === "Ceia");
   });
 
+  it("JWT da mesa vencido fecha 4401, com ou sem o código existir (Ruling 16)", async () => {
+    const s = await subir();
+    const { codigo } = await novoJogo();
+    const vencido = await jwtVencido(dono.id);
+    // a assinatura é a verdadeira: o mesmo token com validade passaria
+    let inexistente = gerarCodigo(aleatorioSeguro);
+    while (inexistente === codigo) inexistente = gerarCodigo(aleatorioSeguro);
+    const casos: [string, string, string][] = [
+      ["vencido, código existe", codigo, vencido],
+      ["vencido, código não existe", inexistente, vencido],
+      ["lixo, código existe", codigo, "lixo"],
+      ["lixo, código não existe", inexistente, "lixo"],
+    ];
+    for (const [caso, cod, jwt] of casos) {
+      const c = abrir(s, cod, olaMesa(jwt));
+      expect({ caso, codigo: await c.fechou }).toEqual({ caso, codigo: 4401 });
+      expect({ caso, recebidas: c.recebidas }).toEqual({
+        caso,
+        recebidas: [{ tipo: "erro", erro: "naoAutenticado" }],
+      });
+    }
+    // o celular com JWT vencido entra como jogador comum, sem a marca de organizador
+    const celular = abrir(s, codigo, olaJogador(novoSegredo(), vencido));
+    await retrato(celular, "entrar");
+    celular.mandar(pedir("Vencido"));
+    expect((await retrato(celular, "aguardando")).nome).toBe("Vencido");
+  });
+
+  it("JWKS fora do ar no ola da mesa devolve bancoIndisponivel e 4503", async () => {
+    const s = await subir({
+      tempos: CURTOS,
+      verificarJwt: criarVerificadorJwt("http://127.0.0.1:1"),
+    });
+    const { codigo } = await novoJogo();
+    const mesa = abrir(s, codigo, olaMesa());
+    expect(await mesa.fechou).toBe(4503);
+    expect(mesa.recebidas).toEqual([{ tipo: "erro", erro: "bancoIndisponivel" }]);
+    // o celular com JWT segue entrando, só sem a marca de organizador
+    const celular = abrir(s, codigo, olaJogador(novoSegredo(), dono.jwt));
+    await retrato(celular, "entrar");
+    celular.mandar(pedir("Sem JWKS"));
+    expect((await retrato(celular, "aguardando")).nome).toBe("Sem JWKS");
+  });
+
+  it("JWT recusado devolve a ficha do naoExiste", async () => {
+    const s = await subir({ tempos: CURTOS, limites: LIMITES_PADRAO });
+    await gastarFichas(s, 1);
+    for (let i = 0; i < 3; i += 1)
+      expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa("lixo")).fechou).toBe(4401);
+    expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa()).fechou).toBe(4404);
+    expect(await abrir(s, gerarCodigo(aleatorioSeguro), olaMesa()).fechou).toBe(4429);
+  });
+
   it("banco fora no ola devolve bancoIndisponivel e 4503", async () => {
     const s = await subir({
       tempos: CURTOS,
@@ -421,6 +475,27 @@ describe("quadros", () => {
     const mesa = abrir(s, "K7M4Q", olaMesa());
     expect(await mesa.fechou).toBe(4503);
     expect(mesa.recebidas).toEqual([{ tipo: "erro", erro: "bancoIndisponivel" }]);
+  });
+});
+
+describe("fechamento do servidor", () => {
+  it("fechar em ordem grava o desconectou de quem estava online", async () => {
+    // fora do `servidores`: o próprio teste fecha
+    const s = await subirServidor({ tempos: CURTOS });
+    const { codigo } = await novoJogo();
+    const mesa = conectar(s.urlWs, codigo, olaMesa());
+    clientes.push(mesa);
+    await retrato(mesa, "jogo");
+    const { id } = await jogadorAceito(s, codigo, mesa, "Ana");
+    // a entrada já gravada: com as filas vazias, o `aguardarFilas` resolve na hora
+    await expect
+      .poll(async () => (await sql`select 1 from sessoes where participacao = ${id}`).length)
+      .toBe(1);
+    await new Promise((ok) => setTimeout(ok, 200));
+    await s.fechar();
+    const ultima = await sql<{ para: string }[]>`
+      select para from presenca where participacao = ${id} order by em desc, id desc limit 1`;
+    expect(ultima.map((l) => l.para)).toEqual(["offline"]);
   });
 });
 

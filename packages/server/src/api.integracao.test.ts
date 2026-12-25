@@ -2,6 +2,7 @@ import { criarJogo, nomePadraoJogo, type Retrato } from "@bdv/domain";
 import type { Sql } from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { aleatorioSeguro, novoSegredo } from "./aleatorio.ts";
+import { criarVerificadorJwt } from "./auth.ts";
 import { LIMITES_PADRAO } from "./limite.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./persistencia/postgres.ts";
 import type { Repositorio } from "./persistencia/repositorio.ts";
@@ -115,8 +116,12 @@ describe("criar e listar", () => {
   it("CEN-02 · criar jogo com nome automático", async () => {
     const s = await subir();
     const antes = Date.now();
-    const criado = await criar(s);
+    const resposta = await chamar(s, "POST", "/jogos");
     const depois = Date.now();
+    expect(resposta.status).toBe(201);
+    // leva o segredo do telão: nada de cache no caminho
+    expect(resposta.headers.get("cache-control")).toBe("no-store");
+    const criado = (await resposta.json()) as Criado;
     expect([nomePadraoJogo(antes), nomePadraoJogo(depois)]).toContain(criado.nome);
     expect(criado.codigo).toMatch(CODIGO_VALIDO);
     expect(criado.linkTelao).toBe(
@@ -480,5 +485,14 @@ describe("erros", () => {
     const avisos = s.linhasDoLog.filter((l) => l.includes('"bancoIndisponivel"'));
     expect(avisos.length).toBeGreaterThanOrEqual(casos.length);
     expect(log).toContain('"rota":"/api/jogos/:codigo/telao"');
+  });
+  it("JWKS fora do ar devolve 503 bancoIndisponivel, não 401", async () => {
+    const s = await subir({
+      tempos: CURTOS,
+      verificarJwt: criarVerificadorJwt("http://127.0.0.1:1"),
+    });
+    const r = await chamar(s, "GET", "/jogos");
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ erro: "bancoIndisponivel" });
   });
 });

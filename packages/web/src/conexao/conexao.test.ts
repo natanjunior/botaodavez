@@ -18,8 +18,7 @@ async function passar(ms = 0) {
   await vi.advanceTimersByTimeAsync(0);
 }
 
-function montar(log = vi.fn()) {
-  const ola = vi.fn(() => OLA);
+function montar(log = vi.fn(), ola: () => Ola | Promise<Ola> = vi.fn(() => OLA)) {
   const conexao = criarConexao({
     urlServidor: "http://localhost:8787",
     codigo: "K7M4Q",
@@ -89,6 +88,74 @@ test("silêncio de 6 s força a reconexão", async () => {
   conexao.fechar();
 });
 
+test("4401 reconecta com a espera normal e manda o ola de novo", async () => {
+  const { conexao, ola } = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "naoAutenticado" });
+  WebSocketFalso.ultima().fecharDoServidor(4401);
+  expect(conexao.estado()).toBe("reconectando");
+  await passar(500);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  WebSocketFalso.ultima().abrir();
+  expect(ola).toHaveBeenCalledTimes(2);
+  conexao.fechar();
+});
+
+test("ola assíncrono é mandado quando resolve", async () => {
+  let resolver: (ola: Ola) => void = () => {};
+  const ola = vi.fn(() => new Promise<Ola>((r) => (resolver = r)));
+  const { conexao } = montar(vi.fn(), ola);
+  await passar();
+  const ws = WebSocketFalso.ultima();
+  ws.abrir();
+  expect(ws.enviadas).toEqual([]);
+  resolver(OLA);
+  await passar();
+  expect(ws.enviadas).toEqual([JSON.stringify(OLA)]);
+  conexao.fechar();
+});
+
+test("ola assíncrono de um socket que já fechou é descartado", async () => {
+  const resolvers: ((ola: Ola) => void)[] = [];
+  const ola = vi.fn(() => new Promise<Ola>((r) => resolvers.push(r)));
+  const { conexao } = montar(vi.fn(), ola);
+  await passar();
+  const primeiro = WebSocketFalso.ultima();
+  primeiro.abrir();
+  primeiro.fecharDoServidor(1011);
+  await passar(500);
+  const segundo = WebSocketFalso.ultima();
+  segundo.abrir();
+  // o do primeiro resolve depois: não vai para o segundo
+  resolvers[0]?.(OLA);
+  await passar();
+  expect(segundo.enviadas).toEqual([]);
+  resolvers[1]?.({ ...OLA, token: "b".repeat(22) });
+  await passar();
+  expect(segundo.enviadas).toEqual([JSON.stringify({ ...OLA, token: "b".repeat(22) })]);
+  conexao.fechar();
+});
+
+test("ola assíncrono que falha reconecta", async () => {
+  const log = vi.fn();
+  const ola = vi
+    .fn<() => Promise<Ola>>()
+    .mockRejectedValueOnce(new Error("sem sessão"))
+    .mockResolvedValue(OLA);
+  const { conexao } = montar(log, ola);
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  await passar();
+  expect(log).toHaveBeenCalled();
+  await passar(500);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  WebSocketFalso.ultima().abrir();
+  await passar();
+  expect(WebSocketFalso.ultima().enviadas).toEqual([JSON.stringify(OLA)]);
+  conexao.fechar();
+});
+
 test.each([4404, 4410, 4400])("%i não reconecta e o estado vira fechada", async (codigo) => {
   const { conexao, estados } = montar();
   await passar();
@@ -123,6 +190,27 @@ test("4429 espera antes de reconectar", async () => {
   await passar(59_999);
   expect(WebSocketFalso.instancias).toHaveLength(2);
   await passar(1);
+  await passar(1);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+  conexao.fechar();
+});
+
+test("esperarMs de um limite antigo não vale para um 4429 de outra conexão", async () => {
+  const { conexao } = montar();
+  await passar();
+  // limite de comandos (sem fechar), e o socket cai por outro motivo
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 1000 });
+  WebSocketFalso.ultima().fecharDoServidor(1011);
+  await passar(500);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  // a conexão nova abre e leva um 4429 sem esperarMs: espera o padrão de 60 s, não 1 s
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(4429);
+  await passar(1000);
+  await passar(1);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  await passar(59_000);
   await passar(1);
   expect(WebSocketFalso.instancias).toHaveLength(3);
   conexao.fechar();

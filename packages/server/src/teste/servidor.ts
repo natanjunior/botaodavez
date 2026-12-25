@@ -2,7 +2,7 @@ import type { Sql } from "postgres";
 import { aleatorioSeguro, novoSegredo } from "../aleatorio.ts";
 import { criarApi } from "../api.ts";
 import { criarServidor, fecharEmOrdem } from "../app.ts";
-import { criarVerificadorJwt } from "../auth.ts";
+import { criarVerificadorJwt, type VerificarJwt } from "../auth.ts";
 import type { Dependencias } from "../cerebro/tipos.ts";
 import { instalarWebSocket } from "../conexao.ts";
 import type { Config } from "../config.ts";
@@ -50,6 +50,8 @@ export async function subirServidor(
     log?: Log;
     /** Atrasa cada `salao.obter` do WebSocket, para o teste pegar o aperto de mão no meio. */
     atrasoObterMs?: number;
+    /** O verificador do JWT (do WebSocket e da API); o padrão usa o JWKS do Supabase local. */
+    verificarJwt?: VerificarJwt;
   } = {},
 ): Promise<ServidorTeste> {
   const env = envSupabase();
@@ -75,7 +77,7 @@ export async function subirServidor(
   const sql = conectarBanco(config);
   const repositorio = criarRepositorioPostgres(sql);
   const salao = criarSalao({ repositorio, deps, ociosoMs: OCIOSO_MS });
-  const verificarJwt = criarVerificadorJwt(config.urlSupabase);
+  const verificarJwt = overrides.verificarJwt ?? criarVerificadorJwt(config.urlSupabase);
   const limites = criarLimites(deps.agora, overrides.limites ?? LIMITES_ALTOS);
   const atraso = overrides.atrasoObterMs;
   const salaoDoWs: Salao =

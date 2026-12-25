@@ -12,15 +12,16 @@ const ESPERA_FILAS_AO_FECHAR_MS = 5000;
 
 /**
  * O `aoFechar` do servidor, na ordem: o `close` do HTTP já parou de aceitar conexões; derruba os
- * sockets, espera as filas, para os timers do salão e fecha o banco. O `close` termina depois.
+ * sockets e espera o `close` de cada um (o `desconectou` entra nas filas), espera as filas, para
+ * os timers do salão e fecha o banco. O `close` termina depois.
  */
 export function fecharEmOrdem(p: {
-  ws: { encerrar(): void };
+  ws: { encerrar(): Promise<void> };
   salao: Pick<Salao, "aguardarFilas" | "parar">;
   sql: Pick<Sql, "end">;
 }): () => Promise<void> {
   return async () => {
-    p.ws.encerrar();
+    await p.ws.encerrar();
     await p.salao.aguardarFilas(ESPERA_FILAS_AO_FECHAR_MS);
     p.salao.parar();
     await p.sql.end({ timeout: 5 });

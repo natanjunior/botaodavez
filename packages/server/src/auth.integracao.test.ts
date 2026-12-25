@@ -7,7 +7,7 @@ describe("autenticação contra o Supabase local", () => {
   it("JWT do Supabase local é aceito e devolve o id", async () => {
     const { id, jwt } = await criarOrganizador();
     const verificar = criarVerificadorJwt(envSupabase().urlSupabase);
-    expect(await verificar(jwt)).toBe(id);
+    expect(await verificar(jwt)).toEqual({ ok: true, sub: id });
   });
 
   it("JWT com emissor errado é recusado", async () => {
@@ -17,6 +17,6 @@ describe("autenticação contra o Supabase local", () => {
       new URL(`${envSupabase().urlSupabase}/auth/v1/.well-known/jwks.json`),
     );
     const verificar = criarVerificadorJwt("http://outro-projeto.teste", jwks);
-    expect(await verificar(jwt)).toBeNull();
+    expect(await verificar(jwt)).toEqual({ ok: false, motivo: "invalido" });
   });
 });

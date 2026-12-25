@@ -19,6 +19,7 @@ import { cors } from "hono/cors";
 import { routePath } from "hono/route";
 import * as v from "valibot";
 import { novoSegredo as novoSegredoPadrao } from "./aleatorio.ts";
+import type { VerificarJwt } from "./auth.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
 import type { Config } from "./config.ts";
 import { ipDe, type Limites } from "./limite.ts";
@@ -71,7 +72,7 @@ function recusado(c: Contexto, recusa: Recusa) {
 export function criarApi(p: {
   salao: Salao;
   repositorio: Repositorio;
-  verificarJwt: (jwt: string) => Promise<string | null>;
+  verificarJwt: VerificarJwt;
   limites: Limites;
   config: Config;
   log: Log;
@@ -138,13 +139,16 @@ export function criarApi(p: {
     }),
   );
 
-  // 4. JWT do organizador.
+  // 4. JWT do organizador. O JWKS fora do ar é 503: o token pode estar certo.
   api.use("*", async (c, next) => {
     const cabecalho = c.req.header("authorization") ?? "";
     const jwt = /^Bearer\s+(\S+)\s*$/i.exec(cabecalho)?.[1];
-    const organizadorId = jwt === undefined ? null : await verificarJwt(jwt);
-    if (organizadorId === null) return c.json({ erro: "naoAutenticado" }, 401);
-    c.set("organizadorId", organizadorId);
+    const resultado = jwt === undefined ? null : await verificarJwt(jwt);
+    if (resultado?.ok !== true) {
+      if (resultado?.motivo === "indisponivel") return c.json({ erro: "bancoIndisponivel" }, 503);
+      return c.json({ erro: "naoAutenticado" }, 401);
+    }
+    c.set("organizadorId", resultado.sub);
     await next();
   });
 
@@ -185,8 +189,11 @@ export function criarApi(p: {
       const segredoTelao = novoSegredo();
       const estado = criarJogo({ codigo, nome });
       const criado = await repositorio.criarJogo({ estado, organizadorId, segredoTelao, agora });
-      if (criado === "ok")
+      if (criado === "ok") {
+        // devolve o segredo do telão: nada de cache no caminho
+        c.header("Cache-Control", "no-store");
         return c.json({ codigo, nome, linkTelao: linkTelao(codigo, segredoTelao) }, 201);
+      }
     }
     log.aviso("semCodigo", { tentativas: TENTATIVAS_CODIGO });
     return c.json({ erro: "semCodigo" }, 503);

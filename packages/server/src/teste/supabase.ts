@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { importJWK, SignJWT } from "jose";
 import type { Sql } from "postgres";
 
 /** Ambiente do Supabase local para os testes de integração. */
@@ -76,6 +78,28 @@ export async function criarOrganizador(): Promise<{ id: string; jwt: string }> {
   )) as { access_token: string };
 
   return { id: criado.id, jwt: sessao.access_token };
+}
+
+/**
+ * JWT do organizador já vencido, assinado com a chave do Supabase local
+ * (`supabase/signing_keys.json`, gerado pelo `pnpm supabase:chaves`): só a validade está errada.
+ */
+export async function jwtVencido(sub: string): Promise<string> {
+  const caminho = new URL("../../../../supabase/signing_keys.json", import.meta.url);
+  type Chave = { kty: string; crv: string; x: string; y: string; d: string; kid: string };
+  const [chave] = JSON.parse(readFileSync(caminho, "utf8")) as Chave[];
+  if (chave === undefined) throw new Error("supabase/signing_keys.json sem chave");
+  // só o material da chave: o `key_ops` do arquivo traz também o `verify`, que a privada recusa
+  const { kty, crv, x, y, d } = chave;
+  const privada = await importJWK({ kty, crv, x, y, d }, "ES256");
+  const agora = Math.floor(Date.now() / 1000);
+  return new SignJWT({ sub, role: "authenticated" })
+    .setProtectedHeader({ alg: "ES256", kid: chave.kid, typ: "JWT" })
+    .setIssuer(`${envSupabase().urlSupabase}/auth/v1`)
+    .setAudience("authenticated")
+    .setIssuedAt(agora - 7200)
+    .setExpirationTime(agora - 3600)
+    .sign(privada);
 }
 
 /** Um só `truncate` para todas as tabelas do jogo, por causa das FKs. */

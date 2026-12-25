@@ -3,8 +3,9 @@ import type { Retrato } from "./projecao.ts";
 import type { Recusa } from "./tipos.ts";
 
 /**
- * Códigos de fechamento do WebSocket. `naoExiste` é só o código, sem mensagem. `interno` é o
- * 1011 do protocolo (erro inesperado do servidor); o cliente reconecta.
+ * Códigos de fechamento do WebSocket. `naoExiste` é só o código, sem mensagem. `naoAutenticado`
+ * é o JWT do organizador inválido ou vencido: o cliente reconecta (com um JWT renovado). `interno`
+ * é o 1011 do protocolo (erro inesperado do servidor); o cliente reconecta.
  */
 export const FECHAMENTO = {
   naoExiste: 4404,
@@ -12,6 +13,7 @@ export const FECHAMENTO = {
   semOla: 4400,
   limite: 4429,
   bancoIndisponivel: 4503,
+  naoAutenticado: 4401,
   interno: 1011,
 } as const;
 
@@ -74,7 +76,13 @@ export const esquemaEnvelopeServidor = v.variant("tipo", [
   v.strictObject({ tipo: v.literal("recusa"), recusa }),
   v.strictObject({
     tipo: v.literal("erro"),
-    erro: v.picklist(["mensagemInvalida", "interno", "limite", "bancoIndisponivel"]),
+    erro: v.picklist([
+      "mensagemInvalida",
+      "interno",
+      "limite",
+      "bancoIndisponivel",
+      "naoAutenticado",
+    ]),
     esperarMs: v.exactOptional(v.number()),
   }),
   v.strictObject({ tipo: v.literal("batida") }),

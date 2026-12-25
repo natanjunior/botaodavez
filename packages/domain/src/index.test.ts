@@ -47,6 +47,7 @@ test("index exporta a API pública", () => {
     semOla: 4400,
     limite: 4429,
     bancoIndisponivel: 4503,
+    naoAutenticado: 4401,
     interno: 1011,
   });
   expect(api.NAO_RECONECTA).toEqual([4404, 4410, 4400]);

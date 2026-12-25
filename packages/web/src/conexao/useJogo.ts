@@ -19,7 +19,8 @@ function urlPadrao(): string {
 /** Abre a conexão do jogo `codigo` enquanto o componente estiver montado. */
 export function useJogo(p: {
   codigo: string;
-  ola: () => Ola;
+  /** Pode ser assíncrono: a mesa busca o JWT renovado a cada abertura. */
+  ola: () => Ola | Promise<Ola>;
   urlServidor?: string;
   WebSocket?: typeof WebSocket;
 }): Jogo {

@@ -1,7 +1,8 @@
 /**
  * O cliente do WebSocket `/ws/:codigo` (spec §6.10): reconexão com espera crescente, `ola` a cada
  * abertura, vigia de silêncio (§6.4), fechamentos sem volta, espera do limite e a regra de
- * `carga`/`versao` dos retratos (§6.3).
+ * `carga`/`versao` dos retratos (§6.3). O 4401 (JWT da mesa recusado) reconecta com a espera
+ * normal, e o `ola` pode ser assíncrono para trazer um JWT renovado.
  */
 import {
   esquemaEnvelopeServidor,
@@ -53,7 +54,8 @@ function interpretar(dado: unknown): MensagemServidor | null {
 export function criarConexao(p: {
   urlServidor: string;
   codigo: string;
-  ola: () => Ola;
+  /** Chamado a cada abertura; pode ser assíncrono (o JWT renovado da mesa). */
+  ola: () => Ola | Promise<Ola>;
   WebSocket?: typeof WebSocket;
   agora?: () => number;
   log?: (msg: string) => void;
@@ -71,6 +73,8 @@ export function criarConexao(p: {
   let esperarMs: number | null = null;
   let ultimaCarga: string | null = null;
   let ultimaVersao = Number.NEGATIVE_INFINITY;
+  /** Conta as aberturas: o `ola` assíncrono só vai para o socket que o pediu. */
+  let abertura = 0;
 
   function mudar(novo: EstadoConexao, codigo: number | null) {
     estado = novo;
@@ -105,13 +109,38 @@ export function criarConexao(p: {
       !NAO_RECONECTA.includes(e.code) && e.code !== FECHAMENTO.limite,
   });
 
+  /** Manda o `ola` se ainda é a mesma abertura e o socket segue aberto; senão o descarta. */
+  function mandarOla(daAbertura: number, ola: Ola) {
+    if (daAbertura !== abertura || socket.readyState !== ReconnectingWebSocket.OPEN) return;
+    socket.send(JSON.stringify(ola));
+  }
+
   socket.onopen = () => {
+    abertura += 1;
+    const daAbertura = abertura;
     ultimaCarga = null;
     ultimaVersao = Number.NEGATIVE_INFINITY;
+    // a espera de um limite de outra conexão não vale para um 4429 desta
+    esperarMs = null;
     ultimaMensagem = agora();
     pararVigia();
     armarVigia(SILENCIO_CLIENTE_MS);
-    socket.send(JSON.stringify(p.ola()));
+    let ola: Ola | Promise<Ola>;
+    try {
+      ola = p.ola();
+    } catch (e) {
+      ola = Promise.reject(e);
+    }
+    if (ola instanceof Promise) {
+      ola.then(
+        (pronto) => mandarOla(daAbertura, pronto),
+        () => {
+          if (daAbertura !== abertura || fechadaPorNos) return;
+          log("ola falhou; reconectando");
+          socket.reconnect();
+        },
+      );
+    } else mandarOla(daAbertura, ola);
     mudar("aberta", null);
   };
 
@@ -132,6 +161,7 @@ export function criarConexao(p: {
   };
 
   socket.onclose = (evento: CloseEvent) => {
+    abertura += 1;
     pararVigia();
     if (fechadaPorNos) {
       if (estado !== "fechada") mudar("fechada", null);

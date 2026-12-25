@@ -1,11 +1,20 @@
-import { type CryptoKey, createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import {
+  type CryptoKey,
+  createLocalJWKSet,
+  errors,
+  exportJWK,
+  generateKeyPair,
+  SignJWT,
+} from "jose";
 import { beforeAll, describe, expect, it } from "vitest";
-import { criarVerificadorJwt, hashToken, segredoIgual } from "./auth.ts";
+import { criarVerificadorJwt, hashToken, segredoIgual, type VerificarJwt } from "./auth.ts";
 
 const URL_SUPABASE = "http://supabase.teste";
 
 let chavePrivada: CryptoKey;
-let verificar: (jwt: string) => Promise<string | null>;
+let verificar: VerificarJwt;
+const INVALIDO = { ok: false, motivo: "invalido" };
+const INDISPONIVEL = { ok: false, motivo: "indisponivel" };
 
 beforeAll(async () => {
   const par = await generateKeyPair("ES256");
@@ -45,7 +54,7 @@ describe("hashToken e segredoIgual", () => {
 });
 
 describe("criarVerificadorJwt", () => {
-  it("verificador devolve null para lixo e para JWT HS256", async () => {
+  it("verificador recusa como inválido lixo e JWT HS256", async () => {
     const hs256 = await new SignJWT({ sub: "org-1" })
       .setProtectedHeader({ alg: "HS256", kid: "local" })
       .setIssuer(`${URL_SUPABASE}/auth/v1`)
@@ -53,38 +62,67 @@ describe("criarVerificadorJwt", () => {
       .setExpirationTime("1m")
       .sign(new TextEncoder().encode("um-segredo-compartilhado-de-32-bytes!"));
 
-    expect(await verificar("")).toBeNull();
-    expect(await verificar("lixo")).toBeNull();
-    expect(await verificar("a.b.c")).toBeNull();
-    expect(await verificar(hs256)).toBeNull();
+    expect(await verificar("")).toEqual(INVALIDO);
+    expect(await verificar("lixo")).toEqual(INVALIDO);
+    expect(await verificar("a.b.c")).toEqual(INVALIDO);
+    expect(await verificar(hs256)).toEqual(INVALIDO);
   });
 
   it("verificador aceita ES256 assinado pela chave local e devolve o sub", async () => {
-    expect(await verificar(await assinar())).toBe("org-1");
+    expect(await verificar(await assinar())).toEqual({ ok: true, sub: "org-1" });
   });
 
-  it("verificador devolve null para emissor, audiência, validade ou sub errados", async () => {
+  it("verificador recusa como inválido emissor, audiência, validade ou sub errados", async () => {
     const passado = Math.floor(Date.now() / 1000) - 60;
-    expect(await verificar(await assinar({ iss: "http://outro/auth/v1" }))).toBeNull();
-    expect(await verificar(await assinar({ aud: "anon" }))).toBeNull();
-    expect(await verificar(await assinar({ exp: passado }))).toBeNull();
-    expect(await verificar(await assinar({ sub: "" }))).toBeNull();
+    expect(await verificar(await assinar({ iss: "http://outro/auth/v1" }))).toEqual(INVALIDO);
+    expect(await verificar(await assinar({ aud: "anon" }))).toEqual(INVALIDO);
+    expect(await verificar(await assinar({ exp: passado }))).toEqual(INVALIDO);
+    expect(await verificar(await assinar({ sub: "" }))).toEqual(INVALIDO);
   });
 
-  it("verificador devolve null para JWT sem validade", async () => {
+  it("verificador recusa como inválido JWT sem validade", async () => {
     // undefined some na serialização: o token sai sem a claim
-    expect(await verificar(await assinar({ exp: undefined }))).toBeNull();
+    expect(await verificar(await assinar({ exp: undefined }))).toEqual(INVALIDO);
   });
 
-  it("verificador devolve null para sub que não é texto", async () => {
-    expect(await verificar(await assinar({ sub: 5 }))).toBeNull();
-    expect(await verificar(await assinar({ sub: undefined }))).toBeNull();
+  it("verificador recusa como inválido sub que não é texto", async () => {
+    expect(await verificar(await assinar({ sub: 5 }))).toEqual(INVALIDO);
+    expect(await verificar(await assinar({ sub: undefined }))).toEqual(INVALIDO);
   });
 
-  it("verificador devolve null sem lançar quando o JWKS falha", async () => {
-    const semChaves = criarVerificadorJwt(URL_SUPABASE, () => {
-      throw new Error("sem rede");
+  it("verificador dá indisponível sem lançar quando o JWKS falha", async () => {
+    const semRede = criarVerificadorJwt(URL_SUPABASE, () => {
+      throw new TypeError("fetch failed");
     });
-    expect(await semChaves(await assinar())).toBeNull();
+    expect(await semRede(await assinar())).toEqual(INDISPONIVEL);
+    const demorou = criarVerificadorJwt(URL_SUPABASE, () => {
+      throw new errors.JWKSTimeout();
+    });
+    expect(await demorou(await assinar())).toEqual(INDISPONIVEL);
+    const respostaRuim = criarVerificadorJwt(URL_SUPABASE, () => {
+      throw new errors.JWKSInvalid();
+    });
+    expect(await respostaRuim(await assinar())).toEqual(INDISPONIVEL);
+    // o `createRemoteJWKSet` lança o genérico quando o JWKS não responde 200
+    const naoOk = criarVerificadorJwt(URL_SUPABASE, () => {
+      throw new errors.JOSEError("Expected 200 OK from the JSON Web Key Set HTTP response");
+    });
+    expect(await naoOk(await assinar())).toEqual(INDISPONIVEL);
+  });
+
+  it("verificador dá indisponível com o JWKS fora do ar de verdade", async () => {
+    const foraDoAr = criarVerificadorJwt("http://127.0.0.1:1");
+    expect(await foraDoAr(await assinar())).toEqual(INDISPONIVEL);
+  });
+
+  it("chave que não está no JWKS é inválido, não indisponível", async () => {
+    const outra = await generateKeyPair("ES256");
+    const deOutraChave = await new SignJWT({ sub: "org-1" })
+      .setProtectedHeader({ alg: "ES256", kid: "outra" })
+      .setIssuer(`${URL_SUPABASE}/auth/v1`)
+      .setAudience("authenticated")
+      .setExpirationTime("1m")
+      .sign(outra.privateKey);
+    expect(await verificar(deOutraChave)).toEqual(INVALIDO);
   });
 });
