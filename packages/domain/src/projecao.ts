@@ -101,6 +101,8 @@ export type Retrato =
       nomeJogo: string;
       placar: ItemPlacar[];
       melhorDaNoite: VencedorVisivel | null;
+      /** A linha do `placar` de quem vê; `null` na mesa, no telão e sem linha no placar. */
+      eu: string | null;
     };
 
 /** O retrato que cada público pode ver (D-26, D-27). Nenhum traz `identidade`. */
@@ -135,9 +137,9 @@ export function projetar(estado: EstadoJogo, publico: Publico): Retrato {
 function projetarEncerrado(estado: EstadoJogo, publico: Publico): Retrato {
   switch (publico.tipo) {
     case "organizador":
-      return retratoFim(estado, () => true);
+      return retratoFim(estado, () => true, null);
     case "telao":
-      return retratoFim(estado, () => false);
+      return retratoFim(estado, () => false, null);
     case "jogador": {
       // Pela identidade, como o visitante (Ruling 6): quem jogou, saiu e pediu de novo ainda vê.
       const p = estado.participacoes[publico.participacaoId];
@@ -155,14 +157,21 @@ function fimDaIdentidade(estado: EstadoJogo, identidade: string): Retrato {
   const participacoes = Object.values(estado.participacoes);
   if (!participacoes.some((p) => p.identidade === identidade && p.jaParticipou))
     return { tipo: "naoExiste" };
-  return retratoFim(estado, (id) => estado.participacoes[id]?.identidade === identidade);
+  const daIdentidade = (id: string): boolean => estado.participacoes[id]?.identidade === identidade;
+  // Pode não ser a participação de quem pergunta: a linha é a da que estava no jogo no fim (D-49).
+  const eu = placar(estado).find((l) => daIdentidade(l.participacaoId))?.participacaoId ?? null;
+  return retratoFim(estado, daIdentidade, eu);
 }
 
 /**
  * O "FIM DE JOGO!": vitórias para todos; o melhor tempo da noite para todos; os demais
  * `melhorMs` só nas linhas em que `veTempo` (Ruling 5, D-26).
  */
-function retratoFim(estado: EstadoJogo, veTempo: (participacaoId: string) => boolean): Retrato {
+function retratoFim(
+  estado: EstadoJogo,
+  veTempo: (participacaoId: string) => boolean,
+  eu: string | null,
+): Retrato {
   const linhas = placar(estado);
   let melhor: ItemPlacar | null = null;
   for (const linha of linhas)
@@ -181,6 +190,7 @@ function retratoFim(estado: EstadoJogo, veTempo: (participacaoId: string) => boo
             avatar: melhor.avatar,
             ms: melhor.melhorMs,
           },
+    eu,
   };
 }
 

@@ -316,6 +316,7 @@ test("CEN-54 · encerrar", () => {
       },
     ],
     melhorDaNoite,
+    eu: null,
   });
   expect(retratoFim(e, TELAO)).toEqual({
     tipo: "fim",
@@ -332,6 +333,7 @@ test("CEN-54 · encerrar", () => {
       },
     ],
     melhorDaNoite,
+    eu: null,
   });
   const ana = retratoFim(e, eu("ana"));
   expect(ana.placar.map((i) => [i.nome, i.vitorias, i.melhorMs])).toEqual([
@@ -372,6 +374,33 @@ test("CEN-54 · fim mostra só o melhor tempo da noite e o próprio", () => {
   // nenhum tempo
   const semTempo = encerrado(disputar(jogoCom(["ana", "vo"]), "r1", { ana: Q, vo: N }));
   expect(retratoFim(semTempo, TELAO).melhorDaNoite).toBeNull();
+});
+
+test("CEN-54 · fim traz eu da identidade", () => {
+  const e = noite();
+  const pedro = retratoFim(e, eu("pedro"));
+  expect(pedro.eu).toBe("pedro");
+  expect(pedro.placar.find((i) => i.participacaoId === pedro.eu)?.melhorMs).toBe(600);
+  expect(retratoFim(e, visitante("id-pedro")).eu).toBe("pedro");
+});
+
+test("fim da mesa e do telão traz eu null", () => {
+  const e = noite();
+  expect(retratoFim(e, ORG).eu).toBeNull();
+  expect(retratoFim(e, TELAO).eu).toBeNull();
+});
+
+test("fim de quem saiu e pediu de novo traz a participação que está no placar", () => {
+  const voltou = aplicar(disputar(jogoCom(["ana", "vo"]), "r1", { ana: t(312), vo: t(540) }), [
+    [jogador("ana"), sair(), 5000],
+    [SISTEMA, pedir("ana2", "id-ana", "Ana"), 5100],
+  ]);
+  // o pedido novo ainda pendente: nenhuma linha do placar é da identidade
+  expect(retratoFim(encerrado(voltou), eu("ana2")).eu).toBeNull();
+
+  const aceita = encerrado(aplicar(voltou, [[ORGANIZADOR, aceitar("ana2"), 5200]]));
+  for (const publico of [eu("ana"), eu("ana2"), visitante("id-ana")])
+    expect(retratoFim(aceita, publico).eu).toBe("ana2");
 });
 
 test("CEN-54 · o placar final tem só quem estava no jogo", () => {

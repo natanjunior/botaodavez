@@ -7,6 +7,7 @@ import {
   esquemaOla,
   FECHAMENTO,
   NAO_RECONECTA,
+  TIPOS_RETRATO,
   TOKEN_VALIDO,
 } from "./protocolo.ts";
 import { base } from "./teste/util.ts";
@@ -74,6 +75,35 @@ test("envelope aceita recusa, erro e batida", () => {
 test("envelope recusa tipo desconhecido", () => {
   expect(aceitaEnvelope({ tipo: "outro" })).toBe(false);
   expect(aceitaEnvelope({ tipo: "erro", erro: "outro" })).toBe(false);
+});
+
+test("envelope aceita campo a mais em retrato, recusa, erro e batida", () => {
+  const retrato = { tipo: "naoExiste" };
+  const mensagens = [
+    { tipo: "retrato", carga: "c1", versao: 3, gravacao: null, retrato },
+    { tipo: "recusa", recusa: { codigo: "nomeEmUso" } },
+    { tipo: "erro", erro: "interno" },
+    { tipo: "batida" },
+  ];
+  for (const mensagem of mensagens)
+    expect(aceitaEnvelope({ ...mensagem, ultimo: "x" }), mensagem.tipo).toBe(true);
+});
+
+test("envelope continua recusando tipo de retrato desconhecido", () => {
+  const envelope = { tipo: "retrato", carga: "c1", versao: 3, gravacao: null };
+  expect(aceitaEnvelope({ ...envelope, retrato: { tipo: "placarNovo" } })).toBe(false);
+});
+
+test("TIPOS_RETRATO tem os sete tipos", () => {
+  expect(TIPOS_RETRATO).toEqual([
+    "naoExiste",
+    "entrar",
+    "aguardando",
+    "recusado",
+    "fora",
+    "jogo",
+    "fim",
+  ]);
 });
 
 test("FECHAMENTO tem os códigos da aplicação e o interno 1011", () => {

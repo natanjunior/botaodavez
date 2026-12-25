@@ -3,6 +3,9 @@
  * abertura, vigia de silêncio (§6.4), fechamentos sem volta, espera do limite e a regra de
  * `carga`/`versao` dos retratos (§6.3). O 4401 (JWT da mesa recusado) reconecta com a espera
  * normal, e o `ola` pode ser assíncrono para trazer um JWT renovado.
+ *
+ * A página oculta suspende a conexão e a visível a retoma (spec E4 §6.8). Cada mensagem chega
+ * ao ouvinte com o instante de chegada (base do `performance.now()`) e o número da conexão.
  */
 import {
   esquemaEnvelopeServidor,
@@ -17,14 +20,41 @@ import ReconnectingWebSocket, { type CloseEvent } from "partysocket/ws";
 
 export type EstadoConexao = "conectando" | "aberta" | "reconectando" | "fechada";
 
+/** O que acompanha cada mensagem entregue ao ouvinte. */
+export type MetaMensagem = {
+  /** Instante de chegada, na base do `performance.now()`. */
+  chegada: number;
+  /**
+   * Número da conexão em que a mensagem chegou: único na página (a memória da página compara
+   * números de conexões diferentes), e sobe a cada abertura, também entre conexões criadas.
+   */
+  conexao: number;
+};
+
 export type Conexao = {
-  /** `false` se não estiver aberta: nada fica guardado para depois. */
+  /**
+   * `false` se não estiver aberta ou se o `ola` desta abertura ainda não saiu: nada fica guardado
+   * para depois, e o servidor nunca vê comando antes do `ola` (4400 `semOla`).
+   */
   enviar(m: MensagemCliente): boolean;
   fechar(): void;
-  ouvir(f: (m: MensagemServidor) => void): () => void;
+  /** Fecha de propósito: não reconecta e não conta como queda. Estado exposto: "reconectando". */
+  suspender(): void;
+  /**
+   * Suspensa, ou em "reconectando" sem tentativa em curso: reconecta na hora (zera a espera
+   * crescente), respeitando a espera de um 4429. Nos outros estados, nada.
+   */
+  retomar(): void;
+  ouvir(f: (m: MensagemServidor, meta: MetaMensagem) => void): () => void;
   estado(): EstadoConexao;
   aoMudarEstado(f: (e: EstadoConexao, codigoFechamento: number | null) => void): () => void;
 };
+
+/**
+ * Conta as aberturas de todas as conexões da página: o `reabrir`, a troca de código e a rota que
+ * remonta criam outra conexão, e o número não pode recomeçar (a memória da página é de módulo).
+ */
+let conexoesDaPagina = 0;
 
 /** Espera depois de um 4429 que não veio com `esperarMs`. */
 const ESPERA_LIMITE_PADRAO_MS = 60_000;
@@ -58,23 +88,34 @@ export function criarConexao(p: {
   ola: () => Ola | Promise<Ola>;
   WebSocket?: typeof WebSocket;
   agora?: () => number;
+  /** Relógio monotônico da chegada das mensagens; padrão `performance.now()`. */
+  relogio?: () => number;
   log?: (msg: string) => void;
 }): Conexao {
   const agora = p.agora ?? Date.now;
+  const relogio = p.relogio ?? (() => performance.now());
   const log = p.log ?? ((msg: string) => console.warn(msg));
-  const ouvintes = new Set<(m: MensagemServidor) => void>();
+  const ouvintes = new Set<(m: MensagemServidor, meta: MetaMensagem) => void>();
   const ouvintesEstado = new Set<(e: EstadoConexao, c: number | null) => void>();
 
   let estado: EstadoConexao = "conectando";
   let fechadaPorNos = false;
+  /** Suspensa pela página (oculta): fechou de propósito e só volta no `retomar`. */
+  let suspensa = false;
   let ultimaMensagem = 0;
   let vigia: ReturnType<typeof setTimeout> | undefined;
   let esperaLimite: ReturnType<typeof setTimeout> | undefined;
   let esperarMs: number | null = null;
+  /** Instante (`agora`) em que a espera do último 4429 acaba; 0 sem espera. */
+  let fimEsperaLimite = 0;
   let ultimaCarga: string | null = null;
   let ultimaVersao = Number.NEGATIVE_INFINITY;
   /** Conta as aberturas: o `ola` assíncrono só vai para o socket que o pediu. */
   let abertura = 0;
+  /** A abertura cujo `ola` já saiu: antes disso, `enviar` devolve `false`. */
+  let olaEnviadoNaAbertura = -1;
+  /** O número desta abertura na página (só no `onopen`; o `abertura` também sobe no `onclose`). */
+  let numeroDestaConexao = 0;
 
   function mudar(novo: EstadoConexao, codigo: number | null) {
     estado = novo;
@@ -113,10 +154,42 @@ export function criarConexao(p: {
   function mandarOla(daAbertura: number, ola: Ola) {
     if (daAbertura !== abertura || socket.readyState !== ReconnectingWebSocket.OPEN) return;
     socket.send(JSON.stringify(ola));
+    olaEnviadoNaAbertura = abertura;
+  }
+
+  function cancelarEsperaLimite() {
+    clearTimeout(esperaLimite);
+    esperaLimite = undefined;
+  }
+
+  /**
+   * Reconecta já, ou no fim da espera de um 4429 que ainda não acabou.
+   *
+   * Limite aceito: se o `partysocket` está esperando o atraso de uma tentativa anterior
+   * (`_connectLock`, `partysocket@1.3.0` `dist/ws.js:338-353`), o `reconnect()` não cria o socket
+   * na hora: a tentativa sai no fim desse atraso, de até 8 s (`maxReconnectionDelay`). Ele só zera
+   * a espera crescente das próximas. Não mexemos nos internos do `partysocket`.
+   */
+  function reconectarRespeitandoLimite() {
+    cancelarEsperaLimite();
+    const falta = fimEsperaLimite - agora();
+    if (falta > 0) {
+      esperaLimite = setTimeout(() => {
+        esperaLimite = undefined;
+        fimEsperaLimite = 0;
+        socket.reconnect();
+      }, falta);
+      return;
+    }
+    fimEsperaLimite = 0;
+    socket.reconnect();
   }
 
   socket.onopen = () => {
     abertura += 1;
+    conexoesDaPagina += 1;
+    numeroDestaConexao = conexoesDaPagina;
+    fimEsperaLimite = 0;
     const daAbertura = abertura;
     ultimaCarga = null;
     ultimaVersao = Number.NEGATIVE_INFINITY;
@@ -135,7 +208,8 @@ export function criarConexao(p: {
       ola.then(
         (pronto) => mandarOla(daAbertura, pronto),
         () => {
-          if (daAbertura !== abertura || fechadaPorNos) return;
+          // suspensa, a conexão não reconecta sozinha
+          if (daAbertura !== abertura || fechadaPorNos || suspensa) return;
           log("ola falhou; reconectando");
           socket.reconnect();
         },
@@ -146,6 +220,14 @@ export function criarConexao(p: {
 
   socket.onmessage = (evento: MessageEvent) => {
     ultimaMensagem = agora();
+    // O `timeStamp` já vem na base do `performance.now()`; 0 ou um carimbo de outra base (maior
+    // que o relógio) vira o relógio de agora.
+    const agoraMonotonico = relogio();
+    const chegada =
+      evento.timeStamp > 0 && evento.timeStamp <= agoraMonotonico
+        ? evento.timeStamp
+        : agoraMonotonico;
+    const meta: MetaMensagem = { chegada, conexao: numeroDestaConexao };
     const m = interpretar(evento.data);
     if (m === null) {
       log("mensagem inválida do servidor ignorada");
@@ -157,7 +239,7 @@ export function criarConexao(p: {
       ultimaVersao = m.versao;
     }
     if (m.tipo === "erro" && m.erro === "limite") esperarMs = m.esperarMs ?? null;
-    for (const f of ouvintes) f(m);
+    for (const f of ouvintes) f(m, meta);
   };
 
   socket.onclose = (evento: CloseEvent) => {
@@ -167,6 +249,10 @@ export function criarConexao(p: {
       if (estado !== "fechada") mudar("fechada", null);
       return;
     }
+    if (suspensa) {
+      if (estado !== "reconectando") mudar("reconectando", null);
+      return;
+    }
     if (NAO_RECONECTA.includes(evento.code)) {
       mudar("fechada", evento.code);
       return;
@@ -174,8 +260,13 @@ export function criarConexao(p: {
     if (evento.code === FECHAMENTO.limite) {
       const espera = esperarMs ?? ESPERA_LIMITE_PADRAO_MS;
       esperarMs = null;
-      clearTimeout(esperaLimite);
-      esperaLimite = setTimeout(() => socket.reconnect(), espera);
+      cancelarEsperaLimite();
+      fimEsperaLimite = agora() + espera;
+      esperaLimite = setTimeout(() => {
+        esperaLimite = undefined;
+        fimEsperaLimite = 0;
+        socket.reconnect();
+      }, espera);
     }
     mudar("reconectando", evento.code);
   };
@@ -183,14 +274,41 @@ export function criarConexao(p: {
   return {
     enviar(m) {
       if (socket.readyState !== ReconnectingWebSocket.OPEN) return false;
+      // o `ola` desta abertura ainda não saiu (o assíncrono da E5)
+      if (olaEnviadoNaAbertura !== abertura) return false;
       return socket.send(JSON.stringify(m));
     },
     fechar() {
       fechadaPorNos = true;
       pararVigia();
-      clearTimeout(esperaLimite);
+      cancelarEsperaLimite();
       socket.close();
       if (estado !== "fechada") mudar("fechada", null);
+    },
+    suspender() {
+      if (estado === "fechada") return;
+      suspensa = true;
+      pararVigia();
+      // a espera de um 4429 continua valendo: o `fimEsperaLimite` fica guardado para o `retomar`
+      cancelarEsperaLimite();
+      socket.close();
+      // sem socket aberto ou conectando o `close` não dispara o `onclose`
+      if (estado !== "reconectando") mudar("reconectando", null);
+    },
+    retomar() {
+      if (estado === "fechada") return;
+      if (suspensa) {
+        suspensa = false;
+        reconectarRespeitandoLimite();
+        return;
+      }
+      if (estado !== "reconectando") return;
+      // `reconnect()` com uma tentativa em `CONNECTING` a fecha com um `close` sintético
+      // (`partysocket@1.3.0` `dist/ws.js:232-245, 409-420`)
+      if (socket.readyState === ReconnectingWebSocket.CONNECTING) return;
+      // a espera de um 4429 ainda em curso já tem o timer dela
+      if (esperaLimite !== undefined && fimEsperaLimite - agora() > 0) return;
+      reconectarRespeitandoLimite();
     },
     ouvir(f) {
       ouvintes.add(f);
