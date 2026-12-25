@@ -63,6 +63,8 @@ export function TelaJogos({ api, aoAbrir }: { api: ApiJogos; aoAbrir(codigo: str
     // Só a leitura mais nova vale: uma antiga traria de volta a linha recém-apagada.
     if (leitura !== ultimaLeitura.current) return;
     if (resposta.ok) {
+      // A primeira leitura que dá certo apaga o aviso de uma falha anterior a ela.
+      if (!carregada.current) setErro(null);
       carregada.current = true;
       setJogos(resposta.valor);
       setSemLista(false);

@@ -302,6 +302,7 @@ test("MEUS JOGOS offline antes de carregar mostra a T11 e o online lê de novo",
   await listar.responder(ok([VO]));
   expect(t11()).toBeNull();
   expect(screen.getByText("Aniversário da vó")).toBeDefined();
+  expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
 });
 
 test("com a lista carregada, uma falha depois continua o aviso de hoje", async () => {
