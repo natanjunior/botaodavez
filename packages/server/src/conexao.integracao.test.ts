@@ -15,7 +15,7 @@ import { LIMITES_PADRAO } from "./limite.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./persistencia/postgres.ts";
 import type { Repositorio } from "./persistencia/repositorio.ts";
 import { type ClienteTeste, conectar } from "./teste/cliente-ws.ts";
-import { type ServidorTeste, subirServidor } from "./teste/servidor.ts";
+import { LIMITES_ALTOS, type ServidorTeste, subirServidor } from "./teste/servidor.ts";
 import { criarOrganizador, envSupabase, jwtVencido, limparBanco } from "./teste/supabase.ts";
 
 const CURTOS = { prazoOlaMs: 300, batidaMs: 2500 };
@@ -528,6 +528,74 @@ describe("ping imediato", () => {
         : [],
     );
     expect(presencas).not.toContain("offline");
+  });
+});
+
+describe("várias abas e limite de pedirEntrada", () => {
+  it("3 abas da mesma identidade: a queda de duas não derruba a presença; a terceira derruba", async () => {
+    const s = await subir();
+    const { codigo } = await novoJogo();
+    const mesa = abrir(s, codigo, olaMesa());
+    await retrato(mesa, "jogo");
+    const { jogador: primeira, id, token } = await jogadorAceito(s, codigo, mesa, "Ana");
+    const segunda = abrir(s, codigo, olaJogador(token));
+    await retrato(segunda, "jogo", (r) => r.eu === id);
+    const terceira = abrir(s, codigo, olaJogador(token));
+    await retrato(terceira, "jogo", (r) => r.eu === id);
+
+    primeira.fechar();
+    segunda.fechar();
+    // o servidor precisa ter visto as duas quedas antes da barreira
+    await new Promise((ok) => setTimeout(ok, 300));
+    // barreira: o retrato do nome novo chega à mesa depois do que as quedas tiverem gerado
+    terceira.mandar({ tipo: "renomear", nome: "Ana Maria", avatar: AVATAR });
+    const comDuasFora = await retrato(mesa, "jogo", (r) => r.jogadores[0]?.nome === "Ana Maria");
+    expect(comDuasFora.jogadores[0]?.presenca).toBe("online");
+    const presencas = mesa.recebidas.flatMap((m) =>
+      m.tipo === "retrato" && m.retrato.tipo === "jogo"
+        ? m.retrato.jogadores.map((j) => j.presenca)
+        : [],
+    );
+    expect(presencas).not.toContain("offline");
+
+    terceira.fechar();
+    const semNenhuma = await retrato(
+      mesa,
+      "jogo",
+      (r) => r.jogadores.find((j) => j.participacaoId === id)?.presenca === "offline",
+    );
+    expect(semNenhuma.jogadores).toHaveLength(1);
+  });
+
+  it("limite de pedirEntrada por IP e código recusa acima da rajada", async () => {
+    const s = await subir({
+      tempos: CURTOS,
+      limites: { ...LIMITES_ALTOS, pedirEntrada: { capacidade: 3, porMinuto: 1 } },
+    });
+    const { codigo } = await novoJogo();
+    const outroJogo = await novoJogo();
+    /** Um celular novo, já na tela de entrar. */
+    const celular = async (cod: string) => {
+      const c = abrir(s, cod, olaJogador(novoSegredo()));
+      await retrato(c, "entrar");
+      return c;
+    };
+
+    for (const nome of ["Ana", "Bia", "Caio"]) {
+      const c = await celular(codigo);
+      c.mandar(pedir(nome));
+      expect((await retrato(c, "aguardando")).nome).toBe(nome);
+    }
+    const quarto = await celular(codigo);
+    quarto.mandar(pedir("Duda"));
+    const erro = await quarto.proximo("erro");
+    expect(erro).toMatchObject({ tipo: "erro", erro: "limite" });
+    expect(erro.esperarMs).toBeGreaterThan(0);
+
+    // o balde é por código: noutro jogo o mesmo IP ainda passa
+    const noOutro = await celular(outroJogo.codigo);
+    noOutro.mandar(pedir("Duda"));
+    expect((await retrato(noOutro, "aguardando")).nome).toBe("Duda");
   });
 });
 
