@@ -1,0 +1,16 @@
+/**
+ * Os textos do telão (spec §6.9). Os de rodada, empate e fim são os mesmos do celular e vêm de
+ * `jogador/textos.ts` (`rodadaN`, `E_O_VENCEDOR`, `EMPATE`, `EMPATE_APOIO`, `NINGUEM_VENCEU`,
+ * `RODADA_PARADA`, `FIM_DE_JOGO`, `venceu`).
+ */
+
+export const LINK_INVALIDO = "Esse link de telão não vale mais. Peça o link novo na mesa.";
+
+export function entreEm(origem: string, codigo: string): string {
+  return `Entre em ${origem}/${codigo}`;
+}
+
+export const ULTIMO_VENCEDOR = "ÚLTIMO VENCEDOR";
+export const ULTIMOS_VENCEDORES = "ÚLTIMOS VENCEDORES";
+export const VALENDO = "VALENDO!";
+export const LIGAR_SOM = "LIGAR SOM";
