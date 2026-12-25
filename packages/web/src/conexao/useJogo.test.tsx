@@ -1,6 +1,7 @@
 import type { Ola, Retrato } from "@bdv/domain";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { __zerarVersao, definirRegistro } from "../aparelho/versao.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { MetaMensagem } from "./conexao.ts";
 import { useJogo } from "./useJogo.ts";
@@ -9,6 +10,12 @@ const OLA: Ola = { tipo: "ola", papel: "jogador", token: "a".repeat(22) };
 
 beforeEach(() => {
   WebSocketFalso.instancias = [];
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  __zerarVersao();
+  Reflect.deleteProperty(document, "visibilityState");
 });
 
 test("expõe o último retrato e a última recusa", async () => {
@@ -248,5 +255,137 @@ test("aoMudarEstado é chamado a cada fechamento, mesmo de código igual", async
   const fechamentos = aoMudarEstado.mock.calls.filter(([, codigo]) => codigo === 4401);
   expect(fechamentos).toHaveLength(2);
   expect(aoMudarEstado).toHaveBeenCalledWith("aberta", null);
+  unmount();
+});
+
+const DESCONHECIDO = {
+  tipo: "retrato",
+  carga: "A",
+  versao: 1,
+  gravacao: null,
+  retrato: { tipo: "sorteio" },
+} as const;
+
+function definirVisibilidade(valor: DocumentVisibilityState) {
+  Object.defineProperty(document, "visibilityState", { value: valor, configurable: true });
+}
+
+/** Espera real curta: menos que os 500 ms da espera do `partysocket` depois de uma queda. */
+async function esperarUmPouco(ms = 100) {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
+}
+
+test("precisaAtualizar liga no tipo desconhecido e desliga com um retrato conhecido", async () => {
+  const { result, unmount } = montarHook();
+  expect(result.current.precisaAtualizar).toBe(false);
+  const ws = await abrirSocket(1);
+  act(() => ws.receber(DESCONHECIDO));
+  expect(result.current.precisaAtualizar).toBe(true);
+  expect(result.current.retrato).toBeNull();
+  act(() =>
+    ws.receber({ tipo: "retrato", carga: "A", versao: 2, gravacao: null, retrato: ENTRAR }),
+  );
+  expect(result.current.precisaAtualizar).toBe(false);
+  act(() => ws.receber({ ...DESCONHECIDO, versao: 3 }));
+  expect(result.current.precisaAtualizar).toBe(true);
+  act(() => result.current.reabrir());
+  expect(result.current.precisaAtualizar).toBe(false);
+  unmount();
+});
+
+test("o evento online chama tentarAgora", async () => {
+  definirVisibilidade("visible");
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  act(() => ws.fecharDoServidor(1006));
+  expect(result.current.estado).toBe("reconectando");
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await esperarUmPouco();
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  unmount();
+});
+
+test("o evento online com a página oculta não chama tentarAgora", async () => {
+  definirVisibilidade("hidden");
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  act(() => ws.fecharDoServidor(1006));
+  expect(result.current.estado).toBe("reconectando");
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+  });
+  await esperarUmPouco();
+  expect(WebSocketFalso.instancias).toHaveLength(1);
+  unmount();
+});
+
+test("tentarAgora repassa o retorno da conexão", async () => {
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  expect(result.current.tentarAgora()).toBe(false);
+  act(() => ws.fecharDoServidor(1006));
+  expect(result.current.tentarAgora()).toBe(true);
+  unmount();
+});
+
+test("mudancas sobe mesmo com o mesmo estado e o mesmo código", async () => {
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  act(() => ws.fecharDoServidor(1006));
+  const depoisDaPrimeira = result.current.mudancas;
+  expect(result.current.estado).toBe("reconectando");
+  expect(result.current.fechamento).toBe(1006);
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(2));
+  // a tentativa nova cai antes de abrir: mesmo estado, mesmo código
+  act(() => WebSocketFalso.ultima().fecharDoServidor(1006));
+  expect(result.current.estado).toBe("reconectando");
+  expect(result.current.fechamento).toBe(1006);
+  expect(result.current.mudancas).toBe(depoisDaPrimeira + 1);
+  unmount();
+});
+
+test("esperaLimiteAte acompanha a espera do 4429", async () => {
+  const { result, unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  expect(result.current.esperaLimiteAte).toBeNull();
+  act(() => ws.receber({ tipo: "erro", erro: "limite", esperarMs: 30_000 }));
+  const antes = Date.now();
+  act(() => ws.fecharDoServidor(4429));
+  expect(result.current.esperaLimiteAte).toBeGreaterThanOrEqual(antes + 30_000);
+  unmount();
+});
+
+test("inicioSemRetrato recomeça no reabrir", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(1_000_000);
+  const { result, unmount } = montarHook();
+  await abrirSocket(1);
+  expect(result.current.inicioSemRetrato).toBe(1_000_000);
+  vi.setSystemTime(1_050_000);
+  act(() => result.current.reabrir());
+  expect(result.current.inicioSemRetrato).toBe(1_050_000);
+  unmount();
+});
+
+test("tipo desconhecido pede verificação ao SW no máximo uma vez por minuto", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(1_000_000);
+  const update = vi.fn(() => Promise.resolve());
+  definirRegistro({ update } as unknown as ServiceWorkerRegistration);
+  const { unmount } = montarHook();
+  const ws = await abrirSocket(1);
+  act(() => ws.receber(DESCONHECIDO));
+  vi.setSystemTime(1_015_000);
+  act(() => ws.receber({ ...DESCONHECIDO, versao: 2 }));
+  vi.setSystemTime(1_030_000);
+  act(() => ws.receber({ ...DESCONHECIDO, versao: 3 }));
+  expect(update).toHaveBeenCalledTimes(1);
+  vi.setSystemTime(1_061_000);
+  act(() => ws.receber({ ...DESCONHECIDO, versao: 4 }));
+  expect(update).toHaveBeenCalledTimes(2);
   unmount();
 });

@@ -1,5 +1,6 @@
 import type { MensagemCliente, MensagemServidor, Ola, Recusa, Retrato } from "@bdv/domain";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { pedirVerificacao } from "../aparelho/versao.ts";
 import { type Conexao, criarConexao, type EstadoConexao, type MetaMensagem } from "./conexao.ts";
 
 /** A recusa com um contador: `n` sobe a cada recusa, mesmo de código igual. */
@@ -31,6 +32,19 @@ export type Jogo = {
   retomar(): void;
   /** Fecha e abre uma conexão nova (token trocado, mesmo código digitado de novo). */
   reabrir(): void;
+  /**
+   * Chegou um retrato de tipo que este cliente não conhece: o app precisa da versão nova. Volta a
+   * `false` com um retrato conhecido e no `reabrir`.
+   */
+  precisaAtualizar: boolean;
+  /** Abre um socket novo na hora, se der (ver `Conexao.tentarAgora`); `true` se agiu. */
+  tentarAgora(): boolean;
+  /** O fim da espera de um 4429 em curso (`Date.now()`), lido a cada mudança da conexão. */
+  esperaLimiteAte: number | null;
+  /** Sobe a cada mudança da conexão, mesmo repetida (mesmo estado e mesmo código). */
+  mudancas: number;
+  /** O `Date.now()` em que o retrato foi zerado: a montagem e cada `reabrir`. */
+  inicioSemRetrato: number;
 };
 
 export type Gravacao = "ok" | "atrasada" | "falhou" | null;
@@ -72,6 +86,10 @@ export function useJogo(p: {
   const [ultimaRecusa, setUltimaRecusa] = useState<RecusaContada | null>(null);
   const [ultimoErro, setUltimoErro] = useState<ErroContado | null>(null);
   const [aberturas, setAberturas] = useState(0);
+  const [precisaAtualizar, setPrecisaAtualizar] = useState(false);
+  const [esperaLimiteAte, setEsperaLimiteAte] = useState<number | null>(null);
+  const [mudancas, setMudancas] = useState(0);
+  const [inicioSemRetrato, setInicioSemRetrato] = useState(() => Date.now());
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `aberturas` só existe para reabrir
   useEffect(() => {
@@ -80,16 +98,24 @@ export function useJogo(p: {
     setFechamento(null);
     setUltimaRecusa(null);
     setUltimoErro(null);
+    setPrecisaAtualizar(false);
+    setEsperaLimiteAte(null);
+    setInicioSemRetrato(Date.now());
     const c = criarConexao({
       urlServidor: urlServidor ?? urlDoServidor(),
       codigo,
       ola: () => ola.current(),
+      aoTipoDesconhecido() {
+        setPrecisaAtualizar(true);
+        pedirVerificacao();
+      },
       ...(WebSocket === undefined ? {} : { WebSocket }),
     });
     conexao.current = c;
     c.ouvir((m, meta) => {
       if (m.tipo === "retrato") {
         aoRetrato.current?.(m.retrato, meta);
+        setPrecisaAtualizar(false);
         setRetrato({ retrato: m.retrato, conexaoN: meta.conexao, gravacao: m.gravacao });
       } else if (m.tipo === "recusa") {
         contagem.current.recusas += 1;
@@ -107,9 +133,18 @@ export function useJogo(p: {
     c.aoMudarEstado((e, codigoFechamento) => {
       setEstado(e);
       setFechamento(codigoFechamento);
+      setEsperaLimiteAte(c.esperaLimiteAte());
+      setMudancas((n) => n + 1);
       aoMudarEstado.current?.(e, codigoFechamento);
     });
+    // Um ouvinte de `online` só por tela (M13): celular, mesa e telão. Oculta, a conexão está
+    // suspensa e o `tentarAgora` não age; ao voltar, quem reconecta é o `retomar`.
+    const aoFicarEmLinha = () => {
+      if (document.visibilityState === "visible") c.tentarAgora();
+    };
+    window.addEventListener("online", aoFicarEmLinha);
     return () => {
+      window.removeEventListener("online", aoFicarEmLinha);
       conexao.current = null;
       c.fechar();
     };
@@ -119,6 +154,7 @@ export function useJogo(p: {
   const suspender = useCallback(() => conexao.current?.suspender(), []);
   const retomar = useCallback(() => conexao.current?.retomar(), []);
   const reabrir = useCallback(() => setAberturas((n) => n + 1), []);
+  const tentarAgora = useCallback(() => conexao.current?.tentarAgora() ?? false, []);
 
   return {
     retrato,
@@ -132,5 +168,10 @@ export function useJogo(p: {
     suspender,
     retomar,
     reabrir,
+    precisaAtualizar,
+    tentarAgora,
+    esperaLimiteAte,
+    mudancas,
+    inicioSemRetrato,
   };
 }

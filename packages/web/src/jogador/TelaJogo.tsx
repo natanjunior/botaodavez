@@ -136,7 +136,6 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   useVisibilidade({
     aoOcultar: jogo.suspender,
     aoMostrar: jogo.retomar,
-    aoVoltarARede: jogo.retomar,
   });
 
   const tela = telaDoJogador({

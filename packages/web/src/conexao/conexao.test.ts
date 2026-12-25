@@ -22,6 +22,7 @@ function montar(
   log = vi.fn(),
   ola: () => Ola | Promise<Ola> = vi.fn(() => OLA),
   relogio?: () => number,
+  aoTipoDesconhecido?: (tipo: string) => void,
 ) {
   const conexao = criarConexao({
     urlServidor: "http://localhost:8787",
@@ -30,6 +31,7 @@ function montar(
     WebSocket: WebSocketFalso as unknown as typeof WebSocket,
     log,
     ...(relogio === undefined ? {} : { relogio }),
+    ...(aoTipoDesconhecido === undefined ? {} : { aoTipoDesconhecido }),
   });
   const recebidas: MensagemServidor[] = [];
   const metas: MetaMensagem[] = [];
@@ -470,4 +472,214 @@ test("ola que falha com a conexão suspensa não reconecta", async () => {
   expect(WebSocketFalso.instancias).toHaveLength(1);
   expect(conexao.estado()).toBe("reconectando");
   conexao.fechar();
+});
+
+/** Abre a primeira conexão e a derruba com uma queda comum (1006). */
+async function abertaECaida(m: ReturnType<typeof montar>) {
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(1006);
+  expect(m.conexao.estado()).toBe("reconectando");
+}
+
+test("tentarAgora em reconectando abre um socket novo na hora", async () => {
+  const m = montar();
+  await abertaECaida(m);
+  // a espera do `partysocket` depois da queda é de 500 ms: o socket novo sai antes
+  expect(m.conexao.tentarAgora()).toBe(true);
+  await passar();
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  WebSocketFalso.ultima().abrir();
+  expect(m.conexao.estado()).toBe("aberta");
+  expect(WebSocketFalso.ultima().enviadas).toEqual([JSON.stringify(OLA)]);
+  // a tentativa velha do `partysocket` (500 ms) não sai depois; antes do vigia de silêncio
+  await passar(2000);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  expect(m.conexao.estado()).toBe("aberta");
+  m.conexao.fechar();
+});
+
+test("tentarAgora não zera o retrato: o próximo retrato vence pela carga", async () => {
+  const m = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber(retrato("X", 3));
+  WebSocketFalso.ultima().fecharDoServidor(1006);
+  expect(m.conexao.tentarAgora()).toBe(true);
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber(retrato("X", 1));
+  expect(m.recebidas).toEqual([retrato("X", 3), retrato("X", 1)]);
+  m.conexao.fechar();
+});
+
+test("tentarAgora não faz nada aberta, fechada, suspensa, em CONNECTING nem na espera do 4429", async () => {
+  const casos: [string, (m: ReturnType<typeof montar>) => Promise<void>, boolean][] = [
+    ["aberta", async () => WebSocketFalso.ultima().abrir(), false],
+    [
+      "fechada",
+      async () => {
+        WebSocketFalso.ultima().abrir();
+        WebSocketFalso.ultima().fecharDoServidor(4404);
+      },
+      false,
+    ],
+    [
+      "suspensa",
+      async (m) => {
+        WebSocketFalso.ultima().abrir();
+        m.conexao.suspender();
+      },
+      false,
+    ],
+    ["CONNECTING", async () => {}, false],
+    [
+      "espera do 4429",
+      async () => {
+        WebSocketFalso.ultima().abrir();
+        WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 10_000 });
+        WebSocketFalso.ultima().fecharDoServidor(4429);
+      },
+      false,
+    ],
+    [
+      "reconectando",
+      async () => {
+        WebSocketFalso.ultima().abrir();
+        WebSocketFalso.ultima().fecharDoServidor(1006);
+      },
+      true,
+    ],
+  ];
+  for (const [nome, preparar, age] of casos) {
+    WebSocketFalso.instancias = [];
+    const m = montar();
+    await passar();
+    await preparar(m);
+    expect(m.conexao.tentarAgora(), nome).toBe(age);
+    await passar();
+    expect(WebSocketFalso.instancias, nome).toHaveLength(age ? 2 : 1);
+    m.conexao.fechar();
+  }
+});
+
+test("online três vezes seguidas com o socket conectando abre uma conexão só", async () => {
+  const m = montar();
+  await abertaECaida(m);
+  expect([m.conexao.tentarAgora(), m.conexao.tentarAgora(), m.conexao.tentarAgora()]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  await passar();
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  expect(m.conexao.tentarAgora()).toBe(false);
+  WebSocketFalso.ultima().abrir();
+  await passar(2000);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  expect(m.estados.filter(([e]) => e === "aberta")).toHaveLength(2);
+  m.conexao.fechar();
+});
+
+test("o reenvio da resposta guardada continua depois do tentarAgora", async () => {
+  const m = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber(retrato("A", 1));
+  WebSocketFalso.ultima().fecharDoServidor(1006);
+  m.conexao.tentarAgora();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber(retrato("A", 1));
+  expect(m.recebidas).toHaveLength(2);
+  const [antes, depois] = m.metas;
+  expect(depois?.conexao ?? 0).toBeGreaterThan(antes?.conexao ?? 0);
+  // a conexão nova está pronta para o reenvio: o `ola` saiu e o `enviar` passa
+  expect(m.conexao.enviar({ tipo: "sair" })).toBe(true);
+  m.conexao.fechar();
+});
+
+test("retrato de tipo desconhecido chama aoTipoDesconhecido e não o log", async () => {
+  const aoTipoDesconhecido = vi.fn();
+  const m = montar(
+    vi.fn(),
+    vi.fn(() => OLA),
+    undefined,
+    aoTipoDesconhecido,
+  );
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({
+    tipo: "retrato",
+    carga: "A",
+    versao: 1,
+    gravacao: null,
+    retrato: { tipo: "sorteio", campoNovo: 1 },
+  });
+  expect(aoTipoDesconhecido).toHaveBeenCalledWith("sorteio");
+  expect(m.log).not.toHaveBeenCalled();
+  expect(m.recebidas).toEqual([]);
+  m.conexao.fechar();
+});
+
+test("lixo continua só no log", async () => {
+  const aoTipoDesconhecido = vi.fn();
+  const m = montar(
+    vi.fn(),
+    vi.fn(() => OLA),
+    undefined,
+    aoTipoDesconhecido,
+  );
+  await passar();
+  const ws = WebSocketFalso.ultima();
+  ws.abrir();
+  ws.receber("isto não é json");
+  ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null });
+  ws.receber({ tipo: "retrato", carga: "A", versao: 1, gravacao: null, retrato: { tipo: 7 } });
+  ws.receber({ tipo: "novidade", retrato: { tipo: "sorteio" } });
+  expect(m.log).toHaveBeenCalledTimes(4);
+  expect(aoTipoDesconhecido).not.toHaveBeenCalled();
+  expect(m.recebidas).toEqual([]);
+  m.conexao.fechar();
+});
+
+test("envelope de retrato com tipo desconhecido e outro campo quebrado é lixo", async () => {
+  const aoTipoDesconhecido = vi.fn();
+  const m = montar(
+    vi.fn(),
+    vi.fn(() => OLA),
+    undefined,
+    aoTipoDesconhecido,
+  );
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({
+    tipo: "retrato",
+    carga: "A",
+    versao: "um",
+    gravacao: null,
+    retrato: { tipo: "sorteio" },
+  });
+  expect(aoTipoDesconhecido).not.toHaveBeenCalled();
+  expect(m.log).toHaveBeenCalledTimes(1);
+  m.conexao.fechar();
+});
+
+test("esperaLimiteAte mostra o fim da espera do 4429 e volta a null", async () => {
+  const m = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  expect(m.conexao.esperaLimiteAte()).toBeNull();
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 10_000 });
+  const fim = Date.now() + 10_000;
+  WebSocketFalso.ultima().fecharDoServidor(4429);
+  expect(m.conexao.esperaLimiteAte()).toBe(fim);
+  await passar(5000);
+  expect(m.conexao.esperaLimiteAte()).toBe(fim);
+  await passar(5000);
+  await passar(1);
+  expect(m.conexao.esperaLimiteAte()).toBeNull();
+  WebSocketFalso.ultima().abrir();
+  expect(m.conexao.esperaLimiteAte()).toBeNull();
+  m.conexao.fechar();
 });

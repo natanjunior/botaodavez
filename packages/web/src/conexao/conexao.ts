@@ -6,6 +6,15 @@
  *
  * A página oculta suspende a conexão e a visível a retoma (spec E4 §6.8). Cada mensagem chega
  * ao ouvinte com o instante de chegada (base do `performance.now()`) e o número da conexão.
+ *
+ * O `tentarAgora` (o evento `online` e a tecla TENTAR AGORA da T11, spec E6) troca o
+ * `ReconnectingWebSocket` por outro, com as mesmas opções e os mesmos manipuladores. O
+ * `reconnect()` não serve (Ruling 7 da E4): depois de uma queda comum o `partysocket@1.3.0` fica
+ * preso no `_connectLock` esperando o atraso da tentativa seguinte (`dist/ws.js:338-353`), e o
+ * `reconnect()` só zera a espera crescente das próximas, sem abrir nada na hora.
+ *
+ * Um retrato de tipo que este cliente não conhece (servidor mais novo) não é lixo: vai para o
+ * `aoTipoDesconhecido`, sem o log, e o app pede a versão nova.
  */
 import {
   esquemaEnvelopeServidor,
@@ -15,6 +24,7 @@ import {
   NAO_RECONECTA,
   type Ola,
   SILENCIO_CLIENTE_MS,
+  TIPOS_RETRATO,
 } from "@bdv/domain";
 import ReconnectingWebSocket, { type CloseEvent } from "partysocket/ws";
 
@@ -45,6 +55,13 @@ export type Conexao = {
    * crescente), respeitando a espera de um 4429. Nos outros estados, nada.
    */
   retomar(): void;
+  /**
+   * Abre um socket novo na hora, se a conexão não está aberta nem fechada, não está suspensa, não
+   * há tentativa em `CONNECTING` e não há espera de 4429 em curso; devolve `true` se agiu.
+   */
+  tentarAgora(): boolean;
+  /** O fim (base do `agora`) da espera de um 4429 em curso, ou `null`. */
+  esperaLimiteAte(): number | null;
   ouvir(f: (m: MensagemServidor, meta: MetaMensagem) => void): () => void;
   estado(): EstadoConexao;
   aoMudarEstado(f: (e: EstadoConexao, codigoFechamento: number | null) => void): () => void;
@@ -67,18 +84,43 @@ function urlDoJogo(urlServidor: string, codigo: string): string {
   return url.toString();
 }
 
-function interpretar(dado: unknown): MensagemServidor | null {
-  if (typeof dado !== "string") return null;
-  let bruto: unknown;
-  try {
-    bruto = JSON.parse(dado);
-  } catch {
-    return null;
-  }
+type Interpretada =
+  | { tipo: "ok"; m: MensagemServidor }
+  | { tipo: "desconhecido"; retrato: string }
+  | { tipo: "lixo" };
+
+const TIPOS_CONHECIDOS: readonly string[] = TIPOS_RETRATO;
+
+function validar(bruto: unknown): MensagemServidor | null {
   // Standard Schema do valibot: síncrono, e o `web` não precisa depender do valibot.
   const resultado = esquemaEnvelopeServidor["~standard"].validate(bruto);
   if (resultado instanceof Promise || resultado.issues !== undefined) return null;
   return resultado.value;
+}
+
+function ehObjeto(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+function interpretar(dado: unknown): Interpretada {
+  if (typeof dado !== "string") return { tipo: "lixo" };
+  let bruto: unknown;
+  try {
+    bruto = JSON.parse(dado);
+  } catch {
+    return { tipo: "lixo" };
+  }
+  const m = validar(bruto);
+  if (m !== null) return { tipo: "ok", m };
+  // Um retrato de tipo novo: o envelope é desconhecido só se passa com o tipo trocado por um
+  // conhecido; qualquer outro campo quebrado continua lixo.
+  if (!ehObjeto(bruto) || bruto.tipo !== "retrato" || !ehObjeto(bruto.retrato)) {
+    return { tipo: "lixo" };
+  }
+  const tipo = bruto.retrato.tipo;
+  if (typeof tipo !== "string" || TIPOS_CONHECIDOS.includes(tipo)) return { tipo: "lixo" };
+  const trocado = { ...bruto, retrato: { ...bruto.retrato, tipo: "naoExiste" } };
+  return validar(trocado) === null ? { tipo: "lixo" } : { tipo: "desconhecido", retrato: tipo };
 }
 
 export function criarConexao(p: {
@@ -91,6 +133,8 @@ export function criarConexao(p: {
   /** Relógio monotônico da chegada das mensagens; padrão `performance.now()`. */
   relogio?: () => number;
   log?: (msg: string) => void;
+  /** Um retrato de tipo que este cliente não conhece chegou (o servidor é mais novo). */
+  aoTipoDesconhecido?: (tipo: string) => void;
 }): Conexao {
   const agora = p.agora ?? Date.now;
   const relogio = p.relogio ?? (() => performance.now());
@@ -139,16 +183,23 @@ export function criarConexao(p: {
     }, ms);
   }
 
-  const socket = new ReconnectingWebSocket(urlDoJogo(p.urlServidor, p.codigo), undefined, {
-    WebSocket: p.WebSocket,
-    minReconnectionDelay: 500,
-    maxReconnectionDelay: 8000,
-    reconnectionDelayGrowFactor: 2,
-    connectionTimeout: 5000,
-    maxEnqueuedMessages: 0,
-    shouldReconnectOnClose: (e: CloseEvent) =>
-      !NAO_RECONECTA.includes(e.code) && e.code !== FECHAMENTO.limite,
-  });
+  /** O socket com as opções e os manipuladores de sempre; o `tentarAgora` cria outro. */
+  function criarSocket(): ReconnectingWebSocket {
+    const s = new ReconnectingWebSocket(urlDoJogo(p.urlServidor, p.codigo), undefined, {
+      WebSocket: p.WebSocket,
+      minReconnectionDelay: 500,
+      maxReconnectionDelay: 8000,
+      reconnectionDelayGrowFactor: 2,
+      connectionTimeout: 5000,
+      maxEnqueuedMessages: 0,
+      shouldReconnectOnClose: (e: CloseEvent) =>
+        !NAO_RECONECTA.includes(e.code) && e.code !== FECHAMENTO.limite,
+    });
+    s.onopen = aoAbrir;
+    s.onmessage = aoReceber;
+    s.onclose = aoFechar;
+    return s;
+  }
 
   /** Manda o `ola` se ainda é a mesma abertura e o socket segue aberto; senão o descarta. */
   function mandarOla(daAbertura: number, ola: Ola) {
@@ -185,7 +236,7 @@ export function criarConexao(p: {
     socket.reconnect();
   }
 
-  socket.onopen = () => {
+  function aoAbrir() {
     abertura += 1;
     conexoesDaPagina += 1;
     numeroDestaConexao = conexoesDaPagina;
@@ -216,9 +267,9 @@ export function criarConexao(p: {
       );
     } else mandarOla(daAbertura, ola);
     mudar("aberta", null);
-  };
+  }
 
-  socket.onmessage = (evento: MessageEvent) => {
+  function aoReceber(evento: MessageEvent) {
     ultimaMensagem = agora();
     // O `timeStamp` já vem na base do `performance.now()`; 0 ou um carimbo de outra base (maior
     // que o relógio) vira o relógio de agora.
@@ -228,11 +279,16 @@ export function criarConexao(p: {
         ? evento.timeStamp
         : agoraMonotonico;
     const meta: MetaMensagem = { chegada, conexao: numeroDestaConexao };
-    const m = interpretar(evento.data);
-    if (m === null) {
+    const interpretada = interpretar(evento.data);
+    if (interpretada.tipo === "desconhecido") {
+      p.aoTipoDesconhecido?.(interpretada.retrato);
+      return;
+    }
+    if (interpretada.tipo === "lixo") {
       log("mensagem inválida do servidor ignorada");
       return;
     }
+    const m = interpretada.m;
     if (m.tipo === "retrato") {
       if (m.carga === ultimaCarga && m.versao <= ultimaVersao) return;
       ultimaCarga = m.carga;
@@ -240,9 +296,9 @@ export function criarConexao(p: {
     }
     if (m.tipo === "erro" && m.erro === "limite") esperarMs = m.esperarMs ?? null;
     for (const f of ouvintes) f(m, meta);
-  };
+  }
 
-  socket.onclose = (evento: CloseEvent) => {
+  function aoFechar(evento: CloseEvent) {
     abertura += 1;
     pararVigia();
     if (fechadaPorNos) {
@@ -269,7 +325,9 @@ export function criarConexao(p: {
       }, espera);
     }
     mudar("reconectando", evento.code);
-  };
+  }
+
+  let socket = criarSocket();
 
   return {
     enviar(m) {
@@ -310,6 +368,24 @@ export function criarConexao(p: {
       if (esperaLimite !== undefined && fimEsperaLimite - agora() > 0) return;
       reconectarRespeitandoLimite();
     },
+    tentarAgora() {
+      if (estado === "aberta" || estado === "fechada" || suspensa) return false;
+      if (socket.readyState === ReconnectingWebSocket.CONNECTING) return false;
+      if (fimEsperaLimite > agora()) return false;
+      // a espera de um 4429 que já acabou no relógio (timer atrasado) não derruba o socket novo
+      cancelarEsperaLimite();
+      fimEsperaLimite = 0;
+      // o socket velho sai sem avisar ninguém: nem estado, nem queda, nem `ola` atrasado
+      const velho = socket;
+      velho.onopen = null;
+      velho.onmessage = null;
+      velho.onclose = null;
+      velho.close();
+      abertura += 1;
+      socket = criarSocket();
+      return true;
+    },
+    esperaLimiteAte: () => (fimEsperaLimite > agora() ? fimEsperaLimite : null),
     ouvir(f) {
       ouvintes.add(f);
       return () => ouvintes.delete(f);

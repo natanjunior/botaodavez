@@ -456,6 +456,32 @@ test("ocultar suspende e mostrar retoma a conexão", async () => {
   expect(visivel("ONLINE")).toBe(true);
 });
 
+test("online três vezes com a página visível abre uma conexão só", async () => {
+  // M13: só o `useJogo` escuta o `online`; o `useVisibilidade` da tela não reconecta de novo
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  const { ws } = await noJogo();
+  act(() => ws.fecharDoServidor(1006));
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+  });
+  // menos que os 500 ms da espera do `partysocket`: quem abriu foi o `online`
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 100));
+  });
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  // e a tentativa que o `partysocket` tinha agendado não sai depois
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 700));
+  });
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  const nova = WebSocketFalso.ultima();
+  act(() => nova.abrir());
+  receber(nova, retratoJogo());
+  expect(visivel("ONLINE")).toBe(true);
+});
+
 class TravaFalsa extends EventTarget {
   release = vi.fn(async () => {});
 }
