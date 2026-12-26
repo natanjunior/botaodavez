@@ -11,12 +11,13 @@ import {
   Outlet,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { useEffect } from "react";
 import { AvisoVersao } from "./aparelho/AvisoVersao.tsx";
-import { marcarAppQuebrado } from "./aparelho/versao.ts";
+import { marcarAppQuebrado, useVersaoNova } from "./aparelho/versao.ts";
+import { Aviso } from "./componentes/Aviso.tsx";
+import { Tecla } from "./componentes/Tecla.tsx";
 import { TelaInicio } from "./jogador/TelaInicio.tsx";
 import { TelaJogo } from "./jogador/TelaJogo.tsx";
-import { NOME_PRODUTO } from "./jogador/textos.ts";
+import { ERRO_PROGRAMA, NOME_PRODUTO, RECARREGAR } from "./jogador/textos.ts";
 
 /**
  * Uma rota que lançou erro ao carregar ou desenhar (spec E6 §6.5, D-92): nunca a tela branca. O
@@ -32,17 +33,39 @@ import { NOME_PRODUTO } from "./jogador/textos.ts";
  *    `__vitePreload` resolve `undefined`, e o acesso ao export vira `TypeError`, que vem direto
  *    para cá sem recarregar; o `marcarAppQuebrado` já foi chamado pelo ouvinte.
  *
- * Aqui não há rodada nesta aba: o "Atualize o app" aparece com a ATUALIZAR (que recarrega), a não
- * ser que outra aba esteja numa rodada.
+ * Nos dois caminhos o app já está marcado como quebrado quando o erro chega aqui: pelo ouvinte do
+ * `vite:preloadError` ou pelo `carregarPedaco` em volta de cada `import()` das rotas. Aqui não há
+ * rodada nesta aba: o "Atualize o app" aparece com a ATUALIZAR (que recarrega), a não ser que outra
+ * aba esteja numa rodada.
+ *
+ * Qualquer outro erro é de programa (o código carregou e lançou ao desenhar): o mesmo "Algo deu
+ * errado" do fechamento 4400, com RECARREGAR, sem marcar o app quebrado (D-97).
  */
 function ErroDaRota() {
-  useEffect(() => marcarAppQuebrado(), []);
+  const { appQuebrado } = useVersaoNova();
   return (
     <main className="jogador">
       <h1 className="sr-only">{NOME_PRODUTO}</h1>
-      <AvisoVersao livre semRodada precisaAtualizar={false} />
+      {appQuebrado ? (
+        <AvisoVersao livre semRodada precisaAtualizar={false} />
+      ) : (
+        <Aviso
+          tipo="alerta"
+          texto={ERRO_PROGRAMA}
+          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
+        />
+      )}
     </main>
   );
+}
+
+/** O `import()` de uma rota preguiçosa que, se falhar, marca o app quebrado antes de lançar. */
+function carregarPedaco<T>(importar: () => Promise<T>): () => Promise<T> {
+  return () =>
+    importar().catch((erro: unknown) => {
+      marcarAppQuebrado();
+      throw erro;
+    });
 }
 
 const raiz = createRootRoute({ component: Outlet, errorComponent: ErroDaRota });
@@ -67,19 +90,28 @@ const jogo = createRoute({
 const mesas = createRoute({
   getParentRoute: () => raiz,
   path: "mesa",
-  component: lazyRouteComponent(() => import("./organizador/rotasOrganizador.tsx"), "RotaJogos"),
+  component: lazyRouteComponent(
+    carregarPedaco(() => import("./organizador/rotasOrganizador.tsx")),
+    "RotaJogos",
+  ),
 });
 
 const mesa = createRoute({
   getParentRoute: () => raiz,
   path: "mesa/$codigo",
-  component: lazyRouteComponent(() => import("./organizador/rotasOrganizador.tsx"), "RotaMesa"),
+  component: lazyRouteComponent(
+    carregarPedaco(() => import("./organizador/rotasOrganizador.tsx")),
+    "RotaMesa",
+  ),
 });
 
 const telao = createRoute({
   getParentRoute: () => raiz,
   path: "t/$codigo",
-  component: lazyRouteComponent(() => import("./telao/rotaTelao.tsx"), "RotaTelao"),
+  component: lazyRouteComponent(
+    carregarPedaco(() => import("./telao/rotaTelao.tsx")),
+    "RotaTelao",
+  ),
 });
 
 const arvore = raiz.addChildren([inicio, jogo, mesas, mesa, telao]);

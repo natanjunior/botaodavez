@@ -157,3 +157,48 @@ test("rota que falha ao carregar mostra o aviso de atualizar", async () => {
     vi.resetModules();
   }
 });
+
+test("erro de programa ao desenhar uma rota mostra o erro com RECARREGAR, sem marcar o app quebrado", async () => {
+  // não é um pedaço que sumiu: o código carregou e lançou ao desenhar. "Atualize o app" mentiria,
+  // e o app quebrado acenderia o ATUALIZE O APP nas outras telas da página
+  vi.resetModules();
+  vi.doMock("./jogador/TelaInicio.tsx", () => ({
+    TelaInicio: () => {
+      throw new Error("bug ao desenhar");
+    },
+  }));
+  const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+  const novas = {
+    rotas: await import("./rotas.tsx"),
+    app: await import("./App.tsx"),
+    abas: await import("./aparelho/abas.ts"),
+    versao: await import("./aparelho/versao.ts"),
+    aviso: await import("./aparelho/AvisoVersao.tsx"),
+  };
+  try {
+    render(
+      <novas.app.App
+        roteador={novas.rotas.criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))}
+      />,
+    );
+    expect(
+      await screen.findByText("Algo deu errado. Recarrega a página.", { selector: ".aviso-texto" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+    expect(screen.queryByText("Atualize o app para continuar jogando.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+    // o app não ficou marcado quebrado: o AvisoVersao de outra tela da página segue calado
+    cleanup();
+    const { container } = render(
+      <novas.aviso.AvisoVersao livre semRodada precisaAtualizar={false} />,
+    );
+    expect(container.textContent).toBe("");
+  } finally {
+    cleanup();
+    novas.abas.__zerarAbas();
+    novas.versao.__zerarVersao();
+    erro.mockRestore();
+    vi.doUnmock("./jogador/TelaInicio.tsx");
+    vi.resetModules();
+  }
+});
