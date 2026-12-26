@@ -182,7 +182,15 @@ test("CEN-01 · CEN-02 · CEN-06 · CEN-61 · CEN-28 · CEN-43 · CEN-50 · CEN-
         { timeout: PRAZO_DO_BANCO_MS },
       )
       .toEqual([true]);
+    // Depois do reload, a lista vem do servidor de verdade: espera o GET responder e confere
+    // que o corpo não traz o jogo apagado (a tecla NOVO JOGO aparece antes de a lista chegar)
+    const lida = mesa.waitForResponse(
+      (r) => new URL(r.url()).pathname === "/api/jogos" && r.request().method() === "GET",
+    );
     await mesa.reload();
+    const resposta = await lida;
+    expect(resposta.ok()).toBe(true);
+    expect(await resposta.text()).not.toContain(codigo);
     await expect(tecla(mesa, "NOVO JOGO")).toBeVisible();
     await expect(linhaDoJogo(mesa, codigo)).toHaveCount(0);
   } finally {
