@@ -83,3 +83,48 @@ test("no app instalado não mostra", () => {
     Reflect.deleteProperty(navigator, "standalone");
   }
 });
+
+/** A tecla no pé de uma tela de verdade: um `main` com o bloco da tela antes dela. */
+function NaTela() {
+  return (
+    <main>
+      <section className="bloco">
+        <h2 className="bloco-titulo">SALA</h2>
+      </section>
+      <TeclaInstalar />
+    </main>
+  );
+}
+
+test("no iPhone, depois do FECHAR o foco vai ao título da tela, não ao body", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+  const usuario = userEvent.setup();
+  render(<NaTela />);
+  await usuario.click(screen.getByRole("button", { name: "INSTALAR O APP" }));
+  await usuario.click(screen.getByRole("button", { name: "FECHAR" }));
+  expect(tecla()).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "SALA" }));
+});
+
+test("no Android, a tecla que some depois do prompt leva o foco ao título da tela", async () => {
+  const usuario = userEvent.setup();
+  render(<NaTela />);
+  oferecer("dismissed");
+  await usuario.click(screen.getByRole("button", { name: "INSTALAR O APP" }));
+  expect(tecla()).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "SALA" }));
+});
+
+test("no iPhone, tocar de novo em INSTALAR O APP fecha os passos (aria-expanded)", async () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+  const usuario = userEvent.setup();
+  render(<TeclaInstalar />);
+  const abrir = screen.getByRole("button", { name: "INSTALAR O APP" });
+  await usuario.click(abrir);
+  expect(abrir.getAttribute("aria-expanded")).toBe("true");
+  await usuario.click(abrir);
+  expect(abrir.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByRole("heading", { name: "INSTALAR NO IPHONE" })).toBeNull();
+  // fechar pela própria tecla não é recusar: ela continua lá
+  expect(tecla()).not.toBeNull();
+});
