@@ -4,15 +4,15 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { ALFABETO_CODIGO } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
-import { criarJogoE2e } from "../jogador/mesa.ts";
 import {
   abrirMesaNaPagina,
   abrirTelao,
   entrarComoOrganizador,
   linkDoTelaoE2e,
   test,
-} from "./apoio-mesa.ts";
-import { criarRobo } from "./robo.ts";
+} from "../comum/apoio-mesa.ts";
+import { criarJogoE2e } from "../comum/mesa.ts";
+import { criarRobo } from "../comum/robo.ts";
 
 /** A mesa de um jogo, com o código na URL. */
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);

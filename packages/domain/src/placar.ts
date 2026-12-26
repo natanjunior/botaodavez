@@ -63,6 +63,22 @@ export function placar(estado: EstadoJogo): ItemPlacar[] {
   );
 }
 
+/**
+ * A posição de cada linha de um placar já ordenado, em classificação de competição (D-91):
+ * mesmas vitórias e mesmo melhor tempo dividem a posição ("1º, 1º, 3º").
+ */
+export function posicoesDoPlacar(
+  itens: readonly { vitorias: number; melhorMs: number | null }[],
+): number[] {
+  const posicoes: number[] = [];
+  for (const [i, item] of itens.entries()) {
+    const anterior = itens[i - 1];
+    const empatou = anterior?.vitorias === item.vitorias && anterior.melhorMs === item.melhorMs;
+    posicoes.push(empatou ? (posicoes[i - 1] ?? i + 1) : i + 1);
+  }
+  return posicoes;
+}
+
 /** Crescente, com quem não tem tempo por último. */
 function compararTempos(a: number | null, b: number | null): number {
   if (a === null || b === null) return Number(a === null) - Number(b === null);

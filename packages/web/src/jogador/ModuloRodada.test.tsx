@@ -56,7 +56,7 @@ function montar(p: { foraDesta?: boolean; rodada?: Partial<RodadaVisivel> } = {}
   memoriaDe(CODIGO).chegadaDaRodada.set(r.id, performance.now());
   const enviar = vi.fn(() => true);
   const tocar = vi.fn();
-  render(
+  const modulo = (
     <ModuloRodada
       codigo={CODIGO}
       retrato={retratoJogo(r)}
@@ -64,9 +64,18 @@ function montar(p: { foraDesta?: boolean; rodada?: Partial<RodadaVisivel> } = {}
       foraDesta={p.foraDesta ?? false}
       jogo={{ enviar, ultimaRecusa: null }}
       tocar={tocar}
-    />,
+    />
   );
-  return { enviar, tocar };
+  let desenhado = render(modulo);
+  /** Sai da tela e volta, como ao navegar para fora e voltar, `foraMs` depois. */
+  function remontar(foraMs: number) {
+    desenhado.unmount();
+    act(() => {
+      vi.advanceTimersByTime(foraMs);
+    });
+    desenhado = render(modulo);
+  }
+  return { enviar, tocar, remontar };
 }
 
 const botao = () => screen.getByRole("button");
@@ -183,4 +192,36 @@ test("CEN-58 · ESPERA, JÁ! e APERTOU são textos distintos", () => {
 test("o botão recebe o foco ao montar", () => {
   montar();
   expect(document.activeElement).toBe(botao());
+});
+
+test("remontar no verde usa o carimbo guardado e não mede menos", () => {
+  const { enviar, remontar } = montar();
+  ateOVerde();
+  const verde = performance.now();
+  remontar(300);
+  // já volta verde: um toque antes do primeiro quadro não pode queimar
+  expect(screen.getByRole("button", { name: "JÁ!" })).toBeDefined();
+  act(() => {
+    vi.advanceTimersByTime(100);
+  });
+  apertar(verde + 400);
+  expect(enviar).toHaveBeenCalledWith({
+    tipo: "responder",
+    rodadaId: "r1",
+    resposta: { tipo: "tempo", ms: 400 },
+  });
+});
+
+test("remontar no verde: o limite do não apertou conta do carimbo guardado", () => {
+  const { enviar, remontar } = montar();
+  ateOVerde();
+  remontar(3000);
+  act(() => {
+    vi.advanceTimersByTime(7000);
+  });
+  expect(enviar).toHaveBeenCalledWith({
+    tipo: "responder",
+    rodadaId: "r1",
+    resposta: { tipo: "naoApertou" },
+  });
 });

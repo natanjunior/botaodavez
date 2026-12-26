@@ -3,10 +3,9 @@
  * o celular pediria, e a mesa responde pelas teclas da tela.
  */
 import { expect, type Page } from "@playwright/test";
-import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "./apoio-mesa.ts";
-import { criarRobo } from "./robo.ts";
-
-const tecla = (page: Page, nome: string) => page.getByRole("button", { name: nome, exact: true });
+import { entrarPelaMesa, linhaDoJogador, mesaNova, test } from "../comum/apoio-mesa.ts";
+import { criarRobo } from "../comum/robo.ts";
+import { escalados, tecla } from "../comum/seletores.ts";
 
 const tituloDosPedidos = (page: Page) =>
   page.getByRole("heading", { level: 2, name: /^PEDIDOS PARA ENTRAR/ });
@@ -83,9 +82,8 @@ test("CEN-17 · pedido no meio da rodada aparece, é aceito e não entra na roda
 
   const zeca = await entrarPelaMesa(page, codigo, "Zeca");
 
-  const escalados = page.getByRole("list", { name: "ESCALADOS", exact: true });
-  await expect(escalados.getByRole("listitem")).toHaveCount(2);
-  await expect(escalados.getByTitle("Zeca", { exact: true })).toHaveCount(0);
+  await expect(escalados(page).getByRole("listitem")).toHaveCount(2);
+  await expect(escalados(page).getByTitle("Zeca", { exact: true })).toHaveCount(0);
   // a rodada segue, e ele assiste: não está entre os escalados
   await zeca.esperar(
     (r) =>
@@ -98,5 +96,5 @@ test("CEN-17 · pedido no meio da rodada aparece, é aceito e não entra na roda
   await tecla(page, "PARAR").click();
   await tecla(page, "ESCALAR Zeca").click();
   await expect(tecla(page, "REMOVER Zeca")).toBeVisible();
-  await expect(escalados.getByTitle("Zeca", { exact: true })).toBeVisible();
+  await expect(escalados(page).getByTitle("Zeca", { exact: true })).toBeVisible();
 });

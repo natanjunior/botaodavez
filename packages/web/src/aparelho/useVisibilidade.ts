@@ -1,11 +1,10 @@
 import { useEffect, useRef } from "react";
 
-/** Avisa quando a página some, quando volta e quando a rede volta com ela à vista (D-48). */
-export function useVisibilidade(p: {
-  aoOcultar(): void;
-  aoMostrar(): void;
-  aoVoltarARede?: () => void;
-}): void {
+/**
+ * Avisa quando a página some e quando volta (D-48). A volta da rede (`online`) é do `useJogo`,
+ * um ouvinte só por tela (E6, M13).
+ */
+export function useVisibilidade(p: { aoOcultar(): void; aoMostrar(): void }): void {
   // os callbacks são lidos na hora do evento: os ouvintes não são reinstalados a cada render
   const atual = useRef(p);
   atual.current = p;
@@ -20,18 +19,13 @@ export function useVisibilidade(p: {
     const aoMostrarPagina = (e: PageTransitionEvent) => {
       if (e.persisted) atual.current.aoMostrar();
     };
-    const aoFicarEmLinha = () => {
-      if (document.visibilityState === "visible") atual.current.aoVoltarARede?.();
-    };
     document.addEventListener("visibilitychange", aoMudar);
     window.addEventListener("pagehide", aoSairDaPagina);
     window.addEventListener("pageshow", aoMostrarPagina);
-    window.addEventListener("online", aoFicarEmLinha);
     return () => {
       document.removeEventListener("visibilitychange", aoMudar);
       window.removeEventListener("pagehide", aoSairDaPagina);
       window.removeEventListener("pageshow", aoMostrarPagina);
-      window.removeEventListener("online", aoFicarEmLinha);
     };
   }, []);
 }

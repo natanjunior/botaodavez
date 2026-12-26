@@ -329,3 +329,25 @@ test("sem conexão, RENOMEAR, SALVAR e ENCERRAR travam com o motivo", async () =
   expect(screen.getAllByText(motivo)).toHaveLength(2);
   expect(props.comandar).not.toHaveBeenCalled();
 });
+
+test("E5 T9 · FECHAR tira o link do telão do DOM", async () => {
+  await montar();
+  await tocar("COPIAR LINK DO TELÃO");
+  expect(document.body.innerHTML).toContain(SEGREDO);
+  await tocar("FECHAR");
+  expect(screen.queryByText(LINK)).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "LINK DO TELÃO" })).toBeNull();
+  expect(document.body.innerHTML).not.toContain(SEGREDO);
+  expect(semTecla("FECHAR")).toBeNull();
+  // o foco não cai no `body` junto com a tecla
+  expect(document.activeElement).toBe(tecla("COPIAR LINK DO TELÃO"));
+});
+
+test("depois de FECHAR, ABRIR TELÃO continua abrindo o link", async () => {
+  const abrir = vi.spyOn(window, "open").mockReturnValue(null);
+  await montar();
+  await tocar("COPIAR LINK DO TELÃO");
+  await tocar("FECHAR");
+  await tocar("ABRIR TELÃO");
+  expect(abrir).toHaveBeenCalledWith(LINK, "_blank", "noopener,noreferrer");
+});

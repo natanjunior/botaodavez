@@ -5,7 +5,7 @@
 import type { MensagemServidor, Resposta, Retrato } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
 import { novoSegredo } from "../../packages/server/src/aleatorio.ts";
 import { type ClienteTeste, conectar } from "../../packages/server/src/teste/cliente-ws.ts";
-import { ORIGEM_E2E, WS_E2E } from "../jogador/constantes.ts";
+import { ORIGEM_E2E, WS_E2E } from "./constantes.ts";
 
 const PRAZO_PADRAO_MS = 10_000;
 

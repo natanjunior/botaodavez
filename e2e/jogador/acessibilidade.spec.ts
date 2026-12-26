@@ -1,7 +1,10 @@
-/** Acessibilidade da rodada nos dois esquemas (CEN-59) e a trava de tela do escalado (CEN-60). */
+/**
+ * Acessibilidade do celular em cada tela e estado (CEN-58, 59; spec E6 §6.7), nos dois esquemas e
+ * no alto contraste do Windows (`forcedColors`, só no Chromium), e a trava de tela do escalado
+ * (CEN-60). Violação de qualquer impacto entra na lista (D-88).
+ */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import {
   entrarNoJogo,
@@ -13,31 +16,14 @@ import {
   test,
   tocarBotao,
   WAKE_LOCK_REAL,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "./mesa.ts";
+} from "../comum/apoio-jogo.ts";
+import { type Esquema, errosDoAxe, esquema, TAGS_DO_AXE } from "../comum/axe.ts";
+import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
+import { apoio, esperarVerde, tecla, titulo } from "../comum/seletores.ts";
 
 test.beforeEach(({ browserName }) => {
   test.slow(browserName === "webkit", "WebKit, axe e o relógio da rodada");
 });
-
-/** O corpo do aparelho em cada esquema (D-36): bege no claro, chumbo no escuro. */
-const FUNDO = { light: "rgb(191, 170, 136)", dark: "rgb(44, 46, 50)" } as const;
-
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-
-type Esquema = "light" | "dark";
-
-/** Troca o esquema do sistema e espera o corpo do aparelho mudar de cor. */
-async function esquema(page: Page, colorScheme: Esquema): Promise<void> {
-  await page.emulateMedia({ colorScheme });
-  await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[colorScheme]);
-}
-
-/** Erros do axe (WCAG 2 A e AA) na página inteira, no esquema em vigor. */
-async function errosDoAxe(page: Page, momento: string): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  return violations.map((v) => `${momento}: ${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`);
-}
 
 /** O axe-core que o `@axe-core/playwright` usa (o pnpm não o expõe na raiz). */
 const FONTE_DO_AXE = readFileSync(
@@ -48,38 +34,56 @@ const FONTE_DO_AXE = readFileSync(
 type AxeNaPagina = {
   run(
     contexto: Element,
-    opcoes: { runOnly: { type: "tag"; values: string[] } },
+    opcoes: {
+      runOnly: { type: "tag"; values: string[] };
+      rules: Record<string, { enabled: boolean }>;
+    },
   ): Promise<{ violations: { id: string; nodes: { target: unknown[] }[] }[] }>;
 };
 
 /**
- * Espera o amarelo e analisa o bloco da rodada no mesmo instante, dentro da página: o amarelo do
- * e2e dura 1,5 s, e o `AxeBuilder` (que injeta o axe a cada análise e conversa com o teste a cada
- * passo) não cabe nele no WebKit. O axe já está na página (`addScriptTag`); a análise só vale se
- * o botão ainda mostrar ESPERA no fim dela.
+ * Espera o botão da rodada mostrar `texto` e analisa no mesmo instante, dentro da página: o
+ * amarelo do e2e dura 1,5 s e o verde 10 s, e o `AxeBuilder` (que injeta o axe a cada análise e
+ * conversa com o teste a cada passo) não cabe no amarelo no WebKit nem, com a suíte inteira
+ * rodando, nas quatro análises do verde. O axe já está na página (`addScriptTag`); no ESPERA
+ * analisa o bloco da rodada (a página em volta é a do verde), no JÁ! a página inteira. A análise
+ * só vale se o botão ainda mostrar `texto` no fim dela.
  */
-async function errosNoAmarelo(page: Page, momento: string): Promise<string[]> {
-  const { erros, aindaEspera } = await page.evaluate(
-    async ({ tags }) => {
+async function errosNoBotao(
+  page: Page,
+  texto: "ESPERA" | "JÁ!",
+  momento: string,
+  { semContraste }: { semContraste: boolean },
+): Promise<string[]> {
+  const { erros, aindaNele } = await page.evaluate(
+    async ({ tags, semContraste, esperado }) => {
       const axe = (window as unknown as { axe: AxeNaPagina }).axe;
-      const texto = () =>
+      const agora = () =>
         document.querySelector("button.botao-rodada .botao-rodada-texto")?.textContent ?? null;
       const inicio = performance.now();
-      while (texto() !== "ESPERA") {
-        if (performance.now() - inicio > 10_000) throw new Error("O amarelo não apareceu");
+      while (agora() !== esperado) {
+        if (performance.now() - inicio > 15_000) throw new Error(`${esperado} não apareceu`);
         await new Promise(requestAnimationFrame);
       }
-      const bloco = document.querySelector("button.botao-rodada")?.closest("section");
-      if (bloco == null) throw new Error("Sem o bloco da rodada");
-      const { violations } = await axe.run(bloco, { runOnly: { type: "tag", values: tags } });
+      const alvo =
+        esperado === "ESPERA"
+          ? document.querySelector("button.botao-rodada")?.closest("section")
+          : document.documentElement;
+      if (alvo == null) throw new Error("Sem o bloco da rodada");
+      // no alto contraste o contraste é do sistema (o `analisar` do `comum/axe.ts` explica)
+      const rules = semContraste ? { "color-contrast": { enabled: false } } : {};
+      const { violations } = await axe.run(alvo, {
+        runOnly: { type: "tag", values: tags },
+        rules,
+      });
       return {
         erros: violations.map((v) => `${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`),
-        aindaEspera: texto() === "ESPERA",
+        aindaNele: agora() === esperado,
       };
     },
-    { tags: ["wcag2a", "wcag2aa"] },
+    { tags: TAGS_DO_AXE, semContraste, esperado: texto },
   );
-  expect(aindaEspera, `a análise do ESPERA (${momento}) passou do amarelo`).toBe(true);
+  expect(aindaNele, `a análise do ${texto} (${momento}) passou do estado`).toBe(true);
   return erros.map((e) => `${momento}: ${e}`);
 }
 
@@ -92,33 +96,184 @@ async function roboNaSala(mesa: Mesa, codigo: string, nome: string) {
   return robo;
 }
 
-test("CEN-59 · rodada em claro e em escuro sem erro do axe", async ({ browser }) => {
+const axe = (page: Page, tela: string) => errosDoAxe(page, tela, { contrasteForcado: true });
+
+/** O texto à vista de um aviso; a região viva ao lado o repete. */
+const aviso = (page: Page, texto: string) => page.locator(".aviso-texto", { hasText: texto });
+
+/** Ana num celular e o Pedro robô, os dois na sala e escalados. */
+async function anaEPedroEscalados(browser: Parameters<typeof jogadorNaSala>[0]) {
   const codigo = await criarJogoE2e();
   const mesa = await abrirMesa(codigo);
   const ana = await jogadorNaSala(browser, mesa, codigo, "Ana");
-  await ana.addScriptTag({ content: FONTE_DO_AXE });
   const pedro = await roboNaSala(mesa, codigo, "Pedro");
   await mesa.escalar(["Ana", "Pedro"]);
   await expect(titulo(ana)).toHaveText("VOCÊ FOI ESCALADO!");
+  return { mesa, ana, pedro };
+}
+
+const idDaRodada = (mesa: Mesa) => mesa.retrato().rodada?.id ?? "";
+
+test("CEN-58, 59 · entrar vazio, com erro, com nome guardado e sem internet", async ({ page }) => {
+  test.slow();
+  const erros: string[] = [];
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeVisible();
+  erros.push(...(await axe(page, "entrar vazio")));
+
+  await page.getByRole("textbox", { name: "Código do jogo" }).fill("ZZZZZ");
+  await tecla(page, "ENTRAR").click();
+  await expect(page.getByText("Não achamos esse jogo. Confere o código?")).toBeVisible();
+  erros.push(...(await axe(page, "entrar com erro")));
+
+  // o perfil guardado num jogo aparece no jogo seguinte
+  await entrarNoJogo(page, await criarJogoE2e(), "Vó Maria");
+  await page.goto(`/${await criarJogoE2e()}`);
+  await expect(page.getByRole("textbox", { name: "NOME" })).toHaveValue("Vó Maria");
+  erros.push(...(await axe(page, "entrar com nome guardado")));
+
+  await page.context().setOffline(true);
+  await expect(aviso(page, "Sem internet")).toBeVisible();
+  erros.push(...(await axe(page, "entrar sem internet")));
+  await page.context().setOffline(false);
+
+  expect(erros).toEqual([]);
+});
+
+test("CEN-58, 59 · aguardando, recusado, sala, escalado e espectador", async ({ browser }) => {
+  test.slow();
+  const erros: string[] = [];
+  const codigo = await criarJogoE2e();
+  const mesa = await abrirMesa(codigo);
+  const ana = await paginaDoAparelho(browser);
+  await prepararSonda(ana);
+  await entrarNoJogo(ana, codigo, "Ana");
+  erros.push(...(await axe(ana, "aguardando")));
+
+  await mesa.esperar((r) => r.pedidos.some((p) => p.nome === "Ana"));
+  await mesa.recusar("Ana");
+  await expect(aviso(ana, "O organizador não aceitou sua entrada")).toBeVisible();
+  erros.push(...(await axe(ana, "recusado")));
+
+  await tecla(ana, "ENTRAR").click();
+  await expect(ana.getByText("Aguardando o organizador aceitar…", { exact: true })).toBeVisible();
+  await mesa.esperar((r) => r.pedidos.some((p) => p.nome === "Ana"));
+  await mesa.aceitar("Ana");
+  await expect(ana.getByText("ONLINE", { exact: true })).toBeVisible();
+  erros.push(...(await axe(ana, "sala")));
+
+  const pedro = await roboNaSala(mesa, codigo, "Pedro");
+  const bia = await roboNaSala(mesa, codigo, "Bia");
+  await mesa.escalar(["Ana", "Pedro"]);
+  await expect(titulo(ana)).toHaveText("VOCÊ FOI ESCALADO!");
+  erros.push(...(await axe(ana, "escalado")));
+
+  // espectador: a rodada é do Pedro e da Bia, que caem logo depois do JOGAR (a trava do servidor
+  // só corta quem está online: a rodada fica em andamento)
+  await mesa.escalar(["Pedro", "Bia"]);
+  await expect(ana.getByRole("heading", { name: "SALA", exact: true })).toBeVisible();
+  await mesa.jogar();
+  pedro.fechar();
+  bia.fechar();
+  await expect(ana.getByRole("heading", { name: "RODADA 1", exact: true })).toBeVisible();
+  await expect(ana.getByRole("list", { name: "RIVAIS" }).getByRole("listitem")).toHaveCount(2);
+  await expect(ana.locator(".botao-rodada")).toHaveCount(0);
+  erros.push(...(await axe(ana, "espectador")));
+  expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
+
+  expect(erros).toEqual([]);
+  mesa.fechar();
+});
+
+test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) => {
+  test.slow();
+  const { mesa, ana, pedro } = await anaEPedroEscalados(browser);
+  await ana.addScriptTag({ content: FONTE_DO_AXE });
   const erros: string[] = [];
 
-  // uma rodada em cada esquema; o Pedro (sem navegador) queima, a Ana toca no verde e vence
-  for (const colorScheme of ["light", "dark"] as const) {
-    await esquema(ana, colorScheme);
-    erros.push(...(await errosDoAxe(ana, `${colorScheme} antes do jogar`)));
-
-    // ESPERA: a análise do bloco da rodada corre dentro do amarelo (a página em volta é a das
-    // análises de antes e de depois)
-    const amarelo = errosNoAmarelo(ana, `${colorScheme} espera`);
-    await mesa.jogar();
-    pedro.responder(mesa.retrato().rodada?.id ?? "", { tipo: "queimou" });
-    erros.push(...(await amarelo));
-
-    await noBotao(ana, "JÁ!", { tocar: true });
-    await expect(titulo(ana)).toHaveText("ANA VENCEU!");
-    await expect(ana.getByRole("list", { name: "ORDEM DE CHEGADA" })).toBeVisible();
-    erros.push(...(await errosDoAxe(ana, `${colorScheme} resultado`)));
+  // ESPERA e JÁ!: uma rodada por modo, com a análise do bloco da rodada dentro do amarelo e a da
+  // página inteira dentro do verde. O Pedro queima; a Ana toca no verde depois da análise e vence
+  const modos: { colorScheme: Esquema; forcado: boolean }[] = [
+    { colorScheme: "light", forcado: false },
+    { colorScheme: "dark", forcado: false },
+  ];
+  if (browserName === "chromium") {
+    modos.push({ colorScheme: "light", forcado: true }, { colorScheme: "dark", forcado: true });
   }
+  for (const { colorScheme, forcado } of modos) {
+    // o `esquema` confere o fundo do aparelho, que o alto contraste troca: ele vem depois
+    await ana.emulateMedia({ forcedColors: null });
+    await esquema(ana, colorScheme);
+    if (forcado) await ana.emulateMedia({ forcedColors: "active" });
+    const rotulo = `espera ${colorScheme}${forcado ? " alto contraste" : ""}`;
+    const amarelo = errosNoBotao(ana, "ESPERA", rotulo, { semContraste: forcado });
+    await mesa.jogar();
+    pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
+    erros.push(...(await amarelo));
+    const verde = rotulo.replace("espera", "verde");
+    erros.push(...(await errosNoBotao(ana, "JÁ!", verde, { semContraste: forcado })));
+    await tocarBotao(ana);
+    await expect(titulo(ana)).toHaveText("ANA VENCEU!");
+  }
+  await ana.emulateMedia({ forcedColors: null });
+
+  // QUEIMOU!: a rodada espera o Pedro, que só responde depois das análises
+  const queimar = noBotao(ana, "ESPERA", { tocar: true });
+  await mesa.jogar();
+  await queimar;
+  await expect(tecla(ana, "QUEIMOU!")).toBeVisible();
+  erros.push(...(await axe(ana, "queimou")));
+  expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
+  pedro.responder(idDaRodada(mesa), { tipo: "tempo", ms: 500 });
+  await expect(titulo(ana)).toHaveText("PEDRO VENCEU!");
+
+  expect(erros).toEqual([]);
+  pedro.fechar();
+  mesa.fechar();
+});
+
+test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", async ({
+  browser,
+}) => {
+  test.slow();
+  const { mesa, ana, pedro } = await anaEPedroEscalados(browser);
+  const erros: string[] = [];
+
+  // vencedor: o Pedro queima e a Ana toca no verde
+  await mesa.jogar();
+  pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
+  await noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
+  await expect(titulo(ana)).toHaveText("ANA VENCEU!");
+  await expect(ana.getByRole("list", { name: "ORDEM DE CHEGADA" })).toBeVisible();
+  erros.push(...(await axe(ana, "resultado com vencedor")));
+
+  // empate pendente: o Pedro responde o mesmo tempo da Ana
+  await mesa.jogar();
+  const rodadaId = idDaRodada(mesa);
+  await esperarVerde(ana);
+  await tocarBotao(ana);
+  const idAna = mesa.idDe("Ana");
+  const comAna = await mesa.esperar((r) => r.rodada?.respostas[idAna]?.tipo === "tempo");
+  const resposta = comAna.rodada?.respostas[idAna];
+  pedro.responder(rodadaId, { tipo: "tempo", ms: resposta?.tipo === "tempo" ? resposta.ms : 0 });
+  await mesa.esperar((r) => r.empate !== null);
+  await expect(titulo(ana)).toHaveText("EMPATE!");
+  await expect(apoio(ana)).toContainText("O organizador vai decidir");
+  erros.push(...(await axe(ana, "empate pendente")));
+
+  // ninguém: os dois queimam
+  await mesa.dividir();
+  await expect(titulo(ana)).toHaveText("OS DOIS GANHAM!");
+  const queimar = noBotao(ana, "ESPERA", { tocar: true });
+  await mesa.jogar();
+  await queimar;
+  pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
+  await expect(titulo(ana)).toHaveText("NINGUÉM VENCEU");
+  erros.push(...(await axe(ana, "ninguém venceu")));
+
+  await mesa.encerrar();
+  await expect(titulo(ana)).toHaveText("FIM DE JOGO!");
+  erros.push(...(await axe(ana, "FIM")));
 
   expect(erros).toEqual([]);
   pedro.fechar();

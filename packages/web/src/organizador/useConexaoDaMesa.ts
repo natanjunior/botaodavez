@@ -2,6 +2,7 @@ import { FECHAMENTO, type MensagemCliente } from "@bdv/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { olaDaMesa } from "../conexao/ola.ts";
 import { type ErroContado, type Jogo, useJogo } from "../conexao/useJogo.ts";
+import { type SemConexao, useSemConexao } from "../conexao/useSemConexao.ts";
 import { chaveDaMesa, memoriaDe, registrarRetrato } from "../jogador/memoriaDaPagina.ts";
 import { PRAZO_JWT_MS } from "./constantesSessao.ts";
 import { destinoDaRecusa } from "./recusas.ts";
@@ -30,6 +31,12 @@ export type ConexaoDaMesa = {
    * primeiro retrato o `ola` assíncrono pode não ter saído, e o `enviar` devolveria `false`.
    */
   conectada: boolean;
+  /**
+   * A T11 da mesa (spec E6 §6.6): a situação `"conectando"` passa pela mesma regra das outras
+   * telas com jogo. No N1 da E5 (o `jwt()` nulo por rede), o `ola` rejeita e a conexão tenta de
+   * novo sem nunca um retrato: aos 10 s, a T11 no lugar do "Carregando…" para sempre.
+   */
+  semConexao: SemConexao;
 };
 
 /**
@@ -63,8 +70,11 @@ export function useConexaoDaMesa(p: {
   const { codigo, WebSocket, urlServidor } = p;
   const sessao = useRef(p.sessao);
   sessao.current = p.sessao;
-  /** Já houve um 4401 (e a renovação) desde o último retrato: o próximo sai da sessão. */
+  /** Um 4401 já rendeu um JWT novo e nenhum retrato veio depois: o próximo sai da sessão. */
   const renovouSemRetrato = useRef(false);
+  /** Para a renovação que só responde depois de um retrato não marcar o que já passou. */
+  const retratos = useRef(0);
+  const [aviso, setAviso] = useState<string | null>(null);
   const [retratoNestaConexao, setRetratoNestaConexao] = useState(false);
   const ola = useMemo(() => olaDaMesa({ jwt: () => sessao.current.jwt(PRAZO_JWT_MS) }), []);
 
@@ -74,7 +84,10 @@ export function useConexaoDaMesa(p: {
     aoRetrato(r, meta) {
       registrarRetrato(memoriaDe(chaveDaMesa(codigo)), r, meta);
       renovouSemRetrato.current = false;
+      retratos.current += 1;
       setRetratoNestaConexao(true);
+      // O "Sem conexão" de um envio perdido não vale mais com a conexão de volta.
+      setAviso((a) => (a === SEM_CONEXAO ? null : a));
     },
     aoMudarEstado(e, codigoFechamento) {
       if (e !== "aberta") setRetratoNestaConexao(false);
@@ -84,16 +97,22 @@ export function useConexaoDaMesa(p: {
         sessao.current.sair().catch(() => {});
         return;
       }
-      renovouSemRetrato.current = true;
       // `null` não sai daqui: com erro de credencial a própria `renovar()` já saiu; sem rede, a
-      // sessão continua e a conexão tenta de novo (com a espera mínima do `olaDaMesa`).
-      sessao.current.renovar().catch(() => {});
+      // sessão continua, a conexão tenta de novo (com a espera mínima do `olaDaMesa`) e o próximo
+      // 4401 renova outra vez. Só um JWT na mão conta como renovação feita.
+      const antes = retratos.current;
+      sessao.current
+        .renovar()
+        .then((jwt) => {
+          if (jwt !== null && retratos.current === antes) renovouSemRetrato.current = true;
+        })
+        .catch(() => {});
     },
     ...(WebSocket === undefined ? {} : { WebSocket }),
     ...(urlServidor === undefined ? {} : { urlServidor }),
   });
 
-  const [aviso, setAviso] = useState<string | null>(null);
+  const semConexao = useSemConexao(jogo);
   const [nomeInvalido, setNomeInvalido] = useState<number | null>(null);
   /** O `n` da última recusa no instante do último envio; `null` antes de qualquer comando. */
   const marca = useRef<number | null>(null);
@@ -132,6 +151,7 @@ export function useConexaoDaMesa(p: {
     recusaGenerica: aviso,
     nomeInvalido,
     conectada: jogo.estado === "aberta" && retratoNestaConexao,
+    semConexao,
   };
 }
 

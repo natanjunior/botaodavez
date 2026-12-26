@@ -13,6 +13,7 @@ import {
 } from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { ApiJogos } from "./api.ts";
@@ -121,7 +122,10 @@ beforeEach(() => {
   trocarSessaoDaPagina(SESSAO);
 });
 
-afterEach(() => trocarSessaoDaPagina(null));
+afterEach(() => {
+  vi.useRealTimers();
+  trocarSessaoDaPagina(null);
+});
 
 test("Carregando… antes do primeiro retrato", async () => {
   await montar();
@@ -188,6 +192,7 @@ test("retrato fim troca o rack pelo FIM DE JOGO", async () => {
       tipo: "fim",
       nomeJogo: "Natal 2026",
       placar: [itemPlacar("ana", "Ana", 1, 287)],
+      posicoes: [1],
       melhorDaNoite: {
         participacaoId: "ana",
         nome: "Ana",
@@ -218,6 +223,31 @@ test("placar com 0 vitórias e o melhor tempo", async () => {
   expect(linhas.map(legivel)).toEqual(["1ºAna1 vitória · melhor 0,287", "2ºPedro0 vitórias"]);
 });
 
+test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
+  const { ws } = await montar();
+  receber(
+    ws,
+    envelope(
+      retratoJogo({
+        placar: [
+          itemPlacar("ana", "Ana", 2, 300),
+          itemPlacar("maria", "Vó Maria", 2, 300),
+          itemPlacar("pedro", "Pedro", 1, 250),
+        ],
+      }),
+    ),
+  );
+  const lateral = document.querySelector(".rack-lateral") as HTMLElement;
+  const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
+    "listitem",
+  );
+  expect(linhas.map(legivel)).toEqual([
+    "1ºAna2 vitórias · melhor 0,300",
+    "1ºVó Maria2 vitórias · melhor 0,300",
+    "3ºPedro1 vitória · melhor 0,250",
+  ]);
+});
+
 test("placar vazio diz Ninguém entrou ainda", async () => {
   const { ws } = await montar();
   receber(ws, envelope());
@@ -231,4 +261,176 @@ test("o cabeçalho mostra o nome do jogo do retrato", async () => {
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal 2026");
   receber(ws, envelope(retratoJogo({ nomeJogo: "Natal da família" })));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal da família");
+});
+
+test("a mesa não mostra o aviso com rodada em andamento", async () => {
+  marcarVersaoNova();
+  const versaoNova = "Tem versão nova do Botão da Vez.";
+  const { ws } = await montar();
+  receber(ws, envelope());
+  const aviso = screen.getByText(versaoNova, AVISO);
+  // no topo, antes do rack
+  expect(
+    aviso.compareDocumentPosition(rack() as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  const rodada = {
+    id: "r1",
+    numero: 1,
+    estado: "emAndamento" as const,
+    duracaoAmareloMs: 1500,
+    escalados: [],
+    respondeu: [],
+    respostas: {},
+    resultado: null,
+    desempateDe: null,
+  };
+  receber(ws, envelope(retratoJogo({ rodada })));
+  expect(screen.queryByText(versaoNova, AVISO)).toBeNull();
+  expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+  receber(ws, envelope(retratoJogo({ rodada: { ...rodada, estado: "fechada" } })));
+  expect(screen.getByText(versaoNova, AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+// ── T11 da mesa e o N1 da E5 (spec E6 §6.6) ──
+
+/** O relógio falso desde a montagem: o prazo de 10 s conta dela. Sem `waitFor` daqui em diante. */
+function relogioDoPrazo() {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+  });
+}
+
+async function andar(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+/** A mesa com a sessão dada, sem `waitFor` (o relógio é falso). */
+async function montarComRelogio(sessao: Sessao = SESSAO) {
+  const raiz = createRootRoute({
+    component: () => (
+      <PaginaOrganizador voltar>
+        <TelaMesa
+          codigo="K7M4Q"
+          sessao={sessao}
+          api={apiFalsa()}
+          urlServidor="http://localhost:8787"
+          WebSocket={WebSocketFalso as unknown as typeof WebSocket}
+        />
+      </PaginaOrganizador>
+    ),
+  });
+  const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
+  render(<RouterProvider router={createRouter({ routeTree: raiz, history })} />);
+  for (let i = 0; i < 100 && WebSocketFalso.instancias.length === 0; i++) await andar(50);
+  expect(WebSocketFalso.instancias).toHaveLength(1);
+  return WebSocketFalso.ultima();
+}
+
+/** A caixa da T11 (o cabeçalho da página também tem um SAIR). */
+const t11 = () => document.querySelector<HTMLElement>(".sem-conexao");
+
+test("N1 · mesa com jwt nulo por rede mostra a T11 aos 10 s com TENTAR AGORA e SAIR", async () => {
+  relogioDoPrazo();
+  const inicio = Date.now();
+  const sair = vi.fn(async () => {});
+  const semRede: Sessao = { ...SESSAO, jwt: async () => null, sair };
+  trocarSessaoDaPagina(semRede);
+  await montarComRelogio(semRede);
+  // o socket abre, o `olaDaMesa` rejeita aos 3 s e a conexão tenta de novo, sem nunca um retrato
+  while (Date.now() < inicio + 9_900) {
+    const ws = WebSocketFalso.ultima();
+    if (ws.readyState === WebSocketFalso.CONNECTING) act(() => ws.abrir());
+    await andar(100);
+  }
+  expect(WebSocketFalso.instancias.length).toBeGreaterThan(1);
+  expect(t11()).toBeNull();
+  expect(screen.getByText("Carregando…")).toBeDefined();
+  await andar(100);
+  const caixa = t11();
+  expect(caixa).not.toBeNull();
+  const titulo = caixa?.querySelector(".mensagem-titulo")?.textContent;
+  expect(titulo).toBe("SEM CONEXÃO");
+  expect(caixa?.querySelector(".mensagem-apoio")?.textContent).toBe(
+    "Confere a internet deste computador. O jogo volta sozinho quando a internet voltar.",
+  );
+  expect(within(caixa as HTMLElement).getByRole("button", { name: "TENTAR AGORA" })).toBeDefined();
+  const teclaSair = within(caixa as HTMLElement).getByRole("button", { name: "SAIR" });
+  act(() => teclaSair.click());
+  expect(sair).toHaveBeenCalledTimes(1);
+});
+
+test("4401 com renovação e retrato logo depois não mostra a T11", async () => {
+  relogioDoPrazo();
+  const renovar = vi.fn(async () => "jwt-2");
+  const sessao: Sessao = { ...SESSAO, renovar };
+  trocarSessaoDaPagina(sessao);
+  const ws = await montarComRelogio(sessao);
+  act(() => ws.abrir());
+  await andar();
+  act(() => ws.fecharDoServidor(4401));
+  expect(renovar).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 100 && WebSocketFalso.instancias.length < 2; i++) await andar(100);
+  const nova = WebSocketFalso.ultima();
+  act(() => nova.abrir());
+  await andar();
+  expect(t11()).toBeNull();
+  act(() => nova.receber(envelope()));
+  await andar(12_000);
+  expect(t11()).toBeNull();
+  expect(rack()).not.toBeNull();
+});
+
+test("jogo apagado continua no aviso depois de 10 s", async () => {
+  relogioDoPrazo();
+  const ws = await montarComRelogio();
+  act(() => ws.abrir());
+  await andar();
+  act(() => ws.fecharDoServidor(4410));
+  await andar(10_000);
+  expect(screen.getByText("Esse jogo foi apagado.", AVISO)).toBeDefined();
+  expect(t11()).toBeNull();
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+});
+
+const AVATAR = { estilo: "fun-emoji", semente: "s" } as const;
+const PEDIDO_ANA = { participacaoId: "p-ana", nome: "Ana", avatar: AVATAR };
+const emJogo = (participacaoId: string, nome: string) => ({
+  participacaoId,
+  nome,
+  avatar: AVATAR,
+  presenca: "online" as const,
+  vistoPorUltimo: null,
+});
+const comJogo = (parcial: Partial<RetratoJogo>) => envelope(retratoJogo(parcial));
+const botao = (nome: string) => screen.getByRole("button", { name: nome });
+
+test("E5 T10 · depois de ACEITAR o foco vai à linha nova em JOGADORES", async () => {
+  const { ws } = await montar();
+  const BIA = emJogo("p-bia", "Bia");
+  receber(ws, comJogo({ pedidos: [PEDIDO_ANA], jogadores: [BIA] }));
+  botao("ACEITAR Ana").focus();
+  act(() => botao("ACEITAR Ana").click());
+  // o pedido já saiu e a linha ainda não chegou: o foco espera
+  receber(ws, comJogo({ jogadores: [BIA] }));
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Ana"));
+  // só uma vez: os retratos seguintes não puxam o foco de volta
+  botao("ESCALAR Bia").focus();
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Bia"));
+});
+
+test("o foco não é puxado se a pessoa já foi para outra tecla depois do ACEITAR", async () => {
+  const { ws } = await montar();
+  const BIA = emJogo("p-bia", "Bia");
+  receber(ws, comJogo({ pedidos: [PEDIDO_ANA], jogadores: [BIA] }));
+  botao("ACEITAR Ana").focus();
+  act(() => botao("ACEITAR Ana").click());
+  botao("ESCALAR Bia").focus();
+  receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
+  expect(document.activeElement).toBe(botao("ESCALAR Bia"));
 });

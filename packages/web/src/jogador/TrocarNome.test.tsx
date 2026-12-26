@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
@@ -17,10 +17,10 @@ function montar(atual: { nome: string; avatar: DadosAvatar } = { nome: "Ana", av
   const enviar = vi.fn(() => true);
   const aoPedir = vi.fn();
   const aoFechar = vi.fn();
-  function bloco(recusa: RecusaContada | null, erro: ErroContado | null) {
+  function bloco(recusa: RecusaContada | null, erro: ErroContado | null, nome = atual.nome) {
     return (
       <TrocarNome
-        atual={atual}
+        atual={{ ...atual, nome }}
         jogo={{ enviar, ultimaRecusa: recusa, ultimoErro: erro }}
         aoPedir={aoPedir}
         aoFechar={aoFechar}
@@ -35,6 +35,10 @@ function montar(atual: { nome: string; avatar: DadosAvatar } = { nome: "Ana", av
     usuario: userEvent.setup(),
     responder(recusa: RecusaContada | null, erro: ErroContado | null = null) {
       r.rerender(bloco(recusa, erro));
+    },
+    /** O retrato trouxe outro nome meu. */
+    retratoComNome(nome: string) {
+      r.rerender(bloco(null, null, nome));
     },
     desmontar: r.unmount,
   };
@@ -142,4 +146,48 @@ test("recusa do renomear não aparece no formulário de entrar", async () => {
   );
   expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
   expect(screen.queryByText(/Já tem alguém com o nome/)).toBeNull();
+});
+
+test("SALVAR carregando até o retrato com o nome novo", async () => {
+  const { enviar, usuario, retratoComNome } = montar();
+  await usuario.clear(campoNome());
+  await usuario.type(campoNome(), "Aninha");
+  await usuario.click(teclaSalvar());
+  expect(teclaSalvar().getAttribute("aria-busy")).toBe("true");
+  // carregando não manda de novo, nem pelo Enter
+  await usuario.type(campoNome(), "{Enter}");
+  expect(enviar).toHaveBeenCalledTimes(1);
+  retratoComNome("Aninha");
+  expect(teclaSalvar().getAttribute("aria-busy")).toBeNull();
+});
+
+test("SALVAR solta a espera na recusa", async () => {
+  const { usuario, responder } = montar();
+  await usuario.clear(campoNome());
+  await usuario.type(campoNome(), "Pedro");
+  await usuario.click(teclaSalvar());
+  responder({ codigo: "nomeEmUso", n: 1 });
+  expect(teclaSalvar().getAttribute("aria-busy")).toBeNull();
+  // editar esconde a recusa; a espera não volta
+  await usuario.type(campoNome(), "o");
+  expect(teclaSalvar().getAttribute("aria-busy")).toBeNull();
+});
+
+test("SALVAR solta a espera em 5 s", () => {
+  vi.useFakeTimers();
+  try {
+    montar();
+    fireEvent.change(campoNome(), { target: { value: "Aninha" } });
+    fireEvent.click(teclaSalvar());
+    act(() => {
+      vi.advanceTimersByTime(4999);
+    });
+    expect(teclaSalvar().getAttribute("aria-busy")).toBe("true");
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(teclaSalvar().getAttribute("aria-busy")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
 });

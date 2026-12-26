@@ -47,6 +47,7 @@ const NOMES_ICONE: Record<NomeIcone, string> = {
   igual: "Igual",
   ninguem: "Ninguém",
   parar: "Parar",
+  compartilhar: "Compartilhar",
 };
 
 const CARREGANDO_MS = 3000;

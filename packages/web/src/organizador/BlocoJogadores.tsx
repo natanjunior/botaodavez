@@ -1,5 +1,5 @@
 import type { MensagemCliente } from "@bdv/domain";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
@@ -24,7 +24,9 @@ import type { Escalacao } from "./useEscalacao.ts";
  * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
  * rascunho do `useEscalacao` (a tela desenha o retrato) e a lixeira com a janela TIRAR. O
  * invólucro `role="group"` recebe o foco quando a linha focada some e no TROCAR JOGADORES (D-74):
- * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`.
+ * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`; e depois de TIRAR (E5 T12),
+ * em vez de voltar à lixeira de quem saiu. Depois de um ACEITAR
+ * (`aceito`), o foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
  */
 export function BlocoJogadores({
   linhas,
@@ -32,18 +34,32 @@ export function BlocoJogadores({
   comandar,
   semConexao,
   listaRef,
+  aceito,
 }: {
   linhas: readonly LinhaJogador[];
   escalar: Escalacao;
   comandar(m: MensagemCliente): boolean;
   semConexao: string | null;
   listaRef: RefObject<HTMLDivElement | null>;
+  /** O id de quem acabou de ser aceito e ainda não recebeu o foco; o bloco zera ao atender. */
+  aceito: RefObject<string | null>;
 }) {
   const bloco = useRef<HTMLDivElement>(null);
   /** A linha da janela TIRAR aberta. */
   const [aTirar, setATirar] = useState<LinhaJogador | null>(null);
   // `linhas` é nova a cada retrato: o efeito roda a cada um (a `chave` do plano é o retrato).
   useFocoDevolvido({ lista: listaRef, titulo: bloco, chave: linhas });
+  // Depois do `useFocoDevolvido`, que leva o foco perdido à lista enquanto a linha não chega.
+  useLayoutEffect(() => {
+    const posicao = linhas.findIndex((linha) => linha.id === aceito.current);
+    if (posicao === -1) return;
+    aceito.current = null;
+    // Quem já foi para outra tecla fica onde está.
+    const focado = document.activeElement;
+    if (focado !== null && focado !== document.body && focado !== listaRef.current) return;
+    // A `LinhaAcao` não aceita `ref`: a primeira tecla da linha, na ordem de `linhas`.
+    listaRef.current?.querySelectorAll("li")[posicao]?.querySelector("button")?.focus();
+  }, [linhas, aceito, listaRef]);
   const motivo = semConexao ?? undefined;
 
   return (
@@ -104,6 +120,8 @@ export function BlocoJogadores({
           consequencia={consequenciaDeTirar(aTirar.nome)}
           textoConfirmar={TIRAR}
           onConfirmar={() => comandar({ tipo: "tirarDoJogo", participacaoId: aTirar.id })}
+          // a lixeira de quem saiu ainda está lá até o retrato: um Enter nela reabriria a janela
+          focoAoConfirmar={() => listaRef.current}
         />
       )}
     </div>

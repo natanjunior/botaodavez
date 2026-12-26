@@ -58,10 +58,9 @@ function ComAtalho({ atalho, children }: { atalho: string; children: ReactNode }
  * PARAR e FECHAR SEM. Resultado ou parada: a mensagem, a ordem com os tempos, JOGAR OUTRA VEZ e
  * TROCAR JOGADORES. Empate pendente (fora da rodada): DESEMPATAR e OS DOIS GANHAM.
  *
- * Quando a tecla focada some com o retrato novo (JOGAR que vira PARAR, FECHAR SEM de quem
- * respondeu, DESEMPATAR), o foco vai para a tecla grande do momento, antes de o `BlocoJogadores`
- * puxá-lo para a lista. Com o empate pendente, JOGAR OUTRA VEZ não recebe esse foco (descartaria o
- * empate num Enter): vai o título do bloco.
+ * Quando a tecla focada some com o retrato novo (JOGAR que vira PARAR, PARAR que vira o resultado,
+ * FECHAR SEM de quem respondeu, DESEMPATAR), o foco vai ao título do bloco, antes de o
+ * `BlocoJogadores` puxá-lo para a lista: nunca a uma tecla que um segundo Enter apertaria.
  */
 export function BlocoRodada({
   vista,
@@ -94,14 +93,10 @@ export function BlocoRodada({
     if (ultimo === null || ultimo.isConnected) return;
     if (document.activeElement !== document.body && document.activeElement !== null) return;
     focado.current = null;
-    // Com o empate pendente, a tecla laranja descarta o empate (D-75): um Espaço ou Enter nela,
-    // posta em foco pelo app, não pode decidir isso. Aí o foco vai ao título do bloco.
-    const laranja = jogar.consequencia === null ? teclaJogar.current : null;
-    const destino = teclaParar.current ?? laranja;
-    if (destino !== null) {
-      destino.focus();
-      return;
-    }
+    // Sempre o título, nunca a tecla grande do momento (E5 T11, D-83 a): um segundo Enter ou
+    // espaço numa tecla posta em foco pelo app agiria sem a pessoa ter escolhido. No PARAR, pararia
+    // a rodada que acabou de começar; no JOGAR OUTRA VEZ, começaria outra (e, com o empate
+    // pendente, o descartaria, D-75). Do título, o Tab leva à tecla, e o Esc continua parando.
     const titulo = involucro.current?.querySelector<HTMLElement>(".bloco-titulo");
     if (titulo) {
       titulo.tabIndex = -1;

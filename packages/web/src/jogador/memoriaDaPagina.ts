@@ -22,6 +22,8 @@ export type MemoriaJogo = {
   /** rodadaId → `meta.chegada` do primeiro retrato em que a página viu essa rodada em andamento. */
   chegadaDaRodada: Map<string, number>;
   respostas: Map<string, RespostaLocal>;
+  /** rodadaId → carimbo (performance.now) do primeiro quadro verde: remontar não pinta um verde novo (D-60). */
+  inicioVerde: Map<string, number>;
   /** rodadaId → escalação do primeiro retrato em que a página viu essa rodada fechada ou parada. */
   escalacaoDoResultado: Map<string, string[]>;
   /** Rodadas cujo resultado já não vale: a escalação mudou depois dele (CEN-44), mesmo se voltar a ser igual. */
@@ -46,6 +48,7 @@ function memoriaNova(): MemoriaJogo {
     vistasEmAndamento: new Map(),
     chegadaDaRodada: new Map(),
     respostas: new Map(),
+    inicioVerde: new Map(),
     escalacaoDoResultado: new Map(),
     resultadoVencido: new Set(),
     inicioRevelacao: new Map(),

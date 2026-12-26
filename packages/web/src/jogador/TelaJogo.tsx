@@ -1,6 +1,8 @@
 import { normalizarCodigo, type Retrato } from "@bdv/domain";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { livreNoCelular, semRodada } from "../aparelho/momento.ts";
 import { apagarPerfil, guardarPerfil } from "../aparelho/perfil.ts";
 import { useSons } from "../aparelho/sons.ts";
 import { useVisibilidade } from "../aparelho/useVisibilidade.ts";
@@ -12,8 +14,10 @@ import { DisplayCodigo } from "../componentes/Display.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
 import { olaDoJogador } from "../conexao/ola.ts";
+import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { lerToken, trocarToken } from "../conexao/token.ts";
 import { useJogo } from "../conexao/useJogo.ts";
+import { useSemConexao } from "../conexao/useSemConexao.ts";
 import { CabecalhoJogo } from "./CabecalhoJogo.tsx";
 import { FormularioCodigo } from "./FormularioCodigo.tsx";
 import { ListaJogadores } from "./ListaJogadores.tsx";
@@ -25,6 +29,7 @@ import { ModuloResultado } from "./ModuloResultado.tsx";
 import { ModuloRodada, type RetratoNaRodada } from "./ModuloRodada.tsx";
 import { ModuloSala } from "./ModuloSala.tsx";
 import { memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
+import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import { TelaEntrar } from "./TelaEntrar.tsx";
 import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
@@ -37,6 +42,8 @@ import {
   RECONECTANDO,
   SAIR_DO_JOGO,
   SAIR_JOGO,
+  SEM_CONEXAO_CELULAR,
+  SEM_CONEXAO_SERVIDOR,
   TROCAR_DEPOIS,
   TROCAR_NOME,
 } from "./textos.ts";
@@ -67,6 +74,7 @@ export function TelaJogo({ codigo, WebSocket, urlServidor }: { codigo: string } 
   if (normalizado === null) {
     return (
       <Pagina>
+        <AvisoVersao livre semRodada precisaAtualizar={false} />
         <FormularioCodigo
           key={codigo}
           inicial={codigo}
@@ -118,6 +126,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   /** Depois de o bloco TROCAR NOME fechar, o foco volta para a tecla que o abriu. */
   const teclaTrocar = useRef<HTMLButtonElement>(null);
   const [focarTrocar, setFocarTrocar] = useState(false);
+  /** O pedido é do bloco que está aberto: depois de CANCELAR, a confirmação não fecha o próximo. */
+  const blocoEsperando = useRef(false);
 
   const jogo = useJogo({
     codigo,
@@ -136,8 +146,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   useVisibilidade({
     aoOcultar: jogo.suspender,
     aoMostrar: jogo.retomar,
-    aoVoltarARede: jogo.retomar,
   });
+  const semConexao = useSemConexao(jogo);
 
   const tela = telaDoJogador({
     retrato: jogo.retrato,
@@ -166,13 +176,19 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     if (foraDoJogo) setSaindo(false);
   }, [foraDoJogo]);
 
+  // Sem conexão, o `sair` se perderia: a janela fecha e a tecla trava com o motivo.
+  const semServidor = jogo.estado !== "aberta";
+  useEffect(() => {
+    if (semServidor) setSaindo(false);
+  }, [semServidor]);
+
   // O retrato trouxe o meu nome e avatar pedidos: fecha o bloco e guarda o que veio nele.
   useEffect(() => {
     if (pedidoRenomear === null || eu === null) return;
     if (eu.nome !== pedidoRenomear.nome || !mesmoAvatar(eu.avatar, pedidoRenomear.avatar)) return;
     guardarPerfil({ nome: eu.nome, avatar: eu.avatar });
     setPedidoRenomear(null);
-    if (trocarNomeAberto) {
+    if (trocarNomeAberto && blocoEsperando.current) {
       setTrocarNomeAberto(false);
       setFocarTrocar(true);
     }
@@ -184,8 +200,8 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     teclaTrocar.current?.focus();
   }, [focarTrocar]);
 
+  // Não apaga o `pedidoRenomear`: o comando já saiu, e o perfil grava quando o retrato confirmar.
   function fecharTrocarNome() {
-    setPedidoRenomear(null);
     setTrocarNomeAberto(false);
     setFocarTrocar(true);
   }
@@ -199,6 +215,16 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
 
   const aviso =
     jogo.estado === "reconectando" ? <Aviso tipo="reconectando" texto={RECONECTANDO} /> : null;
+  // Em todo `return` daqui (D-85: o FIM e fora do jogo também), logo depois do "Reconectando…". No
+  // formulário de erro, o retrato `jogo` guardado é velho: ali ninguém está em rodada.
+  const noFormulario = encerrado || tela.tipo === "naoExiste";
+  const versao = (
+    <AvisoVersao
+      livre={noFormulario || livreNoCelular(retrato)}
+      semRodada={noFormulario || semRodada(retrato)}
+      precisaAtualizar={jogo.precisaAtualizar}
+    />
+  );
 
   function aoEntrarCodigo(digitado: string) {
     if (digitado === codigo) {
@@ -219,7 +245,46 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   if (encerrado || tela.tipo === "naoExiste") {
     return (
       <Pagina>
+        {versao}
         <FormularioCodigo inicial={codigo} erro={CODIGO_INEXISTENTE} aoEntrar={aoEntrarCodigo} />
+      </Pagina>
+    );
+  }
+
+  if (tela.tipo === "erroPrograma") {
+    return (
+      <Pagina>
+        <Aviso
+          tipo="alerta"
+          texto={ERRO_PROGRAMA}
+          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
+        />
+        {versao}
+      </Pagina>
+    );
+  }
+
+  // Depois dos ramos que o fechamento decide (o formulário e o erro de programa), antes do resto:
+  // sem retrato, o app desatualizado ou a T11 (spec E6 §6.5 e §6.6). Com retrato, nada muda.
+  if (retrato === null && jogo.precisaAtualizar) {
+    return (
+      <Pagina>
+        <TelaAtualizeOApp codigo={codigo} />
+      </Pagina>
+    );
+  }
+  if (semConexao.motivo !== null) {
+    return (
+      <Pagina>
+        {versao}
+        <TelaSemConexao
+          texto={SEM_CONEXAO_CELULAR}
+          motivo={semConexao.motivo}
+          codigo={codigo}
+          tentarAgora={semConexao.tentarAgora}
+          tentando={semConexao.tentando}
+          limiteAte={semConexao.limiteAte}
+        />
       </Pagina>
     );
   }
@@ -229,25 +294,20 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       return (
         <Pagina>
           {aviso}
+          {versao}
           <p className="jogador-carregando" role="status">
             {CARREGANDO}
           </p>
         </Pagina>
       );
-    case "erroPrograma":
-      return (
-        <Pagina>
-          <Aviso
-            tipo="alerta"
-            texto={ERRO_PROGRAMA}
-            acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
-          />
-        </Pagina>
-      );
     case "entrar":
       return (
         <>
-          {aviso && <div className="jogador-faixa">{aviso}</div>}
+          {/* a faixa vazia some pelo CSS (`:empty`): o aviso de versão pode não ter o que mostrar */}
+          <div className="jogador-faixa">
+            {aviso}
+            {versao}
+          </div>
           <TelaEntrar
             key={chaveEntrar}
             cabecalho={cabecalhoDe(retrato, codigo)}
@@ -266,6 +326,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
             <DisplayCodigo codigo={cabecalho.codigo} />
           </Bloco>
           {aviso}
+          {versao}
           <ModuloAguardando nome={tela.nome} avatar={tela.avatar} />
         </Pagina>
       );
@@ -274,6 +335,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       if (retrato?.tipo !== "fim") return null;
       return (
         <Pagina>
+          {versao}
           <ModuloFim retrato={retrato} aoVoltar={() => void navegar({ to: "/" })} />
         </Pagina>
       );
@@ -291,6 +353,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
         setMudo={setMudo}
       />
       {aviso}
+      {versao}
       <div ref={modulo}>{moduloDoMomento(tela, retratoJogo)}</div>
       <ListaJogadores
         retrato={retratoJogo}
@@ -300,22 +363,33 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       {/* fora da minha rodada (§6.3); com o bloco aberto, ele tem as próprias teclas */}
       {tela.tipo !== "rodada" && tela.tipo !== "trocarNome" && (
         <div className="jogador-teclas">
-          {/* o motivo fica embaixo desta tecla, sem empurrar a outra para a linha de baixo */}
+          {/* o motivo fica embaixo de cada tecla, sem empurrar a outra para a linha de baixo */}
           <div>
             <Tecla
               ref={teclaTrocar}
               cor="cinzaClara"
               motivo={rodadaEmAndamento ? TROCAR_DEPOIS : undefined}
-              onClick={() => setTrocarNomeAberto(true)}
+              onClick={() => {
+                blocoEsperando.current = false;
+                setTrocarNomeAberto(true);
+              }}
             >
               {TROCAR_NOME}
             </Tecla>
           </div>
-          <Tecla cor="cinzaClara" onClick={() => setSaindo(true)}>
-            {SAIR_DO_JOGO}
-          </Tecla>
+          <div>
+            <Tecla
+              cor="cinzaClara"
+              motivo={semServidor ? SEM_CONEXAO_SERVIDOR : undefined}
+              onClick={() => setSaindo(true)}
+            >
+              {SAIR_DO_JOGO}
+            </Tecla>
+          </div>
         </div>
       )}
+      {/* no pé, só na sala: nunca escalado, na rodada ou assistindo (D-86) */}
+      {tela.tipo === "sala" && <TeclaInstalar />}
       <Confirmacao
         aberta={saindo}
         onFechar={() => setSaindo(false)}
@@ -366,7 +440,10 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
           <TrocarNome
             atual={{ nome: eu.nome, avatar: eu.avatar }}
             jogo={jogo}
-            aoPedir={setPedidoRenomear}
+            aoPedir={(pedido) => {
+              blocoEsperando.current = true;
+              setPedidoRenomear(pedido);
+            }}
             aoFechar={fecharTrocarNome}
           />
         );

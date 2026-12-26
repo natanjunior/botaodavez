@@ -5,6 +5,7 @@ import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
 import { motivoDoNome } from "./formato.ts";
@@ -26,8 +27,8 @@ export function mesmoAvatar(a: DadosAvatar, b: DadosAvatar): boolean {
 }
 
 /**
- * O bloco TROCAR NOME no lugar do módulo do meio (CEN-64, spec §6.3). SALVAR manda `renomear` e
- * avisa a `TelaJogo` do pedido; quem fecha o bloco é ela, quando o retrato traz o nome e o avatar
+ * O bloco TROCAR NOME no lugar do módulo do meio (CEN-64, spec §6.3). SALVAR manda `renomear`,
+ * avisa a `TelaJogo` do pedido e fica carregando até a resposta; quem fecha o bloco é ela, quando o retrato traz o nome e o avatar
  * novos. As recusas aparecem aqui, só as que chegaram depois do envio (§6.2).
  */
 export function TrocarNome({
@@ -44,6 +45,8 @@ export function TrocarNome({
   const [nome, setNome] = useState(atual.nome);
   const [avatar, setAvatar] = useState<DadosAvatar>(atual.avatar);
   const [nomeEnviado, setNomeEnviado] = useState("");
+  /** O `renomear` que saiu e ainda não teve retrato, recusa nem o fim do prazo. */
+  const [pedido, setPedido] = useState<PedidoRenomear | null>(null);
   const { marcarEnvio, limpar, recusa } = useRecusaDoComando(jogo.ultimaRecusa, jogo.ultimoErro);
   const campo = useRef<HTMLDivElement>(null);
 
@@ -52,8 +55,16 @@ export function TrocarNome({
     campo.current?.querySelector("input")?.focus();
   }, []);
 
+  // A conexão pode cair sem resposta: a tecla não pode ficar esperando para sempre.
+  useEffect(() => {
+    if (pedido === null) return;
+    const espera = setTimeout(() => setPedido(null), ESPERA_DA_RESPOSTA_MS);
+    return () => clearTimeout(espera);
+  }, [pedido]);
+
   useEffect(() => {
     if (recusa === null) return;
+    setPedido(null);
     switch (recusa.codigo) {
       case "nomeEmUso":
       case "nomeInvalido":
@@ -75,7 +86,8 @@ export function TrocarNome({
     }
     marcarEnvio();
     setNomeEnviado(limpo);
-    jogo.enviar({ tipo: "renomear", nome: limpo, avatar });
+    const saiu = jogo.enviar({ tipo: "renomear", nome: limpo, avatar });
+    setPedido(saiu ? { nome: limpo, avatar } : null);
     aoPedir({ nome: limpo, avatar });
   }
 
@@ -87,6 +99,12 @@ export function TrocarNome({
         : undefined;
   const motivo =
     motivoDoNome(nome) ?? (recusa?.codigo === "rodadaEmAndamento" ? TROCAR_DEPOIS : undefined);
+
+  // o retrato com o nome novo costuma fechar o bloco; se não fechar, a espera acaba aqui
+  const carregando =
+    pedido !== null &&
+    recusa === null &&
+    !(atual.nome === pedido.nome && mesmoAvatar(atual.avatar, pedido.avatar));
 
   return (
     <Bloco titulo={TROCAR_NOME}>
@@ -115,7 +133,7 @@ export function TrocarNome({
           <Tecla cor="cinzaClara" onClick={aoFechar}>
             {CANCELAR}
           </Tecla>
-          <Tecla type="submit" cor="laranja" motivo={motivo}>
+          <Tecla type="submit" cor="laranja" motivo={motivo} carregando={carregando}>
             {SALVAR}
           </Tecla>
         </div>

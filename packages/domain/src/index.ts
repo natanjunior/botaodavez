@@ -14,7 +14,7 @@ export {
   nomePadraoJogo,
   normalizarNome,
 } from "./nome.ts";
-export { type ItemPlacar, placar } from "./placar.ts";
+export { type ItemPlacar, placar, posicoesDoPlacar } from "./placar.ts";
 export type {
   EmpateVisivel,
   ItemOrdemVisivel,

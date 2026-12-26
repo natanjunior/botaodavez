@@ -5,7 +5,7 @@
  * aba nova ou reaberta da mesa.
  */
 import type { BrowserContext, Route } from "@playwright/test";
-import { EMAIL_E2E, JWT_E2E, ORGANIZADOR_E2E, SENHA_E2E } from "../jogador/constantes.ts";
+import { EMAIL_E2E, JWT_E2E, ORGANIZADOR_E2E, SENHA_E2E } from "./constantes.ts";
 
 export type FalsoAuth = {
   /** A query de cada `POST /logout` recebido (ex.: `scope=local`), na ordem. */

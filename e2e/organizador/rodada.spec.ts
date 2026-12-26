@@ -4,7 +4,7 @@
  * e pelos atalhos (D-75).
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import { criarJogoE2e } from "../jogador/mesa.ts";
+import { lerSonda } from "../comum/apoio-jogo.ts";
 import {
   abrirMesaNaPagina,
   abrirTelao,
@@ -13,14 +13,10 @@ import {
   jogarCom,
   linkDoTelaoE2e,
   mesaNova,
-  tecla,
   test,
-} from "./apoio-mesa.ts";
-
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-
-const escalados = (page: Page) => page.getByRole("list", { name: "ESCALADOS", exact: true });
+} from "../comum/apoio-mesa.ts";
+import { criarJogoE2e } from "../comum/mesa.ts";
+import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
 /** As linhas da ORDEM DE CHEGADA, na ordem da tela. */
 const ordem = (page: Page): Locator =>
@@ -84,7 +80,7 @@ test("CEN-36 · PARAR pela tecla e pelo Esc mostram RODADA PARADA", async ({ pag
     else await page.keyboard.press("Escape");
 
     await expect(titulo(page)).toHaveText("RODADA PARADA");
-    await expect(page.locator(".mensagem-apoio")).toHaveText("Sem vencedor");
+    await expect(apoio(page)).toHaveText("Sem vencedor");
     await expect(tecla(page, "PARAR")).toHaveCount(0);
     await expect(tecla(page, "JOGAR OUTRA VEZ")).toBeVisible();
   }
@@ -176,8 +172,9 @@ test("CEN-44 · o resultado fica na mesa e no telão até a mesa escalar alguém
 
   await expect(titulo(page)).toHaveText("ANA VENCEU!");
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
-  // depois da pausa da revelação, o resultado continua nas duas telas
-  await telao.waitForTimeout(1000);
+  // depois da pausa da revelação, o resultado continua nas duas telas. Sem espera fixa (D-93): o
+  // `vitoria` toca no fim da pausa do telão
+  await expect.poll(async () => (await lerSonda(telao)).sons).toContain("vitoria");
   await expect(titulo(page)).toHaveText("ANA VENCEU!");
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
   await expect(tecla(page, "JOGAR OUTRA VEZ")).toBeVisible();

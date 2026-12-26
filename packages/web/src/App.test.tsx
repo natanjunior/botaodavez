@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App.tsx";
 import type { EstadoSessao, Sessao } from "./organizador/sessao.ts";
 import { trocarSessaoDaPagina } from "./organizador/sessaoDaPagina.ts";
@@ -22,6 +22,7 @@ const SEM_SESSAO: Sessao = {
   assinar: () => () => {},
 };
 
+beforeEach(() => sessionStorage.clear());
 afterEach(() => trocarSessaoDaPagina(null));
 
 test("rota / mostra ENTRAR NO JOGO", async () => {
@@ -115,5 +116,89 @@ test("rota /t/k7m4q#<segredo> vai para o código certo mantendo o segredo", asyn
     expect(WebSocketFalso.ultima().url).toContain("/ws/K7M4Q");
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+test("rota que falha ao carregar mostra o aviso de atualizar", async () => {
+  // um pedaço preguiçoso que sumiu: o `import()` rejeita com um erro genérico (não é o "module not
+  // found" do navegador, então o `lazyRouteComponent` não recarrega a página) e chega ao
+  // `errorComponent` da raiz. Módulos novos para o `import()` da rota ainda não ter carregado.
+  vi.resetModules();
+  vi.doMock("./telao/rotaTelao.tsx", () => Promise.reject(new Error("chunk sumiu")));
+  const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+  const novas = {
+    rotas: await import("./rotas.tsx"),
+    app: await import("./App.tsx"),
+    abas: await import("./aparelho/abas.ts"),
+    versao: await import("./aparelho/versao.ts"),
+  };
+  try {
+    render(
+      <novas.app.App
+        roteador={novas.rotas.criarRoteador(
+          createMemoryHistory({ initialEntries: [`/t/K7M4Q#${SEGREDO}`] }),
+        )}
+      />,
+    );
+    expect(
+      await screen.findByText("Atualize o app para continuar jogando.", {
+        selector: ".aviso-texto",
+      }),
+    ).toBeDefined();
+    // sem versão esperando, a ATUALIZAR recarrega a página (o SW serve o index.html novo)
+    expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+    expect(sessionStorage.length).toBe(0);
+  } finally {
+    cleanup();
+    novas.abas.__zerarAbas();
+    novas.versao.__zerarVersao();
+    erro.mockRestore();
+    vi.doUnmock("./telao/rotaTelao.tsx");
+    vi.resetModules();
+  }
+});
+
+test("erro de programa ao desenhar uma rota mostra o erro com RECARREGAR, sem marcar o app quebrado", async () => {
+  // não é um pedaço que sumiu: o código carregou e lançou ao desenhar. "Atualize o app" mentiria,
+  // e o app quebrado acenderia o ATUALIZE O APP nas outras telas da página
+  vi.resetModules();
+  vi.doMock("./jogador/TelaInicio.tsx", () => ({
+    TelaInicio: () => {
+      throw new Error("bug ao desenhar");
+    },
+  }));
+  const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+  const novas = {
+    rotas: await import("./rotas.tsx"),
+    app: await import("./App.tsx"),
+    abas: await import("./aparelho/abas.ts"),
+    versao: await import("./aparelho/versao.ts"),
+    aviso: await import("./aparelho/AvisoVersao.tsx"),
+  };
+  try {
+    render(
+      <novas.app.App
+        roteador={novas.rotas.criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))}
+      />,
+    );
+    expect(
+      await screen.findByText("Algo deu errado. Recarrega a página.", { selector: ".aviso-texto" }),
+    ).toBeDefined();
+    expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+    expect(screen.queryByText("Atualize o app para continuar jogando.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+    // o app não ficou marcado quebrado: o AvisoVersao de outra tela da página segue calado
+    cleanup();
+    const { container } = render(
+      <novas.aviso.AvisoVersao livre semRodada precisaAtualizar={false} />,
+    );
+    expect(container.textContent).toBe("");
+  } finally {
+    cleanup();
+    novas.abas.__zerarAbas();
+    novas.versao.__zerarVersao();
+    erro.mockRestore();
+    vi.doUnmock("./jogador/TelaInicio.tsx");
+    vi.resetModules();
   }
 });

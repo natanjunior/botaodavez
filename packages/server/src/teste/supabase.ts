@@ -114,6 +114,34 @@ export async function jwtVencido(sub: string): Promise<string> {
     .sign(privada);
 }
 
+/** Apaga a conta do Auth local pela API admin (a fumaça do `e2e-completo/` cria uma por execução). */
+export async function apagarConta(id: string): Promise<void> {
+  const env = envSupabase();
+  const resposta = await fetch(`${env.urlSupabase}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { apikey: env.chaveServico, authorization: `Bearer ${env.chaveServico}` },
+  });
+  await exigirOk(resposta, "Apagar organizador");
+}
+
+/**
+ * Apaga de verdade os jogos de um organizador e tudo que pende deles, das folhas para a raiz: a FK
+ * de `jogos.organizador_id` não tem `on delete`, e sem isto a conta não sai do Auth.
+ */
+export async function apagarJogosDe(sql: Sql, organizadorId: string): Promise<void> {
+  await sql.begin(async (tx) => {
+    // um fragmento novo a cada uso: o do postgres.js é uma consulta, não um texto
+    const jogos = () => tx`select codigo from jogos where organizador_id = ${organizadorId}::uuid`;
+    const participacoes = () => tx`select id from participacoes where jogo in (${jogos()})`;
+    await tx`delete from respostas where rodada in (select id from rodadas where jogo in (${jogos()}))`;
+    await tx`delete from presenca where participacao in (${participacoes()})`;
+    await tx`delete from sessoes where participacao in (${participacoes()})`;
+    await tx`delete from rodadas where jogo in (${jogos()})`;
+    await tx`delete from participacoes where jogo in (${jogos()})`;
+    await tx`delete from jogos where organizador_id = ${organizadorId}::uuid`;
+  });
+}
+
 /** Um só `truncate` para todas as tabelas do jogo, por causa das FKs. */
 export async function limparBanco(sql: Sql): Promise<void> {
   await sql`truncate respostas, presenca, sessoes, rodadas, participacoes, jogos`;

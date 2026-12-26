@@ -1,5 +1,7 @@
 import { type Retrato, TOKEN_VALIDO } from "@bdv/domain";
 import { type ReactNode, useRef, useState } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { livreNoTelao, semRodada } from "../aparelho/momento.ts";
 import { useAudioLiberado, useSons } from "../aparelho/sons.ts";
 import { useWakeLock } from "../aparelho/useWakeLock.ts";
 import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
@@ -7,7 +9,9 @@ import { Aviso } from "../componentes/Aviso.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
 import { olaDoTelao } from "../conexao/ola.ts";
+import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { useJogo } from "../conexao/useJogo.ts";
+import { useSemConexao } from "../conexao/useSemConexao.ts";
 import { Confete } from "../jogador/Confete.tsx";
 import { chaveDoTelao, memoriaDe, registrarRetrato } from "../jogador/memoriaDaPagina.ts";
 import {
@@ -16,6 +20,7 @@ import {
   ESTADOS_SOM,
   NOME_PRODUTO,
   RECONECTANDO,
+  SEM_CONEXAO_COMPUTADOR,
 } from "../jogador/textos.ts";
 import { TelaoFim } from "./TelaoFim.tsx";
 import { TelaoParado } from "./TelaoParado.tsx";
@@ -83,6 +88,12 @@ function TelaoConectado({
   const [confetes, setConfetes] = useState(0);
   /** A conexão do último retrato: a virada vista só depois de uma queda não é "ao vivo". */
   const conexaoAnterior = useRef<number | null>(null);
+  /**
+   * A pausa "E O VENCEDOR É…" na tela: ocupa o telão como a rodada (D-85). Mora no `useRevelacao`,
+   * dentro do `TelaoRevelacao`, que a conta pelo `aoMudarPausa`; um derivado da `memoria` não
+   * serviria, porque o fim da pausa não redesenha esta tela.
+   */
+  const [revelando, setRevelando] = useState(false);
   const memoria = memoriaDe(chaveDoTelao(codigo));
 
   function vitoria() {
@@ -117,6 +128,7 @@ function TelaoConectado({
 
   // a TV ou o notebook que compartilha a tela não apagam (CEN-51); sem `useVisibilidade`
   useWakeLock(true);
+  const semConexao = useSemConexao(jogo);
 
   const tela = telaDoTelao({
     segredo,
@@ -125,6 +137,29 @@ function TelaoConectado({
     memoria,
   });
   if (tela.tipo === "linkInvalido") return <LinkInvalido />;
+  // Depois do link inválido (que o fechamento decide), antes do resto: sem retrato, o app
+  // desatualizado ou a T11 (spec E6 §6.5 e §6.6). Com retrato, nada muda.
+  if (jogo.retrato === null && jogo.precisaAtualizar) {
+    return (
+      <Pagina titulo={null}>
+        <TelaAtualizeOApp codigo={codigo} />
+      </Pagina>
+    );
+  }
+  if (semConexao.motivo !== null) {
+    return (
+      <Pagina titulo={null}>
+        <TelaSemConexao
+          texto={SEM_CONEXAO_COMPUTADOR}
+          motivo={semConexao.motivo}
+          codigo={codigo}
+          tentarAgora={semConexao.tentarAgora}
+          tentando={semConexao.tentando}
+          limiteAte={semConexao.limiteAte}
+        />
+      </Pagina>
+    );
+  }
 
   const retrato = jogo.retrato;
   const titulo = retrato !== null && "nomeJogo" in retrato ? retrato.nomeJogo : null;
@@ -133,6 +168,12 @@ function TelaoConectado({
   return (
     <Pagina titulo={titulo}>
       {jogo.estado === "reconectando" && <Aviso tipo="reconectando" texto={RECONECTANDO} />}
+      <AvisoVersao
+        livre={livreNoTelao(retrato, revelando)}
+        // nem o "Atualize o app" no meio da revelação: ela dura poucos segundos
+        semRodada={semRodada(retrato) && !revelando}
+        precisaAtualizar={jogo.precisaAtualizar}
+      />
       {conteudo()}
       <div className="telao-som">
         {liberado ? (
@@ -178,6 +219,7 @@ function TelaoConectado({
               memoria={memoria}
               aoComecar={() => tocar("rufar")}
               aoVitoria={vitoria}
+              aoMudarPausa={setRevelando}
             />
           )
         );

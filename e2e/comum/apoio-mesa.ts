@@ -1,10 +1,11 @@
 /** O que os testes da mesa repetem: entrar como organizador, abrir a mesa e o telão. */
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
-import { prepararSonda, test as testeDoJogador } from "../jogador/apoio-jogo.ts";
-import { EMAIL_E2E, JWT_E2E, ORIGEM_E2E, SENHA_E2E, SERVIDOR_E2E } from "../jogador/constantes.ts";
-import { criarJogoE2e } from "../jogador/mesa.ts";
+import { prepararSonda, test as testeDoJogador } from "./apoio-jogo.ts";
+import { EMAIL_E2E, JWT_E2E, ORIGEM_E2E, SENHA_E2E, SERVIDOR_E2E } from "./constantes.ts";
 import { type FalsoAuth, instalarFalsoAuth } from "./falsoAuth.ts";
+import { criarJogoE2e } from "./mesa.ts";
 import { criarRobo, fecharRobos, type Robo } from "./robo.ts";
+import { tecla } from "./seletores.ts";
 
 /**
  * O `test` dos specs da mesa: o do jogador (que fecha os contextos abertos à mão) e, ao fim de cada
@@ -44,11 +45,6 @@ export async function mesaNova(page: Page): Promise<string> {
   const codigo = await criarJogoE2e();
   await abrirMesaNaPagina(page, codigo);
   return codigo;
-}
-
-/** Uma tecla da página pelo nome inteiro. */
-export function tecla(page: Page, nome: string): Locator {
-  return page.getByRole("button", { name: nome, exact: true });
 }
 
 /** ESCALAR cada um pela linha, espera a JOGAR destravar e começa a rodada pelo clique. */

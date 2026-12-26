@@ -19,7 +19,7 @@ function transicao(tipo: "pageshow" | "pagehide", persisted: boolean) {
 }
 
 function montar() {
-  const chamadas = { aoOcultar: vi.fn(), aoMostrar: vi.fn(), aoVoltarARede: vi.fn() };
+  const chamadas = { aoOcultar: vi.fn(), aoMostrar: vi.fn() };
   return { ...renderHook(() => useVisibilidade(chamadas)), ...chamadas };
 }
 
@@ -51,18 +51,12 @@ test("pageshow da carga (persisted false) não chama aoMostrar", () => {
   expect(aoMostrar).not.toHaveBeenCalled();
 });
 
-test("online com a página oculta não chama aoVoltarARede", () => {
-  const { aoVoltarARede } = montar();
-  definirVisibilidade("hidden");
-  window.dispatchEvent(new Event("online"));
-  expect(aoVoltarARede).not.toHaveBeenCalled();
-});
-
-test("online com a página visível chama", () => {
-  const { aoVoltarARede } = montar();
+test("online não chama nada: a volta da rede é do useJogo", () => {
+  const { aoOcultar, aoMostrar } = montar();
   definirVisibilidade("visible");
   window.dispatchEvent(new Event("online"));
-  expect(aoVoltarARede).toHaveBeenCalledTimes(1);
+  expect(aoOcultar).not.toHaveBeenCalled();
+  expect(aoMostrar).not.toHaveBeenCalled();
 });
 
 test("usa os callbacks do último render e tira os ouvintes ao desmontar", () => {

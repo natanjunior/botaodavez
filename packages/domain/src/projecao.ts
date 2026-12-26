@@ -1,5 +1,5 @@
 import { ultimaRodada } from "./consultas.ts";
-import { type ItemPlacar, placar } from "./placar.ts";
+import { type ItemPlacar, placar, posicoesDoPlacar } from "./placar.ts";
 import { bloqueioJogar, empatePendente } from "./rodada.ts";
 import type {
   DadosAvatar,
@@ -100,6 +100,8 @@ export type Retrato =
       tipo: "fim";
       nomeJogo: string;
       placar: ItemPlacar[];
+      /** A posição de cada linha do `placar` (D-91), calculada antes de esconder os tempos. */
+      posicoes: number[];
       melhorDaNoite: VencedorVisivel | null;
       /** A linha do `placar` de quem vê; `null` na mesa, no telão e sem linha no placar. */
       eu: string | null;
@@ -181,6 +183,7 @@ function retratoFim(
     tipo: "fim",
     nomeJogo: estado.nome,
     placar: linhas.map((l) => (veTempo(l.participacaoId) ? l : { ...l, melhorMs: null })),
+    posicoes: posicoesDoPlacar(linhas),
     melhorDaNoite:
       melhor?.melhorMs == null
         ? null

@@ -26,8 +26,18 @@ export const JWT_E2E = [
   "e2e",
 ].join(".");
 
-/** A conta do organizador que o falso do Auth (`e2e/organizador/falsoAuth.ts`) aceita. */
+/** A conta do organizador que o falso do Auth (`e2e/comum/falsoAuth.ts`) aceita. */
 export const EMAIL_E2E = "organizador@e2e.teste";
 export const SENHA_E2E = "senha-do-e2e";
 /** A chave pública do build do e2e; o falso do Auth não a confere (não é segredo). */
 export const CHAVE_PUBLICA_E2E = "chave-publica-do-e2e";
+
+/**
+ * As metas de 10 (D-93) com a folga do CI: o runner do GitHub é mais lento que um celular, então
+ * cada prazo dos testes é a meta mais 1,5 s.
+ */
+export const FOLGA_CI_MS = 1500;
+/** Presença visível na mesa (OFFLINE com "visto por último") em menos de 3 s. */
+export const PRAZO_PRESENCA_MS = 3000 + FOLGA_CI_MS;
+/** O celular reconecta ("Reconectando…" some) em menos de 5 s depois de a rede voltar. */
+export const PRAZO_RECONEXAO_MS = 5000 + FOLGA_CI_MS;

@@ -8,9 +8,10 @@ import {
   paginaDoAparelho,
   prepararSonda,
   test,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "./mesa.ts";
-import { controlarRede } from "./rede.ts";
+} from "../comum/apoio-jogo.ts";
+import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
+import { controlarRede } from "../comum/rede.ts";
+import { titulo } from "../comum/seletores.ts";
 
 /** A volta da rede espera a próxima tentativa do cliente (até 8 s de espera crescente). */
 const PRAZO_DA_VOLTA_MS = 15_000;
@@ -115,8 +116,7 @@ test("CEN-17 · aceito no meio da rodada vira espectador", async ({ browser }) =
   // da próxima em diante ele pode ser escalado
   await mesa.parar();
   await mesa.escalar(["Ana", "Zeca"]);
-  // a região viva do display repete o título: vale o que está à vista
-  await expect(zeca.locator(".mensagem-titulo")).toHaveText("VOCÊ FOI ESCALADO!");
+  await expect(titulo(zeca)).toHaveText("VOCÊ FOI ESCALADO!");
   mesa.fechar();
 });
 

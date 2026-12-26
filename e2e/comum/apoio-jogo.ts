@@ -21,21 +21,35 @@ export const WAKE_LOCK_REAL: Record<string, boolean> = {
   "celular-iphone": true,
 };
 
+/** O corpo do `addInitScript` da sonda: o mesmo para a página e para o contexto. */
+function criarSonda(pausa: number): void {
+  const sonda: Sonda = {
+    sons: [],
+    travaTela: "solta",
+    confetes: 0,
+    respostas: 0,
+    pausaRevelacaoMs: pausa,
+  };
+  window.__bdvSonda = sonda;
+}
+
 /** Cria a sonda (D-68) antes de a página carregar; a pausa da revelação sai encurtada. */
 export async function prepararSonda(
   page: Page,
   { pausaRevelacaoMs = 300 }: { pausaRevelacaoMs?: number } = {},
 ): Promise<void> {
-  await page.addInitScript((pausa) => {
-    const sonda: Sonda = {
-      sons: [],
-      travaTela: "solta",
-      confetes: 0,
-      respostas: 0,
-      pausaRevelacaoMs: pausa,
-    };
-    window.__bdvSonda = sonda;
-  }, pausaRevelacaoMs);
+  await page.addInitScript(criarSonda, pausaRevelacaoMs);
+}
+
+/**
+ * A sonda em toda página do contexto, também nas que o app abre (o `window.open` do ABRIR TELÃO
+ * vira outra `page`, que o `page.addInitScript` não alcança). Chame antes do primeiro `goto`.
+ */
+export async function prepararSondaDoContexto(
+  contexto: BrowserContext,
+  { pausaRevelacaoMs = 300 }: { pausaRevelacaoMs?: number } = {},
+): Promise<void> {
+  await contexto.addInitScript(criarSonda, pausaRevelacaoMs);
 }
 
 export async function lerSonda(page: Page): Promise<Sonda> {
@@ -56,6 +70,11 @@ export async function entrarNoJogo(page: Page, codigo: string, nome: string): Pr
 /** Os contextos abertos à mão: o Playwright só fecha sozinho o do fixture `page`. */
 const contextos = new Set<BrowserContext>();
 
+/** Põe um contexto aberto à mão na lista que a fixture `fecharContextos` fecha no fim do teste. */
+export function registrarContexto(contexto: BrowserContext): void {
+  contextos.add(contexto);
+}
+
 /**
  * O `test` dos specs do jogador: uma fixture automática fecha, ao fim de cada teste, os contextos
  * que o `paginaDoAparelho` abriu. Um `test.afterEach` no topo deste módulo só valeria para o
@@ -75,16 +94,30 @@ export const test = base.extend<{ fecharContextos: undefined }>({
   ],
 });
 
+/** O que um contexto aberto à mão pode trocar do aparelho do projeto. */
+export type OpcoesDoAparelho = {
+  /**
+   * Vence o do projeto (`"block"`, `playwright.config.ts`). Um `test.use({ serviceWorkers })` não
+   * chega aqui: este contexto lê o `use` do projeto, não o do arquivo. Só o `e2e/pwa.spec.ts` passa
+   * `"allow"`.
+   */
+  serviceWorkers?: "allow" | "block";
+};
+
 /** Uma página num contexto novo, com o aparelho do projeto (e token novo, sem nada guardado). */
-export async function paginaDoAparelho(browser: Browser): Promise<Page> {
+export async function paginaDoAparelho(
+  browser: Browser,
+  { serviceWorkers }: OpcoesDoAparelho = {},
+): Promise<Page> {
   // `trace` e `defaultBrowserType` são do projeto, não do contexto; o `baseURL` é obrigatório,
   // senão o `page.goto("/<codigo>")` falha
   const { trace: _trace, defaultBrowserType: _tipo, ...uso } = base.info().project.use;
   const contexto = await browser.newContext({
     ...(uso as BrowserContextOptions),
+    ...(serviceWorkers === undefined ? {} : { serviceWorkers }),
     baseURL: ORIGEM_E2E,
   });
-  contextos.add(contexto);
+  registrarContexto(contexto);
   return contexto.newPage();
 }
 
@@ -97,8 +130,9 @@ export async function jogadorNaSala(
   mesa: Mesa,
   codigo: string,
   nome: string,
+  opcoes: OpcoesDoAparelho = {},
 ): Promise<Page> {
-  const page = await paginaDoAparelho(browser);
+  const page = await paginaDoAparelho(browser, opcoes);
   await prepararSonda(page);
   await entrarNoJogo(page, codigo, nome);
   await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
@@ -172,4 +206,30 @@ export async function noBotao(
   const forma = await lido.jsonValue();
   if (forma === null) throw new Error(`O botão da rodada não mostrou ${texto}`);
   return forma;
+}
+
+/** A folga de quem perde sobre o tempo do vencedor, no relógio da própria página (CEN-41). */
+export const FOLGA_DE_QUEM_PERDE_MS = 300;
+
+/**
+ * Quem perde a rodada toca no JÁ! só quando o relógio da própria página passou de `msDoVencedor`
+ * mais a folga desde que ela mostrou o JÁ!. Ganha o menor tempo medido **em cada celular**
+ * (contado do primeiro quadro verde daquela página), não quem toca antes: se o verde de quem perde
+ * chegou à tela tarde (o WebKit do CI segura quadros, ou o retrato da rodada chegou depois), um
+ * toque logo depois do vencedor mediria menos que o dele. O carimbo do verde é o do quadro antes de
+ * o JÁ! aparecer, então o tempo medido aqui é sempre maior que a espera.
+ */
+export async function tocarDepoisDoVencedor(
+  page: Page,
+  msDoVencedor: number,
+  { prazoMs = 10_000 }: { prazoMs?: number } = {},
+): Promise<void> {
+  await noBotao(page, "JÁ!", { prazoMs });
+  await page.evaluate(async (ms) => {
+    const inicio = performance.now();
+    while (performance.now() - inicio < ms) {
+      await new Promise((pronto) => setTimeout(pronto, 50));
+    }
+  }, msDoVencedor + FOLGA_DE_QUEM_PERDE_MS);
+  await tocarBotao(page);
 }

@@ -173,6 +173,38 @@ test.each([
   expect(titulo.getAttribute("tabindex")).toBe("-1");
 });
 
+/** Uma janela que manda o foco a outro lugar depois de confirmar. */
+function ComDestino() {
+  const [aberta, setAberta] = useState(false);
+  return (
+    <>
+      <div data-testid="destino" tabIndex={-1} />
+      <button type="button" onClick={() => setAberta(true)}>
+        ABRIR
+      </button>
+      <Confirmacao
+        aberta={aberta}
+        onFechar={() => setAberta(false)}
+        titulo="Tirar a Ana?"
+        consequencia="Ela sai da sala."
+        textoConfirmar="TIRAR"
+        onConfirmar={() => {}}
+        focoAoConfirmar={() => screen.getByTestId("destino")}
+      />
+    </>
+  );
+}
+
+test("com focoAoConfirmar, confirmar leva o foco para lá e cancelar volta a quem abriu", async () => {
+  render(<ComDestino />);
+  await abrir();
+  await userEvent.click(tecla("CANCELAR"));
+  await waitFor(() => expect(document.activeElement).toBe(tecla("ABRIR")));
+  await abrir();
+  await userEvent.click(tecla("TIRAR"));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId("destino")));
+});
+
 test("onConfirmar recebe o texto como foi digitado", async () => {
   const aoConfirmar = vi.fn();
   render(<Exemplo digitar={JOGO} onConfirmar={aoConfirmar} />);

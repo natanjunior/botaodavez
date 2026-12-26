@@ -4,17 +4,17 @@
  * telão abre pelo link da API com a sonda.
  */
 import { expect, type Response } from "@playwright/test";
-import { lerSonda } from "../jogador/apoio-jogo.ts";
-import { criarJogoE2e } from "../jogador/mesa.ts";
+import { lerSonda } from "../comum/apoio-jogo.ts";
 import {
   abrirMesaNaPagina,
   abrirTelao,
   entrarComoOrganizador,
   linkDoTelaoE2e,
   test,
-} from "./apoio-mesa.ts";
-import { CABECALHO_FALSO, instalarFalsoAuth } from "./falsoAuth.ts";
-import { criarRobo } from "./robo.ts";
+} from "../comum/apoio-mesa.ts";
+import { CABECALHO_FALSO, instalarFalsoAuth } from "../comum/falsoAuth.ts";
+import { criarJogoE2e } from "../comum/mesa.ts";
+import { criarRobo } from "../comum/robo.ts";
 
 const nomeDoCodigo = (codigo: string) => `Código do jogo: ${[...codigo].join(" ")}`;
 

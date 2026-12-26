@@ -9,16 +9,10 @@ import {
   jogarCom,
   linkDoTelaoE2e,
   mesaNova,
-  tecla,
   test,
-} from "./apoio-mesa.ts";
-import type { Robo } from "./robo.ts";
-
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-const apoio = (page: Page) => page.locator(".mensagem-apoio");
-
-const escalados = (page: Page) => page.getByRole("list", { name: "ESCALADOS", exact: true });
+} from "../comum/apoio-mesa.ts";
+import type { Robo } from "../comum/robo.ts";
+import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
 /** A linha do jogador no PLACAR. */
 const noPlacar = (page: Page, nome: string) =>
@@ -103,13 +97,20 @@ test("D-75 · com empate pendente, o espaço não joga", async ({ page }) => {
 
   await page.keyboard.press("Space");
 
-  // nada a esperar acontecer: um tempo para o comando, se tivesse saído, voltar como retrato
-  await page.waitForTimeout(1000);
+  // sem espera fixa (D-93): um comando sabido mandado pela própria página da mesa (renomear o
+  // jogo) e o retrato dele. O servidor processa as mensagens de um socket em ordem: um `jogar`
+  // do espaço, se tivesse saído antes pelo mesmo socket, teria chegado antes. Nada de robô
+  // mandando o comando: ele fala por outro socket e passaria na frente de um `jogar` no caminho
+  await page.getByRole("button", { name: "RENOMEAR", exact: true }).click();
+  await page.getByRole("textbox", { name: "NOME DO JOGO" }).fill("Ceia");
+  await page.getByRole("button", { name: "SALVAR", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Ceia", exact: true })).toBeVisible();
+  // o robô só ouve: o retrato com o nome novo diz que o servidor já passou do espaço
+  const depois = await ana.esperar((r) => r.tipo === "jogo" && r.nomeJogo === "Ceia");
   await expect(tecla(page, "PARAR")).toHaveCount(0);
   await expect(titulo(page)).toHaveText("EMPATE!");
   await expect(tecla(page, "DESEMPATAR")).toBeVisible();
   // o servidor também não viu rodada nova: a do robô segue a do empate, pendente
-  const depois = await ana.esperar(() => true);
   const rodada = depois.tipo === "jogo" ? depois.rodada : null;
   expect(rodada?.id).toBe(rodadaDoEmpate);
   expect(rodada?.estado).toBe("fechada");

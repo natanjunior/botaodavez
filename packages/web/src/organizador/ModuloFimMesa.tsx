@@ -36,7 +36,7 @@ export function ModuloFimMesa({
           id: l.participacaoId,
           nome: l.nome,
           avatar: l.avatar,
-          posicao: posicaoN(i + 1),
+          posicao: posicaoN(retrato.posicoes[i] ?? i + 1),
           detalhe: vitorias(l.vitorias),
           ...(l.melhorMs === null ? {} : { valor: emSegundos(l.melhorMs) }),
         }))}

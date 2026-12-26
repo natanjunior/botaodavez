@@ -96,19 +96,37 @@ test("CEN-19 · TIRAR com a janela manda tirarDoJogo", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-test("foco na lista quando a linha some", async () => {
+test("E5 T12 · depois de TIRAR o foco vai à lista JOGADORES", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: TODOS, escalacao: [] });
-  // `detail: 1`: um clique de ponteiro, que foca a tecla (a janela devolve o foco a ela).
-  await act(async () => fireEvent.click(tecla("Tirar Pedro do jogo"), { detail: 1 }));
+  // pelo teclado: a lixeira focada abre a janela (Enter = clique com `detail` 0)
+  tecla("Tirar Pedro do jogo").focus();
+  await act(async () => fireEvent.click(tecla("Tirar Pedro do jogo"), { detail: 0 }));
   await act(async () =>
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "TIRAR" })),
   );
-  // A janela devolve o foco à lixeira, que ainda existe até o retrato chegar. O Radix devolve o
-  // foco num `setTimeout(0)` depois de fechar: esperar, em vez de contar com a ordem dos timers.
-  await waitFor(() => expect(document.activeElement).toBe(tecla("Tirar Pedro do jogo")));
+  // a linha do Pedro ainda está lá até o retrato chegar: o foco não pode voltar à lixeira dela (um
+  // Enter reabriria a janela) nem ir a outra tecla da lista. O Radix devolve o foco num
+  // `setTimeout(0)` depois de fechar: esperar, em vez de contar com a ordem dos timers.
+  const lista = screen.getByRole("group", { name: "JOGADORES" });
+  await waitFor(() => expect(document.activeElement).toBe(lista));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   receberRetrato(ws, { jogadores: [ANA, BIA], escalacao: [] });
-  expect(document.activeElement).toBe(screen.getByRole("group", { name: "JOGADORES" }));
+  expect(document.activeElement).toBe(lista);
+});
+
+test("CANCELAR na janela TIRAR devolve o foco à lixeira", async () => {
+  const ws = await montarMesa();
+  receberRetrato(ws, { jogadores: TODOS, escalacao: [] });
+  tecla("Tirar Pedro do jogo").focus();
+  await act(async () => fireEvent.click(tecla("Tirar Pedro do jogo"), { detail: 0 }));
+  await act(async () =>
+    fireEvent.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", { name: "CANCELAR" }),
+    ),
+  );
+  await waitFor(() => expect(document.activeElement).toBe(tecla("Tirar Pedro do jogo")));
+  expect(comandos(ws)).toEqual([]);
 });
 
 test("trocar manda a escalação inteira e vira o rascunho", () => {

@@ -1,10 +1,13 @@
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { chaveDaMesa, memoriaDe } from "../jogador/memoriaDaPagina.ts";
-import { ERRO_PROGRAMA, RECONECTANDO } from "../jogador/textos.ts";
+import { ERRO_PROGRAMA, RECONECTANDO, SEM_CONEXAO_COMPUTADOR } from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos } from "./api.ts";
 import { BlocoJogadores } from "./BlocoJogadores.tsx";
 import { BlocoJogo } from "./BlocoJogo.tsx";
@@ -21,6 +24,7 @@ import {
   JOGO_APAGADO,
   JOGO_NAO_EXISTE,
   MESA,
+  SAIR,
   VOLTAR_AOS_JOGOS,
 } from "./textos.ts";
 import { useAtalhos } from "./useAtalhos.ts";
@@ -54,7 +58,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     ...(WebSocket === undefined ? {} : { WebSocket }),
     ...(urlServidor === undefined ? {} : { urlServidor }),
   });
-  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada } = conexao;
+  const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada, semConexao } = conexao;
   const retrato = jogo.retrato;
   // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
   useTituloDaPagina(retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null);
@@ -65,7 +69,12 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conectada,
   });
   const listaJogadores = useRef<HTMLDivElement>(null);
-  // As teclas grandes da RODADA: o foco devolvido dela usa os dois; os atalhos as afundam.
+  /** Quem o ACEITAR acabou de aceitar: o foco vai à linha dele nos JOGADORES. */
+  const aceito = useRef<string | null>(null);
+  const aoAceitar = useCallback((participacaoId: string) => {
+    aceito.current = participacaoId;
+  }, []);
+  // As teclas grandes da RODADA (o foco devolvido dela vai ao título, não a elas: E5 T11).
   const teclaJogar = useRef<HTMLButtonElement>(null);
   const teclaParar = useRef<HTMLButtonElement>(null);
   const { limpar } = escalar;
@@ -99,6 +108,27 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
 
   switch (situacao) {
     case "conectando":
+      // Os fechamentos que decidem a tela já saíram acima (no `situacaoDa`): aqui, o app
+      // desatualizado ou a T11 (spec E6 §6.5 e §6.6), e senão o carregando.
+      if (jogo.precisaAtualizar) return <TelaAtualizeOApp codigo={codigo} />;
+      if (semConexao.motivo !== null) {
+        return (
+          <TelaSemConexao
+            texto={SEM_CONEXAO_COMPUTADOR}
+            motivo={semConexao.motivo}
+            codigo={codigo}
+            tentarAgora={semConexao.tentarAgora}
+            tentando={semConexao.tentando}
+            limiteAte={semConexao.limiteAte}
+            // só a sessão deste aparelho (D-78); com ela fora, o portão mostra o login
+            extra={
+              <Tecla cor="cinzaClara" onClick={() => void sessao.sair().catch(() => {})}>
+                {SAIR}
+              </Tecla>
+            }
+          />
+        );
+      }
       return <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />;
     case "naoExiste":
       return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} acao={teclaVoltar} />;
@@ -113,6 +143,15 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const avisos: ReactNode[] = [];
   if (situacao === "reconectando")
     avisos.push(<Aviso key="reconectando" tipo="reconectando" texto={RECONECTANDO} />);
+  // a mesa só fica ocupada com a rodada em andamento (D-85); a escalação pronta não conta
+  avisos.push(
+    <AvisoVersao
+      key="versao"
+      livre={livreNaMesa(retrato)}
+      semRodada={semRodada(retrato)}
+      precisaAtualizar={jogo.precisaAtualizar}
+    />,
+  );
   if (jogo.gravacao === "atrasada")
     avisos.push(<Aviso key="gravacao" tipo="info" texto={GRAVACAO_ATRASADA} />);
   if (jogo.gravacao === "falhou")
@@ -136,13 +175,19 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
             teclaParar={teclaParar}
             afundada={afundada}
           />
-          <BlocoPedidos pedidos={vista.pedidos} comandar={comandar} semConexao={vista.semConexao} />
+          <BlocoPedidos
+            pedidos={vista.pedidos}
+            comandar={comandar}
+            semConexao={vista.semConexao}
+            aoAceitar={aoAceitar}
+          />
           <BlocoJogadores
             linhas={vista.linhas}
             escalar={escalar}
             comandar={comandar}
             semConexao={vista.semConexao}
             listaRef={listaJogadores}
+            aceito={aceito}
           />
         </div>
         <div className="rack-lateral">

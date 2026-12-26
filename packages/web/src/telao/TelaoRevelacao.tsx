@@ -1,4 +1,5 @@
 import type { ItemOrdemVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
+import { useEffect, useRef } from "react";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem, type TomMensagem } from "../componentes/DisplayMensagem.tsx";
@@ -111,6 +112,7 @@ export function TelaoRevelacao({
   memoria,
   aoComecar,
   aoVitoria,
+  aoMudarPausa,
 }: {
   retrato: RetratoJogo;
   rodadaId: string;
@@ -120,6 +122,8 @@ export function TelaoRevelacao({
   aoComecar(): void;
   /** A vitória e o confete. */
   aoVitoria(): void;
+  /** Quando a pausa liga e quando desliga, e `false` ao desmontar (o aviso de versão nova). */
+  aoMudarPausa(emPausa: boolean): void;
 }) {
   const { emPausa } = useRevelacao({
     memoria,
@@ -131,6 +135,12 @@ export function TelaoRevelacao({
       if (resultado?.tipo === "vencedor" || resultado?.empate === "dividido") aoVitoria();
     },
   });
+  const mudarPausa = useRef(aoMudarPausa);
+  mudarPausa.current = aoMudarPausa;
+  useEffect(() => {
+    mudarPausa.current(emPausa);
+  }, [emPausa]);
+  useEffect(() => () => mudarPausa.current(false), []);
   if (emPausa) {
     return (
       <div className="telao-palco">

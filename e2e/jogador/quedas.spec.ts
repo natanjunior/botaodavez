@@ -11,9 +11,11 @@ import {
   prepararSonda,
   test,
   tocarBotao,
-} from "./apoio-jogo.ts";
-import { abrirMesa, criarJogoE2e, type Mesa } from "./mesa.ts";
-import { controlarRede, type Rede } from "./rede.ts";
+} from "../comum/apoio-jogo.ts";
+import { PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
+import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
+import { controlarRede, type ModoRede, type Rede } from "../comum/rede.ts";
+import { esperarVerde, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -24,27 +26,17 @@ test.beforeEach(({ browserName }) => {
 /** A volta da rede espera a próxima tentativa do cliente (até 8 s de espera crescente). */
 const PRAZO_DA_VOLTA_MS = 15_000;
 
-const botao = (page: Page, texto: string) => page.getByRole("button", { name: texto, exact: true });
-/**
- * O verde sai do relógio do próprio celular (1,5 s de amarelo) e dura 10 s; com vários WebKit
- * abertos o quadro atrasa, e os 5 s padrão do `expect` não bastam.
- */
-const PRAZO_DO_VERDE_MS = 8000;
-const esperarVerde = (page: Page) =>
-  expect(botao(page, "JÁ!")).toBeVisible({ timeout: PRAZO_DO_VERDE_MS });
-/** A região viva do display repete o título: vale o que está à vista. */
-const titulo = (page: Page) => page.locator(".mensagem-titulo");
-
 /** Um jogador aceito na sala com a rede sob controle (o `controlarRede` vem antes do `goto`). */
 async function jogadorComRede(
   browser: Browser,
   mesa: Mesa,
   codigo: string,
   nome: string,
+  modo?: ModoRede,
 ): Promise<{ page: Page; rede: Rede }> {
   const page = await paginaDoAparelho(browser);
   await prepararSonda(page);
-  const rede = await controlarRede(page);
+  const rede = await controlarRede(page, modo);
   await entrarNoJogo(page, codigo, nome);
   await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
   await mesa.aceitar(nome);
@@ -61,7 +53,8 @@ test("CEN-37 · caiu no amarelo, apertou no verde e, ao voltar, a mesa recebe o 
   test.slow();
   const codigo = await criarJogoE2e();
   const mesa = await abrirMesa(codigo);
-  const { page: ana, rede } = await jogadorComRede(browser, mesa, codigo, "Ana");
+  // como um celular que perde o Wi-Fi: o socket cai e o `online` chega à página na volta
+  const { page: ana, rede } = await jogadorComRede(browser, mesa, codigo, "Ana", "ambos");
   const pedro = await jogadorNaSala(browser, mesa, codigo, "Pedro");
   await mesa.escalar(["Ana", "Pedro"]);
   const amarelo = noBotao(ana, "ESPERA");
@@ -74,15 +67,21 @@ test("CEN-37 · caiu no amarelo, apertou no verde e, ao voltar, a mesa recebe o 
   // sem rede, o verde chega pelo relógio do próprio celular
   await esperarVerde(ana);
   await tocarBotao(ana);
-  await expect(botao(ana, "APERTOU")).toBeVisible();
+  await expect(tecla(ana, "APERTOU")).toBeVisible();
   // Pedro aperta no verde dele (antes de os 10 s acabarem enquanto a Ana não volta)
   await esperarVerde(pedro);
   await tocarBotao(pedro);
   await mesa.esperar((r) => r.rodada?.respondeu.length === 1);
   expect(mesa.retrato().rodada?.respostas[id]).toBeUndefined();
 
+  // o texto do aviso e o da região viva: a prova de que o `toHaveCount(0)` abaixo não é à toa
+  await expect(ana.getByText("Reconectando…", { exact: true }).first()).toBeVisible();
   await rede.voltar();
 
+  // a meta de 10 (D-93): reconecta em menos de 5 s, com a folga do CI
+  await expect(ana.getByText("Reconectando…", { exact: true })).toHaveCount(0, {
+    timeout: PRAZO_RECONEXAO_MS,
+  });
   const retrato = await mesa.esperar(
     (r) => r.rodada?.respostas[id]?.tipo === "tempo",
     PRAZO_DA_VOLTA_MS,
@@ -120,11 +119,11 @@ test("CEN-39 · CEN-40 · offline no meio e a mesa fecha sem ele: ele vê NÃO A
   expect(fechado.rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
   expect(fechado.rodada?.resultado?.vencedores).toEqual([mesa.idDe("Ana")]);
   await expect(titulo(ana)).toHaveText("ANA VENCEU!");
-  await expect(botao(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
 
   await rede.voltar();
 
-  await expect(botao(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
+  await expect(tecla(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
   await expect(titulo(pedro)).toHaveText("ANA VENCEU!");
   // o que o celular dele mediu sem rede não muda o fechamento
   expect(mesa.retrato().rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
@@ -137,7 +136,7 @@ test("CEN-41 · recarregar no meio é fora desta rodada e o celular não manda n
   const codigo = await criarJogoE2e();
   const mesa = await abrirMesa(codigo);
   const ana = await jogadorNaSala(browser, mesa, codigo, "Ana");
-  await jogadorNaSala(browser, mesa, codigo, "Pedro");
+  const pedro = await jogadorNaSala(browser, mesa, codigo, "Pedro");
   await mesa.escalar(["Ana", "Pedro"]);
   const amarelo = noBotao(ana, "ESPERA");
   await mesa.jogar();
@@ -148,11 +147,24 @@ test("CEN-41 · recarregar no meio é fora desta rodada e o celular não manda n
 
   // volta para o jogo, na rodada, mas fora dela (D-65)
   await expect(titulo(ana)).toHaveText("Você ficou fora desta rodada");
+  // a rodada já chegou à página recarregada: um amarelo contado dela acabaria até aqui + o amarelo
+  const chegouAte = await ana.evaluate(() => performance.now());
   await expect(ana.getByRole("heading", { name: "RODADA 1", exact: true })).toBeVisible();
   await expect(ana.getByText("ONLINE", { exact: true })).toBeVisible();
-  // passa o amarelo e o verde chegaria: o botão não responde e nada sai
-  await ana.waitForTimeout(2000);
-  await expect(botao(ana, "JÁ!")).toHaveCount(0);
+  // sem espera fixa (D-93) e sem robô (ele mudaria a escalação, e a resposta dele não diz que o
+  // verde daquele celular chegou): o Pedro tem o mesmo amarelo da rodada, então o verde dele
+  // marca a hora em que o da Ana chegaria.
+  await noBotao(pedro, "JÁ!");
+  // A página recarregada recebeu a rodada depois do Pedro: se ela contasse um amarelo próprio
+  // (o defeito do D-65), o verde viria depois do dele. O relógio dela tem de passar do amarelo
+  // contado da chegada, e mais dois quadros (o verde entra num quadro). Só então a Ana confere
+  // que o botão não veio.
+  const amareloMs = mesa.retrato().rodada?.duracaoAmareloMs ?? 0;
+  await ana.waitForFunction((fim) => performance.now() >= fim, chegouAte + amareloMs);
+  await ana.evaluate(
+    () => new Promise((pronto) => requestAnimationFrame(() => requestAnimationFrame(pronto))),
+  );
+  await expect(tecla(ana, "JÁ!")).toHaveCount(0);
   expect((await lerSonda(ana)).respostas).toBe(0);
   expect(mesa.retrato().rodada?.respostas[id]).toBeUndefined();
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
@@ -208,7 +220,7 @@ test("D-58 · ocultar no verde é não apertou ao voltar", async ({ browser }) =
 
   await mostrar(ana);
 
-  await expect(botao(ana, "NÃO APERTOU")).toBeVisible();
+  await expect(tecla(ana, "NÃO APERTOU")).toBeVisible();
   await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "naoApertou", PRAZO_DA_VOLTA_MS);
   expect((await lerSonda(ana)).respostas).toBe(1);
   mesa.fechar();

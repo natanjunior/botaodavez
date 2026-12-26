@@ -1,9 +1,18 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../App.tsx";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { criarRoteador } from "../rotas.tsx";
+
+function definirOnLine(valor: boolean) {
+  Object.defineProperty(navigator, "onLine", { value: valor, configurable: true });
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "onLine");
+});
 
 test("CEN-08 · código em minúsculas destrava e navega para o código normalizado", async () => {
   const usuario = userEvent.setup();
@@ -18,4 +27,59 @@ test("CEN-08 · código em minúsculas destrava e navega para o código normaliz
   expect(entrar.getAttribute("aria-disabled")).toBeNull();
   await usuario.click(entrar);
   await waitFor(() => expect(roteador.state.location.pathname).toBe("/K7M4Q"));
+});
+
+test("a tela de entrar mostra o aviso de versão nova com ATUALIZAR", async () => {
+  marcarVersaoNova();
+  render(<App roteador={criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))} />);
+  expect(
+    await screen.findByText("Tem versão nova do Botão da Vez.", { selector: ".aviso-texto" }),
+  ).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("a tela do código mostra INSTALAR O APP no pé", async () => {
+  render(<App roteador={criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))} />);
+  await screen.findByRole("button", { name: "ENTRAR" });
+  const evento = Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() });
+  act(() => {
+    window.dispatchEvent(evento);
+  });
+  expect(screen.getByRole("button", { name: "INSTALAR O APP" })).toBeDefined();
+});
+
+/** A `/` com um código válido digitado, para só a rede poder travar a ENTRAR. */
+async function comCodigo() {
+  const usuario = userEvent.setup();
+  const roteador = criarRoteador(createMemoryHistory({ initialEntries: ["/"] }));
+  render(<App roteador={roteador} />);
+  const campo = await screen.findByRole("textbox", { name: "Código do jogo" });
+  await usuario.type(campo, "K7M4Q");
+  const entrar = screen.getByRole("button", { name: "ENTRAR" });
+  return { usuario, roteador, entrar };
+}
+
+const avisoSemInternet = () => screen.queryByText("Sem internet", { selector: ".aviso-texto" });
+
+test("a tela de entrar offline mostra Sem internet e ENTRAR travada", async () => {
+  definirOnLine(false);
+  const { usuario, roteador, entrar } = await comCodigo();
+  expect(avisoSemInternet()).not.toBeNull();
+  expect(entrar.getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Sem internet", { selector: ".tecla-motivo" })).toBeDefined();
+  await usuario.click(entrar);
+  await usuario.type(screen.getByRole("textbox", { name: "Código do jogo" }), "{Enter}");
+  expect(roteador.state.location.pathname).toBe("/");
+});
+
+test("volta ao normal no online", async () => {
+  definirOnLine(false);
+  const { entrar } = await comCodigo();
+  act(() => {
+    definirOnLine(true);
+    window.dispatchEvent(new Event("online"));
+  });
+  expect(avisoSemInternet()).toBeNull();
+  expect(screen.queryByText("Sem internet", { selector: ".tecla-motivo" })).toBeNull();
+  expect(entrar.getAttribute("aria-disabled")).toBeNull();
 });

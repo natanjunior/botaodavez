@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/client" />
 
 interface ImportMetaEnv {
   /** Endereço do servidor (`http(s)://host:porta`), de `packages/web/.env.local`. */

@@ -31,6 +31,7 @@ function fim(parcial: Partial<RetratoFim> = {}): RetratoFim {
       linha("maria", "Vó Maria", 1, 540),
       linha("pedro", "Pedro", 0),
     ],
+    posicoes: [1, 2, 3],
     melhorDaNoite: {
       participacaoId: "ana",
       nome: "Ana",
@@ -68,6 +69,28 @@ test("CEN-54 · FIM DE JOGO com a minha linha destacada pelo eu e o meu melhor t
     "listitem",
   );
   expect(melhor.map(legivel)).toEqual(["Ana0,287"]);
+});
+
+test("FIM do celular mostra 1º, 1º, 3º para empatados", () => {
+  // o celular não recebe o tempo dos outros (D-26): a posição vem pronta no retrato
+  render(
+    <ModuloFim
+      retrato={fim({
+        placar: [
+          linha("ana", "Ana", 2),
+          linha("maria", "Vó Maria", 2, 300),
+          linha("pedro", "Pedro", 1),
+        ],
+        posicoes: [1, 1, 3],
+      })}
+      aoVoltar={vi.fn()}
+    />,
+  );
+  expect(linhasDoPlacar().map(legivel)).toEqual([
+    "1ºAna2 vitórias",
+    "1ºVó Maria2 vitórias0,300",
+    "3ºPedro1 vitória",
+  ]);
 });
 
 test("quem nunca apertou tem a linha destacada sem tempo", () => {

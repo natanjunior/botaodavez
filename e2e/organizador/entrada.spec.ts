@@ -1,9 +1,9 @@
 /** Entrar e sair da mesa (CEN-01, D-78), com o falso do Auth. */
 import { expect, type Page } from "@playwright/test";
-import { EMAIL_E2E, SENHA_E2E } from "../jogador/constantes.ts";
-import { criarJogoE2e } from "../jogador/mesa.ts";
-import { entrarComoOrganizador, test } from "./apoio-mesa.ts";
-import { instalarFalsoAuth } from "./falsoAuth.ts";
+import { entrarComoOrganizador, test } from "../comum/apoio-mesa.ts";
+import { EMAIL_E2E, SENHA_E2E } from "../comum/constantes.ts";
+import { instalarFalsoAuth } from "../comum/falsoAuth.ts";
+import { criarJogoE2e } from "../comum/mesa.ts";
 
 const telaDeLogin = (page: Page) =>
   page.getByRole("heading", { name: "ENTRAR COMO ORGANIZADOR", exact: true });

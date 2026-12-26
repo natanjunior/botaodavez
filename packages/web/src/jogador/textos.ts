@@ -5,6 +5,8 @@ export const NOME_PRODUTO = "Botão da Vez";
 export const CODIGO_INEXISTENTE = "Não achamos esse jogo. Confere o código?";
 export const CAMPO_CODIGO = "Código do jogo";
 export const CAMPO_NOME = "NOME";
+/** Offline nas telas sem jogo (spec E6 §6.6): o aviso e o motivo da ENTRAR travada. */
+export const SEM_INTERNET = "Sem internet";
 
 export function nomeEmUso(nome: string): string {
   return `Já tem alguém com o nome ${nome} nesse jogo. Escolhe outro nome.`;
@@ -38,6 +40,35 @@ export const RECUSADO = "O organizador não aceitou sua entrada";
 export const REMOVIDO = "Você saiu do jogo";
 export const ERRO_PROGRAMA = "Algo deu errado. Recarrega a página.";
 export const RECONECTANDO = "Reconectando…";
+
+/** Versão nova do app (spec E6 §6.5, D-85): o aviso, a tecla e o rack de quem não pode seguir. */
+export const VERSAO_NOVA = "Tem versão nova do Botão da Vez.";
+export const ATUALIZE_O_APP_TEXTO = "Atualize o app para continuar jogando.";
+export const ATUALIZAR = "ATUALIZAR";
+export const ATUALIZE_O_APP = "ATUALIZE O APP";
+
+/** O motivo das teclas que mandam um comando sem conexão: SAIR DO JOGO no celular e a mesa. */
+export const SEM_CONEXAO_SERVIDOR = "Sem conexão com o servidor";
+
+/**
+ * A tela "sem conexão" (T11, spec E6 §6.6, D-87) das telas com jogo. O título é
+ * `TITULO_SEM_CONEXAO`: o nome `SEM_CONEXAO` é o de `SEM_CONEXAO_SERVIDOR` na mesa.
+ */
+export const TITULO_SEM_CONEXAO = "SEM CONEXÃO";
+export const SEM_CONEXAO_CELULAR =
+  "Confere o Wi-Fi ou os dados do celular. O jogo volta sozinho quando a internet voltar.";
+export const SEM_CONEXAO_COMPUTADOR =
+  "Confere a internet deste computador. O jogo volta sozinho quando a internet voltar.";
+export const LIMITE_REDE = "Muitas tentativas a partir desta rede. Tentando de novo em instantes.";
+export const TENTANDO_EM_INSTANTES = "Tentando de novo em instantes";
+export const TENTAR_AGORA = "TENTAR AGORA";
+
+/** INSTALAR O APP (spec E6 §6.5, D-86): a tecla e os passos do iPhone. */
+export const INSTALAR_O_APP = "INSTALAR O APP";
+export const INSTALAR_NO_IPHONE = "INSTALAR NO IPHONE";
+export const PASSO_COMPARTILHAR = "Toque em Compartilhar";
+export const PASSO_ADICIONAR = "Depois em Adicionar à Tela de Início";
+export const FECHAR = "FECHAR";
 
 export const FORA_DESTA = "Você ficou fora desta rodada";
 export const FORA_DESTA_APOIO = "Espera a próxima";

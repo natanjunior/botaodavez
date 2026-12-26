@@ -315,6 +315,7 @@ test("CEN-54 · encerrar", () => {
         melhorMs: 600,
       },
     ],
+    posicoes: [1, 2, 3],
     melhorDaNoite,
     eu: null,
   });
@@ -332,6 +333,7 @@ test("CEN-54 · encerrar", () => {
         melhorMs: null,
       },
     ],
+    posicoes: [1, 2, 3],
     melhorDaNoite,
     eu: null,
   });
@@ -572,4 +574,19 @@ test("rodada parada: cada um vê só o que pode", () => {
   const mesa = rodadaDe(e, ORG);
   expect(mesa.respostas).toEqual({ ana: t(312), vo: t(540) });
   expect(tempos(mesa)).toEqual({ ana: 312, vo: 540 });
+});
+
+test("fim: a posição sai dos tempos verdadeiros, mesmo para quem não os vê (D-91, D-26)", () => {
+  // Ana e Vó sem vitória nem empate entre si; Zeca e Pedro empatam em vitórias e em tempo.
+  const e = encerrado(
+    disputar(jogoCom(["ana", "vo", "pedro", "zeca"]), "r1", {
+      ana: t(300),
+      vo: t(400),
+      pedro: t(500),
+      zeca: t(500),
+    }),
+  );
+  for (const publico of [ORG, TELAO, eu("vo")]) {
+    expect(retratoFim(e, publico).posicoes).toEqual([1, 2, 3, 3]);
+  }
 });

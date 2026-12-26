@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { armazenamentoSeguro } from "../aparelho/armazenamento.ts";
 import { CHAVE_SESSAO } from "./constantesSessao.ts";
 import { criarSessao, type EstadoSessao, type Sessao } from "./sessao.ts";
 
@@ -16,7 +17,7 @@ export function sessaoDaPagina(): Sessao {
   daPagina ??= criarSessao({
     url: import.meta.env.VITE_URL_SUPABASE || window.location.origin,
     chavePublica: import.meta.env.VITE_CHAVE_PUBLICA_SUPABASE || undefined,
-    armazenamento: localStorage,
+    armazenamento: armazenamentoSeguro(),
   });
   return daPagina;
 }

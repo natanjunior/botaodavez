@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import type { ApiJogos, JogoDaLista, RespostaApi } from "./api.ts";
 import { TelaJogos } from "./TelaJogos.tsx";
 
@@ -241,4 +242,82 @@ test("semSessao não mostra aviso: o portão troca pelo login", async () => {
   await listar.responder(erro("semSessao"));
   expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
   expect(screen.getByText("Carregando…")).toBeDefined();
+});
+
+test("a lista de jogos mostra o aviso de versão nova com ATUALIZAR", async () => {
+  marcarVersaoNova();
+  await comJogos(VO);
+  expect(
+    screen.getByText("Tem versão nova do Botão da Vez.", { selector: ".aviso-texto" }),
+  ).toBeDefined();
+  expect(tecla("ATUALIZAR")).toBeDefined();
+});
+
+const TEXTO_T11 =
+  "Confere a internet deste computador. O jogo volta sozinho quando a internet voltar.";
+const t11 = () => screen.queryByRole("region", { name: "SEM CONEXÃO" });
+
+function ligarRede(valor: boolean) {
+  act(() => {
+    Object.defineProperty(navigator, "onLine", { value: valor, configurable: true });
+    window.dispatchEvent(new Event(valor ? "online" : "offline"));
+  });
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "onLine");
+});
+
+test("MEUS JOGOS com a primeira leitura falhando por rede mostra a T11, e TENTAR AGORA lê de novo", async () => {
+  const { usuario, listar } = montar();
+  await listar.responder(erro("rede"));
+  expect(t11()).not.toBeNull();
+  expect(screen.getByText(TEXTO_T11)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "NOVO JOGO" })).toBeNull();
+  expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
+
+  await usuario.click(tecla("TENTAR AGORA"));
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
+  expect(tecla("TENTAR AGORA").getAttribute("aria-busy")).toBe("true");
+  await listar.responder(erro("rede"));
+  expect(t11()).not.toBeNull();
+  expect(tecla("TENTAR AGORA").getAttribute("aria-busy")).toBeNull();
+
+  await usuario.click(tecla("TENTAR AGORA"));
+  await listar.responder(ok([VO]));
+  expect(t11()).toBeNull();
+  expect(screen.getByText("Aniversário da vó")).toBeDefined();
+});
+
+test("MEUS JOGOS offline antes de carregar mostra a T11 e o online lê de novo", async () => {
+  ligarRede(false);
+  const { listar } = montar();
+  expect(t11()).not.toBeNull();
+  expect(screen.queryByText("Carregando…")).toBeNull();
+  await listar.responder(erro("outro"));
+  expect(t11()).not.toBeNull();
+
+  ligarRede(true);
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
+  await listar.responder(ok([VO]));
+  expect(t11()).toBeNull();
+  expect(screen.getByText("Aniversário da vó")).toBeDefined();
+  expect(screen.queryByText("Algo deu errado. Tenta de novo.")).toBeNull();
+});
+
+test("com a lista carregada, uma falha depois continua o aviso de hoje", async () => {
+  const { usuario, criar, apagar, listar } = await comJogos(jogo());
+  await usuario.click(tecla("NOVO JOGO"));
+  await criar.responder(erro("rede"));
+  expect(screen.getByText("Algo deu errado. Tenta de novo.")).toBeDefined();
+  await confirmar(usuario, "K7M4Q");
+  await apagar.responder(ok(null));
+  await listar.responder(erro("rede"));
+  expect(t11()).toBeNull();
+  expect(screen.getByText("Algo deu errado. Tenta de novo.")).toBeDefined();
+
+  ligarRede(false);
+  expect(t11()).toBeNull();
+  ligarRede(true);
+  expect(listar.chamar).toHaveBeenCalledTimes(2);
 });

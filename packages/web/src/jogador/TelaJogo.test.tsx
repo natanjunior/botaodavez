@@ -19,6 +19,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
+import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { lerToken } from "../conexao/token.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { esquecerMemorias } from "./memoriaDaPagina.ts";
@@ -456,6 +457,32 @@ test("ocultar suspende e mostrar retoma a conexão", async () => {
   expect(visivel("ONLINE")).toBe(true);
 });
 
+test("online três vezes com a página visível abre uma conexão só", async () => {
+  // M13: só o `useJogo` escuta o `online`; o `useVisibilidade` da tela não reconecta de novo
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  const { ws } = await noJogo();
+  act(() => ws.fecharDoServidor(1006));
+  act(() => {
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+    window.dispatchEvent(new Event("online"));
+  });
+  // menos que os 500 ms da espera do `partysocket`: quem abriu foi o `online`
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 100));
+  });
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  // e a tentativa que o `partysocket` tinha agendado não sai depois
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 700));
+  });
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  const nova = WebSocketFalso.ultima();
+  act(() => nova.abrir());
+  receber(nova, retratoJogo());
+  expect(visivel("ONLINE")).toBe(true);
+});
+
 class TravaFalsa extends EventTarget {
   release = vi.fn(async () => {});
 }
@@ -755,6 +782,7 @@ test("CEN-54 · fim de jogo mostra o placar e VOLTAR AO INÍCIO navega sem manda
     placar: [
       { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, vitorias: 2, melhorMs: 287 },
     ],
+    posicoes: [1],
     melhorDaNoite: { participacaoId: "ana", nome: "Ana", avatar: ANA.avatar, ms: 287 },
     eu: "ana",
   });
@@ -764,4 +792,243 @@ test("CEN-54 · fim de jogo mostra o placar e VOLTAR AO INÍCIO navega sem manda
   await usuario.click(screen.getByRole("button", { name: "VOLTAR AO INÍCIO" }));
   await waitFor(() => expect(roteador.state.location.pathname).toBe("/"));
   expect(ws.enviadas.length).toBe(enviadas);
+});
+
+const VERSAO_NOVA = "Tem versão nova do Botão da Vez.";
+
+/** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
+const NO_AVISO = { selector: ".aviso-texto" } as const;
+
+test("CEN-21 · o escalado não vê o aviso de versão nova na sala", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(screen.getByText("VOCÊ FOI ESCALADO!")).toBeDefined();
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  expect(screen.queryByRole("button", { name: "ATUALIZAR" })).toBeNull();
+  // nem no resultado, com a escalação mantida para a próxima
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ estado: "fechada" }) }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+});
+
+test("quem não está escalado vê o aviso na sala", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["pedro"] }));
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+  // a rodada começa: some, e nunca na rodada, nem para quem só assiste
+  receber(ws, retratoJogo({ escalacao: ["pedro"], rodada: rodada({ escalados: ["pedro"] }) }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  // escalado para a próxima: também não
+  receber(ws, retratoJogo({ escalacao: ["ana"] }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  receber(ws, retratoJogo({ escalacao: [] }));
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+});
+
+test("o aviso de versão nova aparece no FIM e fora do jogo", async () => {
+  marcarVersaoNova();
+  const { ws } = await noJogo(retratoJogo({ escalacao: ["ana"] }));
+  expect(screen.queryByText(VERSAO_NOVA, NO_AVISO)).toBeNull();
+  // fora do jogo (o organizador tirou): a tela de entrar, com o aviso
+  receber(ws, { tipo: "fora", motivo: "removido", codigo: CODIGO, nomeJogo: "Natal 2026" });
+  expect(await screen.findByText("Você saiu do jogo")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  receber(ws, {
+    tipo: "fim",
+    nomeJogo: "Natal 2026",
+    placar: [],
+    posicoes: [],
+    melhorDaNoite: null,
+    eu: null,
+  });
+  expect(await screen.findByText("FIM DE JOGO!")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("o aviso de versão nova aparece no carregando e no aguardando", async () => {
+  marcarVersaoNova();
+  montar();
+  const ws = await abrirConexao();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+  receber(ws, {
+    tipo: "aguardando",
+    codigo: CODIGO,
+    nomeJogo: "Natal 2026",
+    nome: "Ana",
+    avatar: { estilo: "fun-emoji", semente: "Ana" },
+  });
+  expect(await screen.findByText("Aguardando o organizador aceitar…")).toBeDefined();
+  expect(screen.getByText(VERSAO_NOVA, NO_AVISO)).toBeDefined();
+});
+
+test("a sala mostra INSTALAR O APP e o escalado não", async () => {
+  const { ws } = await noJogo();
+  act(() => {
+    window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() }));
+  });
+  const instalar = () => screen.queryByRole("button", { name: "INSTALAR O APP" });
+  expect(instalar()).not.toBeNull();
+  // escalado, na rodada e assistindo: nunca
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo({ rodada: rodada({ id: "r2", escalados: ["pedro", "maria"] }) }));
+  expect(instalar()).toBeNull();
+  receber(ws, retratoJogo());
+  expect(instalar()).not.toBeNull();
+});
+
+// ── T11 e ATUALIZE O APP (spec E6 §6.5 e §6.6) ──
+
+const SEM_CONEXAO_CELULAR =
+  "Confere o Wi-Fi ou os dados do celular. O jogo volta sozinho quando a internet voltar.";
+
+function definirOnLine(valor: boolean) {
+  Object.defineProperty(navigator, "onLine", { value: valor, configurable: true });
+  act(() => {
+    window.dispatchEvent(new Event(valor ? "online" : "offline"));
+  });
+}
+
+/** O título e o apoio desenhados do `DisplayMensagem` (a região viva repete o mesmo texto). */
+function titulosDaMensagem(): string[] {
+  return [...document.querySelectorAll(".mensagem-titulo")].map((e) => e.textContent ?? "");
+}
+function apoiosDaMensagem(): string[] {
+  return [...document.querySelectorAll(".mensagem-apoio")].map((e) => e.textContent ?? "");
+}
+
+/** O relógio falso desde a montagem: o prazo de 10 s conta dela. Sem `waitFor` daqui em diante. */
+function relogioDoPrazo() {
+  vi.useFakeTimers({
+    toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"],
+  });
+}
+
+async function andar(ms = 0) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
+async function ateOSocket(n: number): Promise<WebSocketFalso> {
+  for (let i = 0; i < 100 && WebSocketFalso.instancias.length < n; i++) await andar(50);
+  expect(WebSocketFalso.instancias).toHaveLength(n);
+  return WebSocketFalso.ultima();
+}
+
+test("T11 no celular offline antes do primeiro retrato", async () => {
+  Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+  try {
+    montar();
+    await waitFor(() => expect(titulosDaMensagem()).toEqual(["SEM CONEXÃO"]));
+    expect(apoiosDaMensagem()).toEqual([SEM_CONEXAO_CELULAR]);
+    expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "TENTAR AGORA" })).toBeDefined();
+    expect(screen.queryByText("Carregando…")).toBeNull();
+    // a internet voltou e o primeiro retrato chegou: o jogo assume
+    definirOnLine(true);
+    const ws = await abrirConexao(WebSocketFalso.instancias.length);
+    receber(ws, retratoJogo());
+    expect(await screen.findByRole("heading", { name: "Natal 2026" })).toBeDefined();
+    expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+  } finally {
+    Reflect.deleteProperty(navigator, "onLine");
+  }
+});
+
+test("com retrato a queda continua Reconectando…", async () => {
+  const { ws } = await noJogo();
+  try {
+    definirOnLine(false);
+    act(() => ws.fecharDoServidor(1006));
+    expect(screen.getByText("Reconectando…")).toBeDefined();
+    expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+    expect(screen.getByRole("heading", { name: "Natal 2026" })).toBeDefined();
+  } finally {
+    Reflect.deleteProperty(navigator, "onLine");
+  }
+});
+
+test("só retratos de tipo desconhecido mostram ATUALIZE O APP e nenhuma T11 aos 10 s", async () => {
+  relogioDoPrazo();
+  montar();
+  const ws = await ateOSocket(1);
+  act(() => ws.abrir());
+  act(() =>
+    ws.receber({
+      tipo: "retrato",
+      carga: "A",
+      versao: 1,
+      gravacao: null,
+      retrato: { tipo: "sorteio" },
+    }),
+  );
+  await andar();
+  expect(titulosDaMensagem()).toEqual(["ATUALIZE O APP"]);
+  expect(apoiosDaMensagem()).toEqual(["Atualize o app para continuar jogando."]);
+  await andar(10_000);
+  expect(titulosDaMensagem()).toEqual(["ATUALIZE O APP"]);
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+  // e a versão nova chegando traz a ATUALIZAR
+  act(() => marcarVersaoNova());
+  expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
+});
+
+test("código que não existe continua no formulário depois de 10 s", async () => {
+  relogioDoPrazo();
+  montar();
+  const ws = await ateOSocket(1);
+  act(() => ws.abrir());
+  act(() => ws.fecharDoServidor(4404));
+  await andar();
+  expect(screen.getByText(ERRO_CODIGO)).toBeDefined();
+  await andar(10_000);
+  expect(screen.getByText(ERRO_CODIGO)).toBeDefined();
+  expect(titulosDaMensagem()).not.toContain("SEM CONEXÃO");
+  expect(screen.queryByRole("button", { name: "TENTAR AGORA" })).toBeNull();
+});
+
+test("E4 N1 · SAIR DO JOGO travada sem conexão, com o motivo", async () => {
+  const { ws, usuario } = await noJogo();
+  const sair = () => screen.getByRole("button", { name: "SAIR DO JOGO" });
+  expect(sair().getAttribute("aria-disabled")).toBeNull();
+  act(() => ws.fecharDoServidor(1006));
+  expect(sair().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Sem conexão com o servidor")).toBeDefined();
+  await usuario.click(sair());
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("a janela Sair do jogo fecha quando a conexão cai", async () => {
+  const { ws, usuario } = await noJogo();
+  await usuario.click(screen.getByRole("button", { name: "SAIR DO JOGO" }));
+  expect(screen.getByRole("alertdialog", { name: "Sair do jogo?" })).toBeDefined();
+  act(() => ws.fecharDoServidor(1006));
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+test("CANCELAR antes do retrato não grava o perfil, e o retrato depois grava o nome novo", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  expect(blocoTrocar()).toBeNull();
+  expect(localStorage.getItem("bdv:perfil")).toBeNull();
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(JSON.parse(localStorage.getItem("bdv:perfil") ?? "null")).toMatchObject({
+    nome: "Aninha",
+  });
+});
+
+test("o retrato do pedido cancelado não fecha o bloco reaberto", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(blocoTrocar()).not.toBeNull();
+  expect(lerPerfil()).toEqual({ nome: "Aninha", avatar: ANA.avatar });
 });

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { __trocarArmazenamento, armazenamentoSeguro } from "../aparelho/armazenamento.ts";
 import { type Armazenamento, CHAVE_SESSAO, criarSessao, type Sessao } from "./sessao.ts";
 
 const URL_BASE = "https://exemplo.supabase.co";
@@ -273,6 +274,24 @@ describe("criarSessao", () => {
     expect(armazenamento.getItem(CHAVE_SESSAO)).not.toBeNull();
   });
 
+  it("renovar sem resposta em 10 s devolve null sem sair", async () => {
+    vi.useFakeTimers();
+    guardar(armazenamento, corpoSessao("velho"));
+    const sessao = nova(criarFetch({ refresh: nunca }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sessao.estado().tipo).toBe("com");
+    let resultado: string | null = "pendente";
+    void sessao.renovar().then((r) => {
+      resultado = r;
+    });
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(resultado).toBe("pendente");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(resultado).toBeNull();
+    expect(sessao.estado()).toEqual({ tipo: "com", email: EMAIL });
+    expect(armazenamento.getItem(CHAVE_SESSAO)).not.toBeNull();
+  });
+
   it("sair chama logout com scope=local", async () => {
     guardar(armazenamento, corpoSessao("a"));
     const f = criarFetch({ logout: () => new Response(null, { status: 204 }) });
@@ -351,4 +370,30 @@ describe("criarSessao", () => {
     const tudo = JSON.stringify([devolvidos, logs.map(String)]);
     for (const segredo of segredos) expect(tudo).not.toContain(segredo);
   });
+});
+
+it("SAIR sem localStorage apaga as chaves bdv:sessao* da reserva", async () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("x", "QuotaExceededError");
+  });
+  __trocarArmazenamento(null);
+  const reserva = armazenamentoSeguro();
+  reserva.setItem(CHAVE_SESSAO, JSON.stringify(corpoSessao("a")));
+  // um sufixo que só a listagem por `key()` acha
+  reserva.setItem(`${CHAVE_SESSAO}-outro`, "x");
+  reserva.setItem("outra", "fica");
+  const f = criarFetch({ logout: () => new Response(null, { status: 204 }) });
+  const sessao = criarSessao({
+    url: URL_BASE,
+    chavePublica: CHAVE,
+    armazenamento: reserva,
+    fetch: f.fetch,
+  });
+  await pronta(sessao);
+  expect(sessao.estado()).toEqual({ tipo: "com", email: EMAIL });
+  await sessao.sair();
+  expect(reserva.getItem(CHAVE_SESSAO)).toBeNull();
+  expect(reserva.getItem(`${CHAVE_SESSAO}-outro`)).toBeNull();
+  expect(reserva.getItem("outra")).toBe("fica");
+  __trocarArmazenamento(null);
 });

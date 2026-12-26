@@ -129,6 +129,7 @@ export function Confirmacao({
   textoConfirmar,
   onConfirmar,
   digitar,
+  focoAoConfirmar,
 }: {
   aberta: boolean;
   /** Roda ao cancelar e também depois de `onConfirmar`. */
@@ -140,8 +141,15 @@ export function Confirmacao({
   onConfirmar: (digitado: string) => void;
   /** Só destrava com um destes textos, sem diferenciar maiúsculas nem espaços nas pontas. */
   digitar?: Digitar;
+  /**
+   * Para onde vai o foco depois de confirmar, em vez de voltar a quem abriu (cancelar volta sempre
+   * a quem abriu): a ação que tira a linha de quem abriu só some com ela no retrato seguinte, e um
+   * Enter na tecla que ainda está lá reabriria a janela (E5 T12).
+   */
+  focoAoConfirmar?: () => HTMLElement | null;
 }) {
   const caminho = useRef<readonly HTMLElement[]>([]);
+  const confirmou = useRef(false);
   return (
     <AlertDialog.Root open={aberta} onOpenChange={(abrir) => !abrir && onFechar()}>
       <AlertDialog.Portal>
@@ -151,10 +159,13 @@ export function Confirmacao({
             className="bloco janela"
             onOpenAutoFocus={() => {
               caminho.current = caminhoDe(document.activeElement);
+              confirmou.current = false;
             }}
             onCloseAutoFocus={(evento) => {
               evento.preventDefault();
-              devolverFoco(caminho.current);
+              const destino = confirmou.current ? focoAoConfirmar?.() : null;
+              if (destino?.isConnected) destino.focus();
+              else devolverFoco(caminho.current);
             }}
           >
             <AlertDialog.Title className="bloco-titulo janela-titulo">{titulo}</AlertDialog.Title>
@@ -165,6 +176,7 @@ export function Confirmacao({
               digitar={digitar}
               textoConfirmar={textoConfirmar}
               aoConfirmar={(digitado) => {
+                confirmou.current = true;
                 onConfirmar(digitado);
                 onFechar();
               }}

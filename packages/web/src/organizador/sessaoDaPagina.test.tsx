@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
+import { __trocarArmazenamento } from "../aparelho/armazenamento.ts";
 import { CHAVE_SESSAO } from "./constantesSessao.ts";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { sessaoDaPagina, trocarSessaoDaPagina, useSessao } from "./sessaoDaPagina.ts";
@@ -71,4 +72,17 @@ test("SAIR em outra aba vira sem", () => {
     window.dispatchEvent(new StorageEvent("storage", { key: CHAVE_SESSAO, newValue: null }));
   });
   expect(screen.getByText("sem")).toBeTruthy();
+});
+
+test("a sessão da página nasce mesmo sem localStorage", () => {
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("x", "SecurityError");
+  });
+  __trocarArmazenamento(null);
+  try {
+    expect(() => sessaoDaPagina()).not.toThrow();
+  } finally {
+    vi.restoreAllMocks();
+    __trocarArmazenamento(null);
+  }
 });

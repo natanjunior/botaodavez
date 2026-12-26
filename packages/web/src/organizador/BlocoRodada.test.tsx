@@ -415,7 +415,7 @@ describe("BlocoRodada · teclas", () => {
     expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(true);
   });
 
-  test("JOGAR que vira PARAR leva o foco ao PARAR", () => {
+  test("JOGAR que vira PARAR leva o foco ao título, não ao PARAR", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
     const comandar = vi.fn(() => true);
@@ -429,7 +429,8 @@ describe("BlocoRodada · teclas", () => {
     tecla("JOGAR").focus();
     jogar("r1");
     rerender(<Bloco {...props} />);
-    expect(document.activeElement).toBe(tecla("PARAR"));
+    // um segundo Enter no PARAR pararia a rodada que acabou de começar
+    expect(document.activeElement?.classList.contains("bloco-titulo")).toBe(true);
   });
 
   test("PARAR focado e a rodada fecha empatada: o foco vai ao título, não ao JOGAR OUTRA VEZ", () => {
@@ -452,7 +453,28 @@ describe("BlocoRodada · teclas", () => {
     expect(document.activeElement?.classList.contains("bloco-titulo")).toBe(true);
   });
 
-  test("PARAR focado e a rodada fecha sem empate: o foco vai ao JOGAR OUTRA VEZ", () => {
+  test("E5 T11 · depois de JOGAR o foco vai ao título da RODADA, não a JOGAR OUTRA VEZ", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    const props = {
+      comandar: vi.fn(() => true),
+      conectada: true,
+      aoTrocarJogadores: vi.fn(),
+      afundada: null,
+    } as const;
+    const { rerender } = render(<Bloco {...props} />);
+    tecla("JOGAR").focus();
+    jogar("r1");
+    rerender(<Bloco {...props} />);
+    responder("ana", "r1", t(300));
+    responder("pedro", "r1", t(500));
+    rerender(<Bloco {...props} />);
+    expect(screen.getByText("ANA VENCEU!")).toBeDefined();
+    expect(document.activeElement).not.toBe(tecla("JOGAR OUTRA VEZ"));
+    expect(document.activeElement?.classList.contains("bloco-titulo")).toBe(true);
+  });
+
+  test("PARAR focado e a rodada fecha sem empate: o foco vai ao título, não ao JOGAR OUTRA VEZ", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
     jogar("r1");
@@ -467,7 +489,8 @@ describe("BlocoRodada · teclas", () => {
     responder("ana", "r1", t(300));
     responder("pedro", "r1", t(500));
     rerender(<Bloco {...props} />);
-    expect(document.activeElement).toBe(tecla("JOGAR OUTRA VEZ"));
+    expect(document.activeElement).not.toBe(tecla("JOGAR OUTRA VEZ"));
+    expect(document.activeElement?.classList.contains("bloco-titulo")).toBe(true);
   });
 });
 

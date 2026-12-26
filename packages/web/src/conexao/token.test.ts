@@ -1,5 +1,6 @@
 import { TOKEN_VALIDO } from "@bdv/domain";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { __trocarArmazenamento } from "../aparelho/armazenamento.ts";
 import { lerToken, trocarToken } from "./token.ts";
 
 function armazenamentoFalso(): Storage {
@@ -44,4 +45,19 @@ test("token guardado fora do formato é trocado", () => {
   const token = lerToken(armazenamento);
   expect(token).toMatch(TOKEN_VALIDO);
   expect(armazenamento.getItem("bdv:token")).toBe(token);
+});
+
+test("lerToken com localStorage lançando gera um token válido e o mesmo na segunda chamada", () => {
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+    throw new DOMException("x", "SecurityError");
+  });
+  __trocarArmazenamento(null);
+  try {
+    const token = lerToken();
+    expect(token).toMatch(TOKEN_VALIDO);
+    expect(lerToken()).toBe(token);
+  } finally {
+    vi.restoreAllMocks();
+    __trocarArmazenamento(null);
+  }
 });

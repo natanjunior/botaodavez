@@ -32,13 +32,10 @@ export function efeitosDaMudanca(
     else if (!rodada.escalados.includes(eu)) m.escaladoDurante = rodada.id;
   }
   const durante = m.escaladoDurante;
-  if (
-    durante !== null &&
-    emAndamento(anterior, durante) &&
-    !emAndamento(novo, durante) &&
-    novo.escalacao.includes(eu)
-  ) {
-    efeitos.push({ tipo: "som", som: "escalado" });
+  if (durante !== null && emAndamento(anterior, durante) && !emAndamento(novo, durante)) {
+    // o fim dela se perdeu e já há outra rodada: o som não toca no amarelo dela, nem depois
+    if (rodada?.estado === "emAndamento") m.escaladoDurante = null;
+    else if (novo.escalacao.includes(eu)) efeitos.push({ tipo: "som", som: "escalado" });
   }
 
   // Empate dividido visto ao vivo (D-66).
