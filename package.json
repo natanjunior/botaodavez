@@ -15,6 +15,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "e2e": "playwright test",
+    "e2e:completo": "playwright test -c playwright.completo.config.ts",
     "supabase:chaves": "node -e \"require('node:fs').writeFileSync('supabase/signing_keys.json','[]')\" && supabase gen signing-key --algorithm ES256 --yes",
     "supabase:env": "supabase status -o env --override-name db.url=BDV_TESTE_URL_BANCO --override-name api.url=BDV_TESTE_URL_SUPABASE --override-name auth.anon_key=BDV_TESTE_CHAVE_ANON --override-name auth.service_role_key=BDV_TESTE_CHAVE_SERVICO | node -e \"let b='';process.stdin.on('data',(d)=>{b+=d}).on('end',()=>{for(const l of b.split(String.fromCharCode(10)))if(l.startsWith('BDV_TESTE_'))console.log(l.trim().replaceAll(String.fromCharCode(34),''))})\""
   },

@@ -4,12 +4,14 @@
     "includes": [
       "packages/**",
       "e2e/**",
+      "e2e-completo/**",
       "cenarios/**",
       "*.json",
       "*.ts",
       "!**/dist",
       "!**/coverage",
-      "!**/dist-vitrine"
+      "!**/dist-vitrine",
+      "!**/dist-completo"
     ]
   },
   "css": { "parser": { "tailwindDirectives": true } },

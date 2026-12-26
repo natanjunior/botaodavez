@@ -63,7 +63,8 @@ jobs:
 
   integracao:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # o build do app e o Chromium da fumaça (e2e:completo) somam alguns minutos
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -76,8 +77,24 @@ jobs:
           version: 2.101.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm supabase:chaves
-      - run: supabase start -x realtime,storage,imgproxy,studio,edge-runtime,functions,analytics,vector,meta,rest,inbucket
-      # As chaves vêm do Supabase que acabou de subir; nenhum segredo fica no repositório.
-      - run: pnpm -s supabase:env >> "$GITHUB_ENV"
+      # A saída vai para o nada: o `supabase start` imprime as chaves locais antes de o
+      # `::add-mask::` rodar (são efêmeras do runner, mas não entram no log). Erro segue no stderr.
+      - run: supabase start -x realtime,storage,imgproxy,studio,edge-runtime,functions,analytics,vector,meta,rest,inbucket > /dev/null
+      # As chaves vêm do Supabase que acabou de subir; nenhum segredo fica no repositório. Cada
+      # valor é mascarado antes de entrar no env do job.
+      - run: |
+          pnpm -s supabase:env | while IFS='=' read -r k v; do
+            echo "::add-mask::$v"
+            echo "$k=$v" >> "$GITHUB_ENV"
+          done
       - run: pnpm --filter @bdv/server test:integracao
       - run: pnpm --filter @bdv/web test:integracao
+      # A fumaça com a pilha de verdade: servidor, Postgres e Auth do Supabase local (D-93).
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e:completo
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-completo
+          path: playwright-report/
+          if-no-files-found: ignore
