@@ -15,9 +15,20 @@ export async function esquema(page: Page, colorScheme: Esquema): Promise<void> {
   await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[colorScheme]);
 }
 
-/** Erros do axe na página inteira, no esquema em vigor. */
-export async function analisar(page: Page, momento: string): Promise<string[]> {
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS_DO_AXE).analyze();
+/**
+ * Erros do axe na página inteira, no esquema em vigor. `semContraste` tira a regra do contraste de
+ * cor: no alto contraste quem escolhe as cores é o sistema, e o axe lê o `-webkit-text-fill-color`
+ * do autor (que o Chromium não força no `getComputedStyle`, embora pinte o texto na cor do sistema),
+ * o que dá contraste falso em todo texto (Ruling da Task 21 da E6).
+ */
+export async function analisar(
+  page: Page,
+  momento: string,
+  { semContraste = false }: { semContraste?: boolean } = {},
+): Promise<string[]> {
+  const construtor = new AxeBuilder({ page }).withTags(TAGS_DO_AXE);
+  if (semContraste) construtor.disableRules(["color-contrast"]);
+  const { violations } = await construtor.analyze();
   return violations.map((v) => `${momento}: ${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`);
 }
 
@@ -37,9 +48,11 @@ export async function errosDoAxe(
     await esquema(page, colorScheme);
     erros.push(...(await analisar(page, `${tela} ${colorScheme}`)));
     if (forcar) {
-      // em alto contraste as cores são as do sistema: o fundo não se confere
+      // em alto contraste as cores são as do sistema: nem o fundo nem o contraste se conferem
       await page.emulateMedia({ forcedColors: "active" });
-      erros.push(...(await analisar(page, `${tela} ${colorScheme} alto contraste`)));
+      erros.push(
+        ...(await analisar(page, `${tela} ${colorScheme} alto contraste`, { semContraste: true })),
+      );
       await page.emulateMedia({ forcedColors: null });
     }
   }

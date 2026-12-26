@@ -74,7 +74,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const aoAceitar = useCallback((participacaoId: string) => {
     aceito.current = participacaoId;
   }, []);
-  // As teclas grandes da RODADA: o foco devolvido dela usa os dois; os atalhos as afundam.
+  // As teclas grandes da RODADA (o foco devolvido dela vai ao título, não a elas: E5 T11).
   const teclaJogar = useRef<HTMLButtonElement>(null);
   const teclaParar = useRef<HTMLButtonElement>(null);
   const { limpar } = escalar;

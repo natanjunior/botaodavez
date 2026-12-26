@@ -24,7 +24,8 @@ import type { Escalacao } from "./useEscalacao.ts";
  * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
  * rascunho do `useEscalacao` (a tela desenha o retrato) e a lixeira com a janela TIRAR. O
  * invólucro `role="group"` recebe o foco quando a linha focada some e no TROCAR JOGADORES (D-74):
- * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`. Depois de um ACEITAR
+ * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`; e depois de TIRAR (E5 T12),
+ * em vez de voltar à lixeira de quem saiu. Depois de um ACEITAR
  * (`aceito`), o foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
  */
 export function BlocoJogadores({
@@ -119,6 +120,8 @@ export function BlocoJogadores({
           consequencia={consequenciaDeTirar(aTirar.nome)}
           textoConfirmar={TIRAR}
           onConfirmar={() => comandar({ tipo: "tirarDoJogo", participacaoId: aTirar.id })}
+          // a lixeira de quem saiu ainda está lá até o retrato: um Enter nela reabriria a janela
+          focoAoConfirmar={() => listaRef.current}
         />
       )}
     </div>

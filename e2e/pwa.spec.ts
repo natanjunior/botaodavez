@@ -43,6 +43,7 @@ import {
   linkDoTelaoE2e,
   test,
 } from "./comum/apoio-mesa.ts";
+import { errosDoAxe } from "./comum/axe.ts";
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "./comum/mesa.ts";
 import { tecla, titulo } from "./comum/seletores.ts";
 
@@ -344,6 +345,8 @@ test.describe("versão nova", () => {
     await versaoNovaEsperando(ana);
     await expect(avisoVersaoNova(ana)).toBeVisible();
     await expect(tecla(ana, ATUALIZAR)).toBeVisible();
+    // CEN-58, 59 (spec §6.7): o aviso de versão nova sem erro do axe
+    expect(await errosDoAxe(ana, "aviso de versão nova", { contrasteForcado: true })).toEqual([]);
   });
 
   test("não aparece para o escalado nem durante a rodada", async ({ browser }) => {
@@ -491,6 +494,8 @@ test.describe("INSTALAR", () => {
     await expect(bloco).toBeVisible();
     await expect(bloco.getByRole("listitem")).toHaveText([PASSO_COMPARTILHAR, PASSO_ADICIONAR]);
     await expect(tecla(page, "FECHAR")).toBeVisible();
+    // CEN-58, 59 (spec §6.7): o bloco aberto sem erro do axe (no WebKit, só os dois esquemas)
+    expect(await errosDoAxe(page, "INSTALAR no iPhone", { contrasteForcado: true })).toEqual([]);
   });
 
   test("no Android, o beforeinstallprompt simulado chama prompt", async ({ page }, testInfo) => {
