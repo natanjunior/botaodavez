@@ -1,6 +1,13 @@
 /** O fim da rodada no celular: revelação, vencedor, ninguém, empate, jogar outra vez e fim de jogo. */
 import { type Browser, expect, type Page } from "@playwright/test";
-import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "../comum/apoio-jogo.ts";
+import {
+  jogadorNaSala,
+  lerSonda,
+  noBotao,
+  test,
+  tocarBotao,
+  tocarDepoisDoVencedor,
+} from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
 import { apoio, esperarVerde, meuTempo, tecla, titulo } from "../comum/seletores.ts";
 
@@ -73,18 +80,18 @@ test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o temp
   await mesa.escalar(["Ana", "Pedro", "Zeca"]);
   await expect(titulo(ana)).toHaveText("VOCÊ FOI ESCALADO!");
 
-  // a Ana toca no mesmo quadro em que vê o JÁ!; o Pedro, 400 ms depois do JÁ! dele
+  // a Ana toca no mesmo quadro em que vê o JÁ!; o Pedro, quando o relógio da página dele passou
+  // do tempo dela desde o JÁ! dele (ganha o menor tempo medido em cada celular, não quem toca antes)
   const anaToca = noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
-  const pedroVe = noBotao(pedro, "JÁ!", { prazoMs: 15_000 });
   await mesa.jogar();
   const rodadaId = mesa.retrato().rodada?.id ?? "";
   await anaToca;
-  await pedroVe;
-  // fica (D-93): é o tempo do usuário, o Pedro é mais lento que a Ana, não uma espera por estado
-  await pedro.waitForTimeout(400);
-  await tocarBotao(pedro);
   const idAna = mesa.idDe("Ana");
   const idPedro = mesa.idDe("Pedro");
+  const soAna = await mesa.esperar((r) => r.rodada?.respostas[idAna]?.tipo === "tempo");
+  const daAna = soAna.rodada?.respostas[idAna];
+  if (daAna?.tipo !== "tempo") throw new Error("Sem o tempo da Ana");
+  await tocarDepoisDoVencedor(pedro, daAna.ms, { prazoMs: 15_000 });
   const comOsDois = await mesa.esperar(
     (r) =>
       r.rodada?.respostas[idAna]?.tipo === "tempo" && r.rodada.respostas[idPedro]?.tipo === "tempo",

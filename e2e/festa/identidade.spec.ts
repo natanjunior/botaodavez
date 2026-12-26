@@ -5,7 +5,7 @@
  * seu celular. O observador é um socket de organizador que só ouve.
  */
 import { expect, type Page } from "@playwright/test";
-import { noBotao, tocarBotao } from "../comum/apoio-jogo.ts";
+import { noBotao, tocarDepoisDoVencedor } from "../comum/apoio-jogo.ts";
 import {
   abrirMesaNaPagina,
   entrarComoOrganizador,
@@ -126,18 +126,7 @@ async function rodadaGanhaPor(
   );
   const doVencedor = guardada.rodada?.respostas[vencedor.id];
   if (doVencedor?.tipo !== "tempo") throw new Error("Sem o tempo do vencedor");
-  // ganha o menor tempo medido em cada celular, não quem toca antes: o verde do `outro` pode ter
-  // chegado à tela bem depois (o WebKit do CI segura quadros), e um toque logo em seguida mediria
-  // menos que o do vencedor. O `outro` toca quando o relógio da própria página passou do tempo do
-  // vencedor desde que ela mostrou o JÁ! (mais uma margem), como o CEN-41 da Task 15
-  await noBotao(outro.page, "JÁ!");
-  await outro.page.evaluate(async (ms) => {
-    const inicio = performance.now();
-    while (performance.now() - inicio < ms) {
-      await new Promise((pronto) => setTimeout(pronto, 50));
-    }
-  }, doVencedor.ms + 300);
-  await tocarBotao(outro.page);
+  await tocarDepoisDoVencedor(outro.page, doVencedor.ms);
   const fechada = await observador.esperar(
     (r) => r.rodada?.id === rodadaId && r.rodada.resultado?.tipo === "vencedor",
   );

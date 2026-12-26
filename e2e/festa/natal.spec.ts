@@ -5,7 +5,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { ALFABETO_CODIGO } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
-import { lerSonda, noBotao } from "../comum/apoio-jogo.ts";
+import { lerSonda, noBotao, tocarDepoisDoVencedor } from "../comum/apoio-jogo.ts";
 import { entrarComoOrganizador, linhaDoJogador, test } from "../comum/apoio-mesa.ts";
 import { ORIGEM_E2E } from "../comum/constantes.ts";
 import type { RetratoJogo } from "../comum/mesa.ts";
@@ -190,9 +190,11 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
       linha(telao, "JOGADORES", "Ana").getByText("Já apertou", { exact: true }),
     ).toBeVisible();
     await expect(telao.locator("main")).not.toContainText(TEMPO);
-    // o Pedro e a Vó Maria tocam depois, cada um logo depois de ver a Ana. Os dois ao mesmo
-    // tempo: o verde dura 10 s, e no WebKit com as outras jornadas da festa rodando juntas, um
-    // depois do outro passava disso
+    // o Pedro e a Vó Maria tocam depois de ver a Ana, cada um quando o relógio da própria página
+    // passou do tempo dela (ganha o menor tempo medido em cada celular, não quem toca antes). Os
+    // dois ao mesmo tempo: o verde dura 10 s, e no WebKit com as outras jornadas da festa rodando
+    // juntas, um depois do outro passava disso
+    const msAna = msDe(soAna, idAna);
     await Promise.all(
       (
         [
@@ -203,7 +205,7 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
         const rival = itens(outro, "RIVAIS").filter({ hasText: "Ana" });
         await expect(rival).toContainText("Já apertou");
         await expect(rival).not.toContainText(TEMPO);
-        await noBotao(outro, "JÁ!", { tocar: true });
+        await tocarDepoisDoVencedor(outro, msAna);
         await observador.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
       }),
     );
@@ -277,10 +279,10 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
       await expect(page.getByRole("list", { name: "ORDEM DE CHEGADA" })).toHaveCount(0);
     }
     await pedroToca;
-    await comTempos(observador, [idPedro]);
-    await noBotao(ana, "JÁ!", { tocar: true });
-    await comTempos(observador, [idPedro, idAna]);
-    await noBotao(vo, "JÁ!", { tocar: true });
+    const soPedro = await comTempos(observador, [idPedro]);
+    // a Ana e a Vó Maria, cada uma pelo próprio relógio, como na primeira rodada
+    const msPedro = msDe(soPedro, idPedro);
+    await Promise.all([ana, vo].map((outro) => tocarDepoisDoVencedor(outro, msPedro)));
     const segunda = await comTempos(observador, [idPedro, idAna, idVo]);
     expect(segunda.rodada?.id).not.toBe(primeira.rodada?.id);
     await observador.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");

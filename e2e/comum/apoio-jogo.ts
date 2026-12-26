@@ -207,3 +207,29 @@ export async function noBotao(
   if (forma === null) throw new Error(`O botão da rodada não mostrou ${texto}`);
   return forma;
 }
+
+/** A folga de quem perde sobre o tempo do vencedor, no relógio da própria página (CEN-41). */
+export const FOLGA_DE_QUEM_PERDE_MS = 300;
+
+/**
+ * Quem perde a rodada toca no JÁ! só quando o relógio da própria página passou de `msDoVencedor`
+ * mais a folga desde que ela mostrou o JÁ!. Ganha o menor tempo medido **em cada celular**
+ * (contado do primeiro quadro verde daquela página), não quem toca antes: se o verde de quem perde
+ * chegou à tela tarde (o WebKit do CI segura quadros, ou o retrato da rodada chegou depois), um
+ * toque logo depois do vencedor mediria menos que o dele. O carimbo do verde é o do quadro antes de
+ * o JÁ! aparecer, então o tempo medido aqui é sempre maior que a espera.
+ */
+export async function tocarDepoisDoVencedor(
+  page: Page,
+  msDoVencedor: number,
+  { prazoMs = 10_000 }: { prazoMs?: number } = {},
+): Promise<void> {
+  await noBotao(page, "JÁ!", { prazoMs });
+  await page.evaluate(async (ms) => {
+    const inicio = performance.now();
+    while (performance.now() - inicio < ms) {
+      await new Promise((pronto) => setTimeout(pronto, 50));
+    }
+  }, msDoVencedor + FOLGA_DE_QUEM_PERDE_MS);
+  await tocarBotao(page);
+}
