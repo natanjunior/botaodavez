@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { CENARIOS } from "./cenarios.ts";
 import {
+  ARQUIVOS_DA_VITRINE,
   camadaDoArquivo,
   cenariosDoTeste,
   cenariosDoTitulo,
@@ -88,4 +91,24 @@ test("spec da vitrine não conta como E", () => {
   assert.equal(camadaDoArquivo("e2e", "jogador/rodada.spec.ts"), "E");
   assert.equal(camadaDoArquivo("e2e", "jogador/botao.spec.ts"), "E");
   assert.equal(camadaDoArquivo("completo", "festa-real.spec.ts"), "E");
+});
+
+test("a lista da vitrine é a dos specs que abrem a vitrine", () => {
+  // um spec novo que abre a vitrine (importa `e2e/apoio.ts` ou fala com a porta 4174) e ficasse fora
+  // da lista contaria como camada E sem ninguém ver; um nome velho na lista esconderia um spec do app
+  const e2e = resolve(import.meta.dirname, "..", "e2e");
+  const apoio = join(e2e, "apoio");
+  const daVitrine = readdirSync(e2e, { recursive: true, encoding: "utf8" })
+    .filter((arquivo) => arquivo.endsWith(".spec.ts"))
+    .filter((arquivo) => {
+      const caminho = join(e2e, arquivo);
+      const fonte = readFileSync(caminho, "utf8");
+      const importaApoio = [...fonte.matchAll(/from\s+"(\.[^"]+)"/g)].some(
+        ([, origem]) => resolve(dirname(caminho), origem ?? "").replace(/\.ts$/, "") === apoio,
+      );
+      return importaApoio || fonte.includes("localhost:4174");
+    })
+    .map((arquivo) => relative(e2e, join(e2e, arquivo)).replaceAll("\\", "/"))
+    .sort();
+  assert.deepEqual(daVitrine, [...ARQUIVOS_DA_VITRINE].sort());
 });

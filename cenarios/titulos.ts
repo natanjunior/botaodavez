@@ -3,7 +3,11 @@ import { CENARIOS } from "./cenarios.ts";
 
 export type Camada = "U" | "E";
 
-/** Specs de `e2e/` que abrem a vitrine (peças da E1), e não o app: não contam como E. */
+/**
+ * Specs de `e2e/` que abrem a vitrine (peças da E1), e não o app: não contam como E. O
+ * `titulos.test.ts` confere que a lista é exatamente a dos specs que importam `e2e/apoio.ts` ou
+ * falam com a porta 4174.
+ */
 export const ARQUIVOS_DA_VITRINE: readonly string[] = [
   "alto-contraste.spec.ts",
   "botao.spec.ts",
