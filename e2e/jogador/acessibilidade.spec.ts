@@ -42,42 +42,48 @@ type AxeNaPagina = {
 };
 
 /**
- * Espera o amarelo e analisa o bloco da rodada no mesmo instante, dentro da página: o amarelo do
- * e2e dura 1,5 s, e o `AxeBuilder` (que injeta o axe a cada análise e conversa com o teste a cada
- * passo) não cabe nele no WebKit. O axe já está na página (`addScriptTag`); a análise só vale se
- * o botão ainda mostrar ESPERA no fim dela.
+ * Espera o botão da rodada mostrar `texto` e analisa no mesmo instante, dentro da página: o
+ * amarelo do e2e dura 1,5 s e o verde 10 s, e o `AxeBuilder` (que injeta o axe a cada análise e
+ * conversa com o teste a cada passo) não cabe no amarelo no WebKit nem, com a suíte inteira
+ * rodando, nas quatro análises do verde. O axe já está na página (`addScriptTag`); no ESPERA
+ * analisa o bloco da rodada (a página em volta é a do verde), no JÁ! a página inteira. A análise
+ * só vale se o botão ainda mostrar `texto` no fim dela.
  */
-async function errosNoAmarelo(
+async function errosNoBotao(
   page: Page,
+  texto: "ESPERA" | "JÁ!",
   momento: string,
   { semContraste }: { semContraste: boolean },
 ): Promise<string[]> {
-  const { erros, aindaEspera } = await page.evaluate(
-    async ({ tags, semContraste }) => {
+  const { erros, aindaNele } = await page.evaluate(
+    async ({ tags, semContraste, esperado }) => {
       const axe = (window as unknown as { axe: AxeNaPagina }).axe;
-      const texto = () =>
+      const agora = () =>
         document.querySelector("button.botao-rodada .botao-rodada-texto")?.textContent ?? null;
       const inicio = performance.now();
-      while (texto() !== "ESPERA") {
-        if (performance.now() - inicio > 10_000) throw new Error("O amarelo não apareceu");
+      while (agora() !== esperado) {
+        if (performance.now() - inicio > 15_000) throw new Error(`${esperado} não apareceu`);
         await new Promise(requestAnimationFrame);
       }
-      const bloco = document.querySelector("button.botao-rodada")?.closest("section");
-      if (bloco == null) throw new Error("Sem o bloco da rodada");
+      const alvo =
+        esperado === "ESPERA"
+          ? document.querySelector("button.botao-rodada")?.closest("section")
+          : document.documentElement;
+      if (alvo == null) throw new Error("Sem o bloco da rodada");
       // no alto contraste o contraste é do sistema (o `analisar` do `comum/axe.ts` explica)
       const rules = semContraste ? { "color-contrast": { enabled: false } } : {};
-      const { violations } = await axe.run(bloco, {
+      const { violations } = await axe.run(alvo, {
         runOnly: { type: "tag", values: tags },
         rules,
       });
       return {
         erros: violations.map((v) => `${v.id} em ${v.nodes.map((n) => n.target).join(", ")}`),
-        aindaEspera: texto() === "ESPERA",
+        aindaNele: agora() === esperado,
       };
     },
-    { tags: TAGS_DO_AXE, semContraste },
+    { tags: TAGS_DO_AXE, semContraste, esperado: texto },
   );
-  expect(aindaEspera, `a análise do ESPERA (${momento}) passou do amarelo`).toBe(true);
+  expect(aindaNele, `a análise do ${texto} (${momento}) passou do estado`).toBe(true);
   return erros.map((e) => `${momento}: ${e}`);
 }
 
@@ -94,10 +100,6 @@ const axe = (page: Page, tela: string) => errosDoAxe(page, tela, { contrasteForc
 
 /** O texto à vista de um aviso; a região viva ao lado o repete. */
 const aviso = (page: Page, texto: string) => page.locator(".aviso-texto", { hasText: texto });
-
-/** O texto do botão da rodada agora, sem esperar. */
-const noBotaoAgora = (page: Page) =>
-  page.locator("button.botao-rodada .botao-rodada-texto").textContent();
 
 /** Ana num celular e o Pedro robô, os dois na sala e escalados. */
 async function anaEPedroEscalados(browser: Parameters<typeof jogadorNaSala>[0]) {
@@ -189,8 +191,8 @@ test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) 
   await ana.addScriptTag({ content: FONTE_DO_AXE });
   const erros: string[] = [];
 
-  // ESPERA: uma rodada por modo, com a análise do bloco da rodada dentro do amarelo (a página em
-  // volta é a das análises do verde e do queimou). O Pedro queima; a Ana toca no verde e vence
+  // ESPERA e JÁ!: uma rodada por modo, com a análise do bloco da rodada dentro do amarelo e a da
+  // página inteira dentro do verde. O Pedro queima; a Ana toca no verde depois da análise e vence
   const modos: { colorScheme: Esquema; forcado: boolean }[] = [
     { colorScheme: "light", forcado: false },
     { colorScheme: "dark", forcado: false },
@@ -204,24 +206,16 @@ test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) 
     await esquema(ana, colorScheme);
     if (forcado) await ana.emulateMedia({ forcedColors: "active" });
     const rotulo = `espera ${colorScheme}${forcado ? " alto contraste" : ""}`;
-    const amarelo = errosNoAmarelo(ana, rotulo, { semContraste: forcado });
+    const amarelo = errosNoBotao(ana, "ESPERA", rotulo, { semContraste: forcado });
     await mesa.jogar();
     pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
     erros.push(...(await amarelo));
-    await noBotao(ana, "JÁ!", { tocar: true });
+    const verde = rotulo.replace("espera", "verde");
+    erros.push(...(await errosNoBotao(ana, "JÁ!", verde, { semContraste: forcado })));
+    await tocarBotao(ana);
     await expect(titulo(ana)).toHaveText("ANA VENCEU!");
   }
   await ana.emulateMedia({ forcedColors: null });
-
-  // JÁ!: o verde dura 10 s, as análises cabem nele
-  const verde = noBotao(ana, "JÁ!", { prazoMs: 15_000 });
-  await mesa.jogar();
-  pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
-  await verde;
-  erros.push(...(await axe(ana, "verde")));
-  expect(await noBotaoAgora(ana), "a análise do JÁ! passou do verde").toBe("JÁ!");
-  await tocarBotao(ana);
-  await expect(titulo(ana)).toHaveText("ANA VENCEU!");
 
   // QUEIMOU!: a rodada espera o Pedro, que só responde depois das análises
   const queimar = noBotao(ana, "ESPERA", { tocar: true });
