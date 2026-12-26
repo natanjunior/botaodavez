@@ -8,7 +8,7 @@
     "test": "vitest run",
     "test:integracao": "vitest run --config vitest.integracao.config.ts",
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/teto-pacote.ts",
     "preview": "vite preview",
     "vitrine": "vite --config vite.vitrine.config.ts",
     "build:vitrine": "vite build --config vite.vitrine.config.ts",

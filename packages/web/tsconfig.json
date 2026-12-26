@@ -8,6 +8,7 @@
   },
   "include": [
     "src",
+    "scripts",
     "vitrine",
     "vite.config.ts",
     "pwa.config.ts",
