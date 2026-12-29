@@ -51,6 +51,9 @@ function apiFalsa(): ApiJogos {
   };
 }
 
+/** A da sidebar: a mesma a cada render (uma nova faria a lista reler). */
+const API_DA_SIDEBAR = apiFalsa();
+
 export function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
   const r = projetar(criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" }), { tipo: "organizador" });
   if (r.tipo !== "jogo") throw new Error(r.tipo);
@@ -96,7 +99,7 @@ export async function montarMesa() {
   mesaLarga();
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador codigoAtual="K7M4Q">
+      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
         <TelaMesa
           codigo="K7M4Q"
           sessao={SESSAO}

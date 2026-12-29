@@ -16,6 +16,7 @@ import {
   useSidebar,
 } from "../componentes/ui/sidebar.tsx";
 import { NOME_PRODUTO } from "../jogador/textos.ts";
+import type { ApiJogos } from "./api.ts";
 import { JogoAbertoProvider } from "./jogoAberto.tsx";
 import { SidebarJogos } from "./SidebarJogos.tsx";
 import { sessaoDaPagina, useSessao } from "./sessaoDaPagina.ts";
@@ -60,9 +61,12 @@ function GatilhoDaSidebar() {
  */
 export function PaginaOrganizador({
   codigoAtual,
+  apiJogos,
   children,
 }: {
   codigoAtual: string | null;
+  /** Os testes passam uma falsa para a sidebar nunca fazer `fetch` de verdade. */
+  apiJogos?: ApiJogos;
   children: ReactNode;
 }) {
   const estado = useSessao();
@@ -94,7 +98,10 @@ export function PaginaOrganizador({
         {estado.tipo === "com" && (
           <JogoAbertoProvider>
             <SidebarProvider>
-              <SidebarJogos codigoAtual={codigoAtual} />
+              <SidebarJogos
+                codigoAtual={codigoAtual}
+                {...(apiJogos === undefined ? {} : { api: apiJogos })}
+              />
               <SidebarInset>
                 <div className="organizador-conteudo">
                   {cabecalho(true)}

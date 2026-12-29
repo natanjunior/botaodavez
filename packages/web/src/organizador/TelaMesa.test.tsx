@@ -51,6 +51,9 @@ function apiFalsa(): ApiJogos {
   };
 }
 
+/** A da sidebar: a mesma a cada render (uma nova faria a lista reler). */
+const API_DA_SIDEBAR = apiFalsa();
+
 function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
   const r = projetar(criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" }), { tipo: "organizador" });
   if (r.tipo !== "jogo") throw new Error(r.tipo);
@@ -85,7 +88,7 @@ function envelope(
 async function montar() {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador codigoAtual="K7M4Q">
+      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
         <TelaMesa
           codigo="K7M4Q"
           sessao={SESSAO}
@@ -118,6 +121,8 @@ function legivel(el: Element | undefined): string {
 
 const rack = () => document.querySelector(".mesa");
 const colunaJogo = () => document.querySelector(".mesa-coluna-jogo");
+/** O conteúdo ao lado da sidebar (a sidebar tem o "Carregando…" da lista dela). */
+const conteudo = () => document.querySelector('[data-slot="sidebar-inset"]') as HTMLElement;
 /** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
 const AVISO = { selector: ".aviso-texto" } as const;
 
@@ -137,8 +142,8 @@ afterEach(() => {
 
 test("Carregando… antes do primeiro retrato", async () => {
   await montar();
-  expect(screen.getByText("Carregando…")).toBeDefined();
-  expect(screen.getByText("MESA")).toBeDefined();
+  expect(within(conteudo()).getByText("Carregando…")).toBeDefined();
+  expect(within(conteudo()).getByText("MESA")).toBeDefined();
   expect(rack()).toBeNull();
 });
 
@@ -334,7 +339,7 @@ async function andar(ms = 0) {
 async function montarComRelogio(sessao: Sessao = SESSAO) {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador codigoAtual="K7M4Q">
+      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
         <TelaMesa
           codigo="K7M4Q"
           sessao={sessao}
@@ -370,7 +375,7 @@ test("N1 · mesa com jwt nulo por rede mostra a T11 aos 10 s com TENTAR AGORA e 
   }
   expect(WebSocketFalso.instancias.length).toBeGreaterThan(1);
   expect(t11()).toBeNull();
-  expect(screen.getByText("Carregando…")).toBeDefined();
+  expect(within(conteudo()).getByText("Carregando…")).toBeDefined();
   await andar(100);
   const caixa = t11();
   expect(caixa).not.toBeNull();
