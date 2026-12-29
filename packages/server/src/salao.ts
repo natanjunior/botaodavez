@@ -1,4 +1,4 @@
-import { retomar } from "@bdv/domain";
+import { retomar, rodadaEmAndamento } from "@bdv/domain";
 import { type Cerebro, criarCerebro } from "./cerebro/cerebro.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
 import { criarFila, type Fila, LIMITE_FILA } from "./persistencia/fila.ts";
@@ -10,6 +10,8 @@ export const VARREDURA_MS = 60_000;
 export const OCIOSO_MS = 600_000;
 /** De quanto em quanto o `aguardarFilas` confere as filas. */
 const ESPERA_FILAS_MS = 50;
+/** Até quando o `pararRodada` espera a fila gravar a rodada parada. */
+const PRAZO_PARAR_RODADA_MS = 5000;
 
 export type Salao = {
   /**
@@ -23,7 +25,16 @@ export type Salao = {
     segredoTelao: string;
     liberar(): void;
   } | null>;
+  /**
+   * Espera as filas dos jogos vivos esvaziarem, até o prazo. Estourado o prazo, registra no log
+   * (`filasPendentes`) cada jogo que ficou com gravação por fazer: o que se perde não some calado.
+   */
   aguardarFilas(prazoMs: number): Promise<void>;
+  /**
+   * Para a rodada em andamento do jogo vivo (o mesmo comando `parar` da mesa) e espera a fila
+   * gravá-la; sem jogo vivo ou sem rodada, não faz nada. O apagar chama antes de marcar.
+   */
+  pararRodada(codigo: string): Promise<void>;
   /** Só se já estiver carregado (usado pela API ao apagar e trocar o telão). */
   vivo(codigo: string): Cerebro | null;
   esquecer(codigo: string): void; // desliga e remove (apagar)
@@ -143,6 +154,19 @@ export function criarSalao(p: {
     cargas.delete(codigo);
   }
 
+  /** `true` se as filas esvaziaram antes do prazo. */
+  function esperarFilas(jogos: Jogo[], prazoMs: number): Promise<boolean> {
+    const limite = deps.agora() + prazoMs;
+    return new Promise<boolean>((resolver) => {
+      const conferir = () => {
+        if (jogos.every((j) => j.fila.vazia())) resolver(true);
+        else if (deps.agora() >= limite) resolver(false);
+        else deps.agendar(conferir, ESPERA_FILAS_MS);
+      };
+      conferir();
+    });
+  }
+
   function varrer(): void {
     const agora = deps.agora();
     for (const [codigo, jogo] of [...vivos]) {
@@ -180,16 +204,22 @@ export function criarSalao(p: {
         };
       }
     },
-    aguardarFilas(prazoMs) {
-      const limite = deps.agora() + prazoMs;
-      return new Promise<void>((resolver) => {
-        const conferir = () => {
-          const vazias = [...vivos.values()].every((j) => j.fila.vazia());
-          if (vazias || deps.agora() >= limite) resolver();
-          else deps.agendar(conferir, ESPERA_FILAS_MS);
-        };
-        conferir();
-      });
+    async aguardarFilas(prazoMs) {
+      const jogos = [...vivos.values()];
+      if (await esperarFilas(jogos, prazoMs)) return;
+      for (const jogo of jogos) {
+        if (jogo.fila.vazia()) continue;
+        deps.log.erro("filasPendentes", {
+          codigo: jogo.cerebro.codigo,
+          eventos: jogo.fila.pendentes(),
+        });
+      }
+    },
+    async pararRodada(codigo) {
+      const jogo = vivos.get(codigo);
+      if (jogo === undefined || rodadaEmAndamento(jogo.cerebro.estado()) === null) return;
+      jogo.cerebro.daMesa({ tipo: "parar" });
+      await esperarFilas([jogo], PRAZO_PARAR_RODADA_MS);
     },
     vivo: (codigo) => vivos.get(codigo)?.cerebro ?? null,
     esquecer: descarregar,

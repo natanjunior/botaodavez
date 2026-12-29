@@ -221,6 +221,8 @@ export function criarApi(p: {
       const { nome } = jogo.cerebro.estado();
       if (!confirmaApagar({ codigo, nome }, corpo.confirmacao))
         return c.json({ erro: "confirmacao" }, 422);
+      // A rodada em andamento fica gravada parada antes do jogo sumir (S-11).
+      await salao.pararRodada(codigo);
       await repositorio.marcarApagado(codigo, deps.agora());
       salao.vivo(codigo)?.fecharTodos(FECHAMENTO.apagado);
       salao.esquecer(codigo);

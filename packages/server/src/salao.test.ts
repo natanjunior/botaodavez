@@ -408,3 +408,53 @@ test("parar durante a carga: o jogo não fica vivo e a fila nasce parada", async
   await assentar();
   expect(m.deps.relogio.pendentes()).toBe(0);
 });
+
+test("prazo das filas estourado registra filasPendentes por jogo", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  m.repo.foraDoAr = true;
+  cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" });
+  await assentar();
+  let pronto = false;
+  void m.salao.aguardarFilas(1000).then(() => {
+    pronto = true;
+  });
+  m.deps.relogio.avancar(1000);
+  await assentar();
+  expect(pronto).toBe(true);
+  const linha = m.deps.log.linhas.find((l) => l.msg === "filasPendentes");
+  expect(linha).toMatchObject({ nivel: "erro", dados: { codigo: "K7M4Q" } });
+  expect((linha?.dados as { eventos?: number } | undefined)?.eventos).toBeGreaterThan(0);
+});
+
+test("filas vazias no prazo não registram nada", async () => {
+  const m = await montar();
+  await obterLiberado(m.salao);
+  await m.salao.aguardarFilas(1000);
+  expect(m.deps.log.linhas.some((l) => l.msg === "filasPendentes")).toBe(false);
+});
+
+test("pararRodada para a rodada em andamento e não faz nada sem rodada", async () => {
+  const m = await montar();
+  const cerebro = await obterLiberado(m.salao);
+  const gravar = vi.spyOn(m.repo, "gravar");
+  await m.salao.pararRodada("K7M4Q");
+  expect(gravar).not.toHaveBeenCalled();
+  // jogo não carregado: nada
+  await m.salao.pararRodada("ZZZZZ");
+
+  comecarRodada(m, cerebro);
+  await assentar();
+  let parou = false;
+  void m.salao.pararRodada("K7M4Q").then(() => {
+    parou = true;
+  });
+  await assentar();
+  m.deps.relogio.avancar(100);
+  await assentar();
+  expect(parou).toBe(true);
+  expect(rodadaEmAndamento(cerebro.estado())).toBeNull();
+  expect(cerebro.estado().rodadas.at(-1)?.estado).toBe("parada");
+  const gravado = await m.repo.carregarJogo("K7M4Q", 0);
+  expect(gravado?.estado.rodadas.at(-1)?.estado).toBe("parada");
+});
