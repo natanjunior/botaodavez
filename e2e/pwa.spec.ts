@@ -39,6 +39,7 @@ import {
 import { jogadorNaSala, prepararSonda } from "./comum/apoio-jogo.ts";
 import {
   abrirMesaNaPagina,
+  abrirSidebar,
   entrarComoOrganizador,
   linkDoTelaoE2e,
   test,
@@ -177,12 +178,16 @@ test.describe("SW e offline", () => {
     await expect(titulo(page)).toHaveText(TITULO_SEM_CONEXAO);
   });
 
-  test("offline, /mesa com sessão abre a T11 de MEUS JOGOS", async ({ page }) => {
+  test("offline, /mesa com sessão abre a mesa e MEUS JOGOS oferece TENTAR DE NOVO", async ({
+    page,
+  }) => {
     await entrarComoOrganizador(page);
     await instalarSw(page);
-    await expect(page.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
     await recarregarOffline(page);
-    await expect(titulo(page)).toHaveText(TITULO_SEM_CONEXAO);
+    // a página abre do service worker; sem a lista, a sidebar diz e oferece ler de novo (R1 §7.5)
+    await expect(page.getByText("Escolha um jogo ou crie um novo.", { exact: true })).toBeVisible();
+    await abrirSidebar(page);
+    await expect(page.getByRole("button", { name: "TENTAR DE NOVO", exact: true })).toBeVisible();
   });
 
   test("offline, /mesa/K7M4Q com sessão abre a T11", async ({ page }) => {

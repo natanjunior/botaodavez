@@ -1,9 +1,9 @@
 /** O que os testes da mesa repetem: entrar como organizador, abrir a mesa e o telão. */
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
+import { ALFABETO_CODIGO } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
 import { prepararSonda, test as testeDoJogador } from "./apoio-jogo.ts";
 import { EMAIL_E2E, JWT_E2E, ORIGEM_E2E, SENHA_E2E, SERVIDOR_E2E } from "./constantes.ts";
 import { type FalsoAuth, instalarFalsoAuth } from "./falsoAuth.ts";
-import { criarJogoE2e } from "./mesa.ts";
 import { criarRobo, fecharRobos, type Robo } from "./robo.ts";
 import { tecla } from "./seletores.ts";
 
@@ -22,14 +22,17 @@ export const test = testeDoJogador.extend<{ fecharRobos: undefined }>({
   ],
 });
 
-/** Instala o falso do Auth no contexto da página, entra pelo formulário e espera MEUS JOGOS. */
+/**
+ * Instala o falso do Auth no contexto da página, entra pelo formulário e espera a mesa sem jogo
+ * aberto (a sidebar MEUS JOGOS ao lado, ou recolhida na janela estreita).
+ */
 export async function entrarComoOrganizador(page: Page): Promise<FalsoAuth> {
   const falso = await instalarFalsoAuth(page.context());
   await page.goto("/mesa");
   await page.getByRole("textbox", { name: "E-MAIL" }).fill(EMAIL_E2E);
   await page.getByLabel("SENHA", { exact: true }).fill(SENHA_E2E);
   await page.getByRole("button", { name: "ENTRAR", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
+  await expect(page.getByText("Escolha um jogo ou crie um novo.", { exact: true })).toBeVisible();
   return falso;
 }
 
@@ -39,17 +42,38 @@ export async function abrirMesaNaPagina(page: Page, codigo: string): Promise<voi
   await expect(page.getByRole("heading", { level: 2, name: /^RODADA/ })).toBeVisible();
 }
 
-/** Entra, cria um jogo e abre a mesa dele; devolve o código. */
+/** A sidebar MEUS JOGOS à vista: na janela estreita ela é um painel, aberto pelo gatilho. */
+export async function abrirSidebar(page: Page): Promise<void> {
+  const gatilho = page.getByRole("button", { name: "Mostrar ou esconder MEUS JOGOS" });
+  if (await gatilho.isVisible()) await gatilho.click();
+  await expect(page.getByRole("button", { name: "NOVO JOGO", exact: true })).toBeVisible();
+}
+
+const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
+
+/** Entra e cria um jogo pelo NOVO JOGO da sidebar; espera a mesa dele e devolve o código. */
 export async function mesaNova(page: Page): Promise<string> {
   await entrarComoOrganizador(page);
-  const codigo = await criarJogoE2e();
-  await abrirMesaNaPagina(page, codigo);
+  await abrirSidebar(page);
+  await page.getByRole("button", { name: "NOVO JOGO", exact: true }).click();
+  await expect(page).toHaveURL(URL_DA_MESA);
+  const codigo = URL_DA_MESA.exec(page.url())?.[1];
+  if (codigo === undefined) throw new Error(`Sem código na URL ${page.url()}`);
+  await expect(page.getByRole("heading", { level: 2, name: /^RODADA/ })).toBeVisible();
   return codigo;
 }
 
-/** ESCALAR cada um pela linha, espera a JOGAR destravar e começa a rodada pelo clique. */
+/**
+ * ESCALAR cada um pela tecla única da linha (o nome acessível não muda; o estado é o
+ * `aria-pressed`), espera a JOGAR destravar e começa a rodada pelo clique.
+ */
 export async function jogarCom(page: Page, nomes: readonly string[]): Promise<void> {
-  for (const nome of nomes) await tecla(page, `ESCALAR ${nome}`).click();
+  for (const nome of nomes) {
+    await page
+      .getByRole("button", { name: `ESCALAR ${nome}`, exact: true, pressed: false })
+      .click();
+    await expect(tecla(page, `ESCALAR ${nome}`)).toHaveAttribute("aria-pressed", "true");
+  }
   const jogar = tecla(page, "JOGAR");
   await expect(jogar).not.toHaveAttribute("aria-disabled", "true");
   await jogar.click();

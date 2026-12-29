@@ -14,8 +14,11 @@ import { tecla, titulo } from "../comum/seletores.ts";
 
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
 
-/** Quantos `Tab` no máximo até achar o alvo: a lista de MEUS JOGOS é dividida por todos os testes. */
-const LIMITE_DE_TABS = 400;
+/**
+ * Quantos `Tab` no máximo até achar o alvo: a lista de MEUS JOGOS, na sidebar antes da mesa, é
+ * dividida por todos os testes (dois paradas por jogo: o link e o ⋯).
+ */
+const LIMITE_DE_TABS = 800;
 
 const focado = (alvo: Locator) => alvo.evaluate((el) => el === document.activeElement);
 
@@ -62,19 +65,20 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
 
-  // NOVO JOGO abre a mesa; VOLTAR AOS JOGOS e ABRIR a abrem de novo pela lista
+  // NOVO JOGO abre a mesa; o link do jogo na sidebar a abre de novo
   await enterEm(page, tecla(page, "NOVO JOGO"));
   await expect(page).toHaveURL(URL_DA_MESA);
   const codigo = URL_DA_MESA.exec(page.url())?.[1];
   if (codigo === undefined) throw new Error(`Sem código na URL ${page.url()}`);
   await expect(tituloDaRodada(page)).toBeVisible();
-  await enterEm(page, tecla(page, "VOLTAR AOS JOGOS"));
-  const linha = page
+  const link = page
     .getByRole("list", { name: "MEUS JOGOS", exact: true })
     .getByRole("listitem")
-    .filter({ hasText: codigo });
-  await enterEm(page, linha.getByRole("button", { name: /^ABRIR / }));
+    .filter({ hasText: codigo })
+    .getByRole("link");
+  await enterEm(page, link);
   await expect(page).toHaveURL(new RegExp(`/mesa/${codigo}$`));
+  await expect(link).toHaveAttribute("aria-current", "page");
   await expect(tituloDaRodada(page)).toBeVisible();
 
   // aceitar dois robôs: o ACEITAR leva o foco à ESCALAR da linha nova
@@ -89,9 +93,9 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
 
   // escalar: Enter numa, espaço na outra (o espaço numa tecla focada é dela)
   await page.keyboard.press("Space");
-  await expect(tecla(page, "REMOVER Pedro")).toBeVisible();
+  await expect(tecla(page, "ESCALAR Pedro")).toHaveAttribute("aria-pressed", "true");
   await enterEm(page, tecla(page, "ESCALAR Ana"), { voltar: true });
-  await expect(tecla(page, "REMOVER Ana")).toBeVisible();
+  await expect(tecla(page, "ESCALAR Ana")).toHaveAttribute("aria-pressed", "true");
 
   // JOGAR pelo Enter; os robôs respondem e a rodada fecha com a Ana na frente
   const jogar = tecla(page, "JOGAR");
@@ -124,7 +128,7 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
   await expect(titulo(page)).toHaveText("RODADA PARADA");
 
   // TIRAR o Pedro pela lixeira; a janela abre com o foco nela
-  await enterEm(page, tecla(page, "Tirar Pedro do jogo"));
+  await enterEm(page, tecla(page, "TIRAR DO JOGO Pedro"));
   const janela = page.getByRole("alertdialog");
   await expect(janela).toBeVisible();
   await enterEm(page, janela.getByRole("button", { name: "TIRAR", exact: true }));

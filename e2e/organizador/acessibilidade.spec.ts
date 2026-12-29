@@ -24,6 +24,12 @@ const axe = (page: Page, tela: string) => errosDoAxe(page, tela, { contrasteForc
 
 /** O texto à vista de um aviso; a região viva ao lado o repete. */
 const aviso = (page: Page, texto: string) => page.locator(".aviso-texto", { hasText: texto });
+/** A linha do jogo na lista MEUS JOGOS da sidebar. */
+const linhaDoJogo = (page: Page, codigo: string) =>
+  page
+    .getByRole("list", { name: "MEUS JOGOS", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: codigo });
 
 test("CEN-58, 59 · login (também sem internet) e MEUS JOGOS (também na T11)", async ({ page }) => {
   test.slow();
@@ -38,16 +44,16 @@ test("CEN-58, 59 · login (também sem internet) e MEUS JOGOS (também na T11)",
   erros.push(...(await axe(page, "login sem internet")));
   await page.context().setOffline(false);
 
-  await criarJogoE2e();
+  const codigo = await criarJogoE2e();
   await entrarComoOrganizador(page);
-  await expect(page.getByRole("button", { name: /^ABRIR / }).first()).toBeVisible();
+  await expect(linhaDoJogo(page, codigo)).toBeVisible();
   erros.push(...(await axe(page, "MEUS JOGOS")));
 
-  // a primeira leitura da lista não chega ao servidor: T11
+  // a primeira leitura da lista não chega ao servidor: a sidebar oferece TENTAR DE NOVO
   await page.route("**/api/jogos", (rota) => rota.abort("internetdisconnected"));
   await page.reload();
-  await expect(titulo(page)).toHaveText("SEM CONEXÃO");
-  erros.push(...(await axe(page, "MEUS JOGOS na T11")));
+  await expect(tecla(page, "TENTAR DE NOVO")).toBeVisible();
+  erros.push(...(await axe(page, "MEUS JOGOS sem a lista")));
   await page.unroute("**/api/jogos");
 
   expect(erros).toEqual([]);
@@ -79,7 +85,9 @@ test("CEN-58, 59 · mesa vazia, com pedidos, escalação travada, rodada, aguard
 
   await ana.responder({ tipo: "tempo", ms: 300 });
   await pedro.cair();
-  await expect(aviso(page, "Aguardando Pedro (offline)")).toBeVisible();
+  await expect(
+    page.locator(".rodada-apoio", { hasText: "Aguardando Pedro (offline)" }),
+  ).toBeVisible();
   erros.push(...(await axe(page, "aguardando")));
 
   await tecla(page, "FECHAR SEM PEDRO").click();
@@ -102,6 +110,25 @@ test("CEN-58, 59 · mesa vazia, com pedidos, escalação travada, rodada, aguard
   expect(erros).toEqual([]);
 });
 
+test.describe("1024x768", () => {
+  test.use({ viewport: { width: 1024, height: 768 } });
+
+  test("CEN-58, 59 · mesa com a sidebar recolhida e aberta", async ({ page }) => {
+    const erros: string[] = [];
+    const codigo = await mesaNova(page);
+    const gatilho = tecla(page, "Mostrar ou esconder MEUS JOGOS");
+    await expect(gatilho).toBeVisible();
+    await expect(linhaDoJogo(page, codigo)).toHaveCount(0);
+    erros.push(...(await axe(page, "sidebar recolhida")));
+
+    await gatilho.click();
+    await expect(linhaDoJogo(page, codigo)).toBeVisible();
+    erros.push(...(await axe(page, "sidebar aberta")));
+
+    expect(erros).toEqual([]);
+  });
+});
+
 test("CEN-58, 59 · janelas abertas (ENCERRAR, APAGAR, TIRAR)", async ({ page }) => {
   test.slow();
   const erros: string[] = [];
@@ -109,7 +136,7 @@ test("CEN-58, 59 · janelas abertas (ENCERRAR, APAGAR, TIRAR)", async ({ page })
   await entrarPelaMesa(page, codigo, "Ana");
   const janela = page.getByRole("alertdialog");
 
-  await tecla(page, "Tirar Ana do jogo").click();
+  await tecla(page, "TIRAR DO JOGO Ana").click();
   await expect(janela).toBeVisible();
   erros.push(...(await axe(page, "janela TIRAR")));
   await janela.getByRole("button", { name: "CANCELAR", exact: true }).click();
@@ -121,12 +148,12 @@ test("CEN-58, 59 · janelas abertas (ENCERRAR, APAGAR, TIRAR)", async ({ page })
   await janela.getByRole("button", { name: "CANCELAR", exact: true }).click();
   await expect(janela).toHaveCount(0);
 
-  await tecla(page, "VOLTAR AOS JOGOS").click();
-  const linha = page
-    .getByRole("list", { name: "MEUS JOGOS", exact: true })
-    .getByRole("listitem")
-    .filter({ hasText: codigo });
-  await linha.getByRole("button", { name: /^Apagar / }).click();
+  await linhaDoJogo(page, codigo)
+    .getByRole("button", { name: /^Mais opções de / })
+    .click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  erros.push(...(await axe(page, "menu ⋯ do jogo")));
+  await page.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
   await expect(janela).toBeVisible();
   // a tecla de apagar destravada também: o contraste da laranja muda com o estado
   await janela.getByRole("textbox").fill(codigo);

@@ -14,10 +14,10 @@ import {
 import type { Robo } from "../comum/robo.ts";
 import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
-/** A linha do jogador no PLACAR. */
+/** A linha do jogador no PLACAR da mesa (rótulo VITÓRIAS · MELHOR TEMPO). */
 const noPlacar = (page: Page, nome: string) =>
   page
-    .getByRole("list", { name: "PLACAR", exact: true })
+    .getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO", exact: true })
     .getByRole("listitem")
     .filter({ has: page.getByTitle(nome, { exact: true }) });
 

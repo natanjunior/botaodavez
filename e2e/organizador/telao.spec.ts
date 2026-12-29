@@ -12,6 +12,7 @@ import {
   mesaNova,
   test,
 } from "../comum/apoio-mesa.ts";
+import { ORIGEM_E2E } from "../comum/constantes.ts";
 import { encerrarPelaMesa, tecla, titulo } from "../comum/seletores.ts";
 
 const lista = (page: Page, nome: string) => page.getByRole("list", { name: nome, exact: true });
@@ -39,12 +40,12 @@ test("CEN-51 · o telão mostra QR, código, jogadores com presença e o último
   const { codigo, ana, pedro, telao } = await mesaComTelao(page);
 
   await expect(
-    telao.getByRole("img", { name: `QR code para entrar em http://localhost:4173/${codigo}` }),
+    telao.getByRole("img", { name: `QR code para entrar em ${ORIGEM_E2E}/${codigo}` }),
   ).toBeVisible();
   await expect(
     telao.getByRole("img", { name: `Código do jogo: ${[...codigo].join(" ")}` }),
   ).toBeVisible();
-  await expect(telao.getByText(`Entre em http://localhost:4173/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em ${ORIGEM_E2E}/${codigo}`)).toBeVisible();
   await expect(telao.getByText("Ninguém venceu ainda", { exact: true })).toBeVisible();
 
   await jogarCom(page, ["Ana", "Pedro"]);
@@ -53,7 +54,7 @@ test("CEN-51 · o telão mostra QR, código, jogadores com presença e o último
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
   await pedro.cair();
   // o telão volta ao parado quando a escalação muda depois do resultado (CEN-44)
-  await tecla(page, "REMOVER Pedro").click();
+  await tecla(page, "ESCALAR Pedro").click();
 
   await expect(linha(telao, "JOGADORES", "Ana").getByText("Online", { exact: true })).toBeVisible();
   await expect(
@@ -118,8 +119,8 @@ test("CEN-54 · ENCERRAR mostra o FIM DE JOGO na mesa com os tempos e no telão 
 
   await encerrarPelaMesa(page);
 
-  await expect(linha(page, "PLACAR", "Ana")).toContainText("0,250");
-  await expect(linha(page, "PLACAR", "Pedro")).toContainText("0,300");
+  await expect(linha(page, "VITÓRIAS · MELHOR TEMPO", "Ana")).toContainText("0,250");
+  await expect(linha(page, "VITÓRIAS · MELHOR TEMPO", "Pedro")).toContainText("0,300");
   await expect(lista(page, "MELHOR TEMPO DA NOITE")).toContainText("0,250");
 
   await expect(titulo(telao)).toHaveText("FIM DE JOGO!");
@@ -181,7 +182,7 @@ test("D-72 · com 12 jogadores, o parado e o fim cabem em 1280×720 e em 1920×1
   await robos[0]?.responder({ tipo: "tempo", ms: 312 });
   await robos[1]?.responder({ tipo: "tempo", ms: 400 });
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
-  await tecla(page, "REMOVER Pedro").click();
+  await tecla(page, "ESCALAR Pedro").click();
   await expect(lista(telao, "ÚLTIMO VENCEDOR")).toContainText("0,312");
 
   const cabe = async (nomeDaLista: string) => {
