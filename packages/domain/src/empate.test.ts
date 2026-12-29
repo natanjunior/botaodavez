@@ -80,6 +80,7 @@ test("CEN-47 · desempatar", () => {
     fechadaEm: null,
     resultado: null,
     desempateDe: "r1",
+    entregas: { ana: { primeira: 4000, ultima: 4000 }, pedro: { primeira: 4000, ultima: 4000 } },
   });
   expect(saida.ok && saida.eventos).toEqual([
     {

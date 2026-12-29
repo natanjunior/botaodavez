@@ -127,7 +127,8 @@ export function jogoCom(ids: string[], agora = 0): EstadoJogo {
 
 /**
  * Uma rodada completa: escala quem está em `respostas` (nessa ordem), joga e cada um responde.
- * O sorteio 0.45 dá 2400 ms de amarelo.
+ * O sorteio 0.45 dá 2400 ms de amarelo; as respostas chegam depois do amarelo e do verde
+ * inteiros, para qualquer tempo passar no anti-trapaça (S-05).
  */
 export function disputar(
   estado: EstadoJogo,
@@ -141,7 +142,7 @@ export function disputar(
     ...Object.entries(respostas).map(([id, resposta]): [Ator, Comando, number] => [
       jogador(id),
       responder(rodadaId, resposta),
-      agora + 3000,
+      agora + 12_400,
     ]),
   ]);
 }
