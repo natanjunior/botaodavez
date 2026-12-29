@@ -11,6 +11,7 @@ import {
   prepararSonda,
   test,
   tocarBotao,
+  tocarDepoisDoVencedor,
 } from "../comum/apoio-jogo.ts";
 import { PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
@@ -40,10 +41,11 @@ async function jogadorComRede(
   codigo: string,
   nome: string,
   modo?: ModoRede,
+  opcoes?: { cairNoToque?: boolean },
 ): Promise<{ page: Page; rede: Rede }> {
   const page = await paginaDoAparelho(browser);
   await prepararSonda(page);
-  const rede = await controlarRede(page, modo);
+  const rede = await controlarRede(page, modo, opcoes);
   await entrarNoJogo(page, codigo, nome);
   await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
   await mesa.aceitar(nome);
@@ -95,6 +97,37 @@ test("CEN-37 · caiu no amarelo, apertou no verde e, ao voltar, a mesa recebe o 
   const resposta = retrato.rodada?.respostas[id];
   expect(resposta?.tipo === "tempo" && resposta.ms < 10_000).toBe(true);
   expect(retrato.rodada?.estado).toBe("fechada");
+  mesa.fechar();
+});
+
+test("CEN-37 · apertou e a rede caiu no mesmo quadro: o valor reenviado é o medido", async ({
+  browser,
+}) => {
+  test.slow();
+  const codigo = await criarJogoE2e();
+  const mesa = await abrirMesa(codigo);
+  // a rede cai no toque: o primeiro envio do tempo não sai do celular
+  const { page: ana, rede } = await jogadorComRede(browser, mesa, codigo, "Ana", "ambos", {
+    cairNoToque: true,
+  });
+  const pedro = await jogadorNaSala(browser, mesa, codigo, "Pedro");
+  await mesa.escalar(["Ana", "Pedro"]);
+  const anaToca = noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
+  await mesa.jogar();
+  const id = mesa.idDe("Ana");
+  await anaToca;
+  const medido = await rede.medido;
+  await expect(tecla(ana, "APERTOU")).toBeVisible();
+  await presencaDe(mesa, "Ana", "offline");
+  expect(mesa.retrato().rodada?.respostas[id]).toBeUndefined();
+  await tocarDepoisDoVencedor(pedro, medido);
+
+  await rede.voltar();
+  const retrato = await mesa.esperar(
+    (r) => r.rodada?.respostas[id]?.tipo === "tempo",
+    PRAZO_DA_VOLTA_MS,
+  );
+  expect(retrato.rodada?.respostas[id]).toEqual({ tipo: "tempo", ms: medido });
   mesa.fechar();
 });
 

@@ -8,7 +8,28 @@ export type ModoRede = "setOffline" | "routeWebSocket" | "ambos";
  */
 export const MODO_REDE: ModoRede = "routeWebSocket";
 
-export type Rede = { cair(): Promise<void>; voltar(): Promise<void> };
+export type Rede = {
+  cair(): Promise<void>;
+  voltar(): Promise<void>;
+  /**
+   * Com `cairNoToque`: o `ms` do primeiro `responder` com tempo que a página mandou (o medido no
+   * toque). Esse envio não chega ao servidor: a rede cai no mesmo instante.
+   */
+  medido: Promise<number>;
+};
+
+/** O `ms` de um `responder` com tempo, ou `null` para qualquer outra mensagem. */
+function msDoResponder(mensagem: string | Buffer): number | null {
+  if (typeof mensagem !== "string") return null;
+  try {
+    const m = JSON.parse(mensagem) as { tipo?: string; resposta?: { tipo?: string; ms?: number } };
+    if (m.tipo === "responder" && m.resposta?.tipo === "tempo" && typeof m.resposta.ms === "number")
+      return m.resposta.ms;
+  } catch {
+    // não é JSON: segue
+  }
+  return null;
+}
 
 /**
  * Derruba e devolve a rede da página. Chame **antes** do `page.goto`: o `routeWebSocket` só pega
@@ -19,16 +40,30 @@ export type Rede = { cair(): Promise<void>; voltar(): Promise<void> };
  * - `ambos`: o `routeWebSocket` e o `setOffline` juntos, como num celular que perde o Wi-Fi: o
  *   socket cai na hora (o `setOffline` sozinho não o derruba) e o `online` do `voltar` chega à
  *   página, que reconecta pelo `tentarAgora` sem esperar a próxima tentativa.
+ *
+ * Com `cairNoToque` (não vale no `setOffline`), o primeiro `responder` com tempo não passa: a rede
+ * cai no mesmo quadro do toque (CEN-37) e o `medido` devolve o `ms` que a página mediu.
  */
-export async function controlarRede(page: Page, modo: ModoRede = MODO_REDE): Promise<Rede> {
+export async function controlarRede(
+  page: Page,
+  modo: ModoRede = MODO_REDE,
+  { cairNoToque = false }: { cairNoToque?: boolean } = {},
+): Promise<Rede> {
+  let medir: (ms: number) => void = () => {};
+  const medido = new Promise<number>((pronto) => {
+    medir = pronto;
+  });
   if (modo === "setOffline") {
+    if (cairNoToque) throw new Error("O cairNoToque precisa do routeWebSocket");
     return {
       cair: () => page.context().setOffline(true),
       voltar: () => page.context().setOffline(false),
+      medido,
     };
   }
 
   let dePe = true;
+  let segurar = cairNoToque;
   const pares = new Set<{ pagina: WebSocketRoute; servidor: WebSocketRoute }>();
   await page.routeWebSocket(/\/ws\//, (pagina) => {
     if (!dePe) {
@@ -37,6 +72,17 @@ export async function controlarRede(page: Page, modo: ModoRede = MODO_REDE): Pro
     }
     const par = { pagina, servidor: pagina.connectToServer() };
     pares.add(par);
+    // com um `onMessage` próprio, o Playwright deixa de repassar as mensagens da página
+    pagina.onMessage((mensagem) => {
+      const ms = segurar ? msDoResponder(mensagem) : null;
+      if (ms === null) {
+        par.servidor.send(mensagem);
+        return;
+      }
+      segurar = false;
+      medir(ms);
+      void rede.cair();
+    });
     // com um `onClose` próprio, o Playwright deixa de repassar o fechamento: repasse à mão
     pagina.onClose(() => {
       pares.delete(par);
@@ -44,7 +90,8 @@ export async function controlarRede(page: Page, modo: ModoRede = MODO_REDE): Pro
     });
   });
   const contexto = page.context();
-  return {
+  const rede: Rede = {
+    medido,
     async cair() {
       dePe = false;
       const agora = [...pares];
@@ -63,4 +110,5 @@ export async function controlarRede(page: Page, modo: ModoRede = MODO_REDE): Pro
       if (modo === "ambos") await contexto.setOffline(false);
     },
   };
+  return rede;
 }

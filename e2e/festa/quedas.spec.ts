@@ -107,16 +107,19 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
   await abrirMesaNaPagina(mesa, codigo);
   const observador = await observar(codigo);
   try {
-    const entrar = async (nome: string): Promise<{ page: Page; rede: Rede }> => {
+    const entrar = async (
+      nome: string,
+      cairNoToque = false,
+    ): Promise<{ page: Page; rede: Rede }> => {
       const page = await pessoa(browser, "celular");
-      const rede = await controlarRede(page, "ambos");
+      const rede = await controlarRede(page, "ambos", { cairNoToque });
       await celularEntra(page, codigo, nome);
       await mesaAceita(mesa, nome);
       await expect(page.getByText("ONLINE", { exact: true })).toBeVisible();
       return { page, rede };
     };
     const { page: ana, rede: redeAna } = await entrar("Ana");
-    const { page: pedro, rede: redePedro } = await entrar("Pedro");
+    const { page: pedro, rede: redePedro } = await entrar("Pedro", true);
     const { page: vo, rede: redeVo } = await entrar("Vó Maria");
     const idDe = (nome: string) => {
       const id = observador.retrato().jogadores.find((j) => j.nome === nome)?.participacaoId;
@@ -162,21 +165,25 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     // amarelo, antes de ela tocar
     const amareloVo = noBotao(vo, "ESPERA");
     const anaToca = noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
-    // o Pedro toca no verde e a rede dele cai no mesmo instante (CEN-37)
-    const pedroTocaECai = noBotao(pedro, "JÁ!", { tocar: true, prazoMs: 15_000 }).then(() =>
-      redePedro.cair(),
-    );
+    // o Pedro toca no verde e a rede dele cai no mesmo quadro: o envio do tempo não sai (CEN-37)
+    const pedroTocaECai = noBotao(pedro, "JÁ!", { tocar: true, prazoMs: 15_000 });
     await jogar.click();
     await expect(tecla(mesa, "PARAR")).toBeVisible();
     await amareloVo;
     await redeVo.cair();
     await pedroTocaECai;
+    const medidoPedro = await redePedro.medido;
     await anaToca;
     await expect(tecla(pedro, "APERTOU")).toBeVisible();
 
     // sem rede, o verde da Vó Maria chega pelo relógio do celular dela, e ela toca
     await noBotao(vo, "JÁ!", { tocar: true });
     await expect(tecla(vo, "APERTOU")).toBeVisible();
+    // o Pedro volta, e o tempo que chega à mesa é exatamente o que o celular dele mediu (CEN-37)
+    expect(observador.retrato().rodada?.respostas[idPedro]).toBeUndefined();
+    await reconecta(pedro, redePedro);
+    const comPedro = await observador.esperar((r) => r.rodada?.respostas[idPedro] !== undefined);
+    expect(comPedro.rodada?.respostas[idPedro]).toEqual({ tipo: "tempo", ms: medidoPedro });
     // a rodada espera a Vó Maria, offline: o aviso e o FECHAR SEM dela, e o resultado ainda não
     // sai (CEN-38, CEN-40)
     await expect(avisoDaMesa(mesa, "Aguardando Vó Maria (offline)")).toBeVisible({
@@ -194,8 +201,7 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     await expect(avisoDaMesa(mesa, "Aguardando Vó Maria (offline)")).toHaveCount(0);
     await expect(tecla(mesa, "FECHAR SEM VÓ MARIA")).toHaveCount(0);
 
-    // o Pedro volta, e o tempo dele chega à mesa (CEN-37); a rodada fecha com os três
-    await reconecta(pedro, redePedro);
+    // a rodada fecha com os três
     const primeira = await fechadaComTempos(observador, [idAna, idPedro, idVo]);
     await expect(titulo(mesa)).toHaveText(tituloDoResultado(primeira));
     await expect(ordem(mesa)).toHaveCount(3);
