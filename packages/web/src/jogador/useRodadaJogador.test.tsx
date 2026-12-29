@@ -2,10 +2,12 @@ import type { MensagemCliente, Retrato, RodadaVisivel } from "@bdv/domain";
 import { act, render, renderHook } from "@testing-library/react";
 import { StrictMode, useLayoutEffect, useRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { __zerarAbas, criarAbas } from "../aparelho/abas.ts";
 import type { Sonda } from "../aparelho/sonda.ts";
 import type { RecusaContada } from "../conexao/useJogo.ts";
+import { CanalFalso } from "../teste/CanalFalso.ts";
 import { esquecerMemorias, memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
-import { useRodadaJogador } from "./useRodadaJogador.ts";
+import { ESPERA_OUTRAS_ABAS_MS, useRodadaJogador } from "./useRodadaJogador.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 type Props = Parameters<typeof useRodadaJogador>[0];
@@ -93,6 +95,7 @@ function responder(resposta: unknown, rodadaId = "r1") {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("BroadcastChannel", CanalFalso);
   vi.useFakeTimers({
     toFake: [
       "setTimeout",
@@ -106,6 +109,9 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  __zerarAbas();
+  CanalFalso.zerar();
+  vi.unstubAllGlobals();
   esquecerMemorias();
   delete window.__bdvSonda;
   Reflect.deleteProperty(document, "visibilityState");
@@ -533,11 +539,12 @@ test("recarregou depois de apertar: APERTOU com o tempo do servidor, sem mandar 
   expect(result.current.tempoMs).toBe(300);
 });
 
-test("CEN-41 · página recém-aberta não manda nada e mostra fora desta rodada", () => {
-  const enviar = vi.fn(() => true);
+/** A página recém-aberta, fora desta rodada (D-65). */
+function montarForaDesta(p: { r?: RodadaVisivel; enviar?: () => boolean } = {}) {
+  const enviar = vi.fn<(m: MensagemCliente) => boolean>(p.enviar ?? (() => true));
   const props: Props = {
     codigo: CODIGO,
-    rodada: rodada(),
+    rodada: p.r ?? rodada(),
     eu: "ana",
     conexaoN: 1,
     foraDesta: true,
@@ -545,21 +552,87 @@ test("CEN-41 · página recém-aberta não manda nada e mostra fora desta rodada
     ultimaRecusa: null,
     tocar: vi.fn(),
   };
-  const { result, rerender } = renderHook((q: Props) => useRodadaJogador(q), {
-    initialProps: props,
+  const hook = renderHook((q: Props) => useRodadaJogador(q), { initialProps: props });
+  return { ...hook, enviar, props };
+}
+
+async function esperarAbas() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ESPERA_OUTRAS_ABAS_MS);
   });
+}
+
+test("CEN-41 · página recém-aberta mostra fora desta rodada e o toque não manda tempo", async () => {
+  const { result, rerender, enviar, props } = montarForaDesta();
   expect(result.current.estado).toBe("naoApertou");
+  await esperarAbas();
   avancar(20000);
   act(() => {
     vi.advanceTimersToNextFrame();
   });
   act(() => result.current.apertar(performance.now()));
-  // uma conexão nova também não manda nada
   rerender({ ...props, conexaoN: 2, rodada: rodada() });
   expect(result.current.estado).toBe("naoApertou");
   expect(result.current.tempoMs).toBeNull();
+  expect(enviar.mock.calls.every(([m]) => JSON.stringify(m).includes("naoApertou"))).toBe(true);
+});
+
+test("página recém-aberta fora desta, sem outra aba, manda naoApertou uma vez", async () => {
+  const { result, rerender, enviar, props } = montarForaDesta();
   expect(enviar).not.toHaveBeenCalled();
-  expect(memoriaDe(CODIGO).respostas.has("r1")).toBe(false);
+  await esperarAbas();
+  expect(enviar).toHaveBeenCalledTimes(1);
+  expect(enviar).toHaveBeenCalledWith(responder({ tipo: "naoApertou" }));
+  expect(result.current.estado).toBe("naoApertou");
+  // um retrato novo da mesma conexão não manda de novo
+  rerender({ ...props, rodada: rodada() });
+  await esperarAbas();
+  expect(enviar).toHaveBeenCalledTimes(1);
+});
+
+test("com outra aba ocupada, não manda nada", async () => {
+  const outra = criarAbas({ id: "outra" });
+  outra.definir(true);
+  try {
+    const { enviar } = montarForaDesta();
+    await esperarAbas();
+    avancar(20000);
+    expect(enviar).not.toHaveBeenCalled();
+    expect(memoriaDe(CODIGO).respostas.has("r1")).toBe(false);
+  } finally {
+    outra.fechar();
+  }
+});
+
+test("naoApertou recusado com respostaDuplicada não mostra aviso", async () => {
+  const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { result, rerender, enviar, props } = montarForaDesta();
+  await esperarAbas();
+  expect(enviar).toHaveBeenCalledTimes(1);
+  const recusa: RecusaContada = { n: 1, codigo: "respostaDuplicada" };
+  rerender({ ...props, rodada: rodada(), ultimaRecusa: recusa });
+  expect(aviso).not.toHaveBeenCalled();
+  expect(result.current.estado).toBe("naoApertou");
+  expect(memoriaDe(CODIGO).respostas.get("r1")?.confirmada).toBe(true);
+  aviso.mockRestore();
+});
+
+test("quem já respondeu nesta rodada não manda de novo", async () => {
+  const { enviar } = montarForaDesta({
+    r: rodada({ respondeu: ["ana"], respostas: { ana: { tipo: "naoApertou" } } }),
+  });
+  await esperarAbas();
+  expect(enviar).not.toHaveBeenCalled();
+  // nem com a resposta guardada nesta página (outra montagem)
+  esquecerMemorias();
+  memoriaDe(CODIGO).respostas.set("r1", {
+    resposta: { tipo: "naoApertou" },
+    confirmada: false,
+    enviadaNaConexao: 1,
+  });
+  const segunda = montarForaDesta();
+  await esperarAbas();
+  expect(segunda.enviar).not.toHaveBeenCalled();
 });
 
 test("D-59 · a mesma página que perdeu o começo joga com o amarelo inteiro", () => {

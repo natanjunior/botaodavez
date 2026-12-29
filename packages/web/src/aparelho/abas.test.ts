@@ -74,3 +74,47 @@ test("mensagem estranha no canal é ignorada", () => {
   intruso.postMessage(null);
   expect(telao.outraOcupada()).toBe(false);
 });
+
+test("perguntarOcupada é true se outra aba responde ocupada em 300 ms", async () => {
+  const outra = aba("outra");
+  outra.definir(true);
+  const nova = aba("nova");
+  await expect(nova.perguntarOcupada(300)).resolves.toBe(true);
+});
+
+test("false sem resposta no prazo", async () => {
+  vi.useFakeTimers();
+  try {
+    const livre = aba("livre");
+    livre.definir(false);
+    const nova = aba("nova");
+    const resposta = nova.perguntarOcupada(300);
+    await vi.advanceTimersByTimeAsync(299);
+    let resolvida = false;
+    void resposta.then(() => (resolvida = true));
+    await Promise.resolve();
+    expect(resolvida).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(resposta).resolves.toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("false sem BroadcastChannel", async () => {
+  vi.stubGlobal("BroadcastChannel", undefined);
+  const a = criarAbas({ id: "a" });
+  criadas.push(a);
+  await expect(a.perguntarOcupada(300)).resolves.toBe(false);
+});
+
+test("uma aba de versão antiga, que só fala estado/ocupada, segura o envio", async () => {
+  // a aba antiga só sabe responder à pergunta com o estado de hoje
+  const antiga = new CanalFalso("bdv");
+  antiga.addEventListener("message", (e) => {
+    if ((e as MessageEvent).data?.tipo === "pergunta")
+      antiga.postMessage({ tipo: "estado", aba: "antiga", ocupada: true });
+  });
+  const nova = aba("nova");
+  await expect(nova.perguntarOcupada(300)).resolves.toBe(true);
+});
