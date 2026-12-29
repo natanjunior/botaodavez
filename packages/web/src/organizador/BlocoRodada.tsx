@@ -230,7 +230,7 @@ export function BlocoRodada({
               {casa(fileira.casa1, 1)}
               {casa(fileira.casa2, 2)}
               {fileira.segunda.map((t) => (
-                <div key={t.acao} className="rodada-casa rodada-casa-segunda">
+                <div key={`${t.acao}:${t.ids?.join(",") ?? ""}`} className="rodada-casa rodada-casa-segunda">
                   {tecla(t, "segunda")}
                 </div>
               ))}

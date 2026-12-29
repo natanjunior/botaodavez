@@ -273,6 +273,35 @@ describe("BlocoRodada · em andamento", () => {
     expect(enviados(comandar)).toEqual([{ tipo: "fecharSem", participacaoId: "pedro" }]);
   });
 
+  test("três aguardando: um FECHAR SEM por pessoa, sem key repetida, e some só o de quem saiu", () => {
+    const erro = vi.spyOn(console, "error").mockImplementation(() => {});
+    jogoCom(["ana", "pedro", "bia", "caio"]);
+    escalar(["ana", "pedro", "bia", "caio"]);
+    jogar("r1");
+    responder("ana", "r1", t(312));
+    cair("pedro");
+    cair("bia");
+    cair("caio");
+    const props = {
+      comandar: vi.fn(() => true),
+      conectada: true,
+      aoTrocarJogadores: vi.fn(),
+      afundada: null,
+    } as const;
+    const { rerender } = render(<Bloco {...props} />);
+    expect(tecla("FECHAR SEM PEDRO")).toBeDefined();
+    expect(tecla("FECHAR SEM BIA")).toBeDefined();
+    expect(tecla("FECHAR SEM CAIO")).toBeDefined();
+    fazer(ORG, { tipo: "fecharSem", participacaoId: "bia" });
+    rerender(<Bloco {...props} />);
+    expect(semTecla("FECHAR SEM BIA")).toBeNull();
+    expect(tecla("FECHAR SEM PEDRO")).toBeDefined();
+    expect(tecla("FECHAR SEM CAIO")).toBeDefined();
+    const repetida = erro.mock.calls.some((c) => String(c[0]).includes("same key"));
+    erro.mockRestore();
+    expect(repetida).toBe(false);
+  });
+
   test("sem conexão, PARAR e FECHAR SEM travam com o motivo", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
