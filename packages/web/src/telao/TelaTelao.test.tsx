@@ -305,13 +305,14 @@ test("CEN-51 · parado com QR, código, jogadores e o último vencedor", async (
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
 });
 
-test("parado com mais de 12 jogadores usa o modo compacto, com o nome para o leitor de tela", async () => {
+test("parado com mais de 12 jogadores vai para 2 colunas, com os nomes na tela", async () => {
   const ids = Array.from({ length: 13 }, (_, i) => `j${String(i).padStart(2, "0")}`);
   jogoCom(ids);
   await abrirTelao();
   const jogadores = lista("JOGADORES");
-  expect(jogadores.className).toContain("lista-compacta");
-  expect(jogadores.textContent).toContain("J00, Online");
+  expect(jogadores.className).not.toContain("lista-compacta");
+  expect(jogadores.getAttribute("data-colunas")).toBe("2");
+  expect(jogadores.querySelectorAll(".lista-nome")).toHaveLength(13);
 });
 
 test("ÚLTIMOS VENCEDORES com dividido", async () => {
@@ -332,8 +333,9 @@ test("CEN-30 · na rodada, já apertou sem tempo", async () => {
   jogar("r1");
   fazer(quem("maria"), { tipo: "desconectou" });
   responder("ana", "r1", t(312));
-  expect(titulos()).toEqual(["RODADA 1"]);
-  expect(apoios()).toEqual(["VALENDO!"]);
+  expect(screen.getByText("RODADA 1 · VALENDO!")).toBeDefined();
+  expect(screen.getByText("Ana × Pedro × Maria")).toBeDefined();
+  expect(screen.getByText("JÁ APERTARAM 1/3")).toBeDefined();
   const escalados = lista("JOGADORES");
   const linhas = [...escalados.querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["AnaJá apertou", "PedroAguardando", "MariaOffline"]);
@@ -383,7 +385,7 @@ test("CEN-53 · rufar na pausa e vitória na revelação, depois de LIGAR SOM", 
   // ordem de chegada sem tempos, QUEIMOU por último
   const ordem = lista("ORDEM DE CHEGADA");
   const linhas = [...ordem.querySelectorAll("li")].map((li) => li.textContent);
-  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQUEIMOU"]);
+  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQueimou"]);
   expect(ordem.querySelector(".lista-valor")).toBeNull();
   // um retrato novo não repete
   fazer(quem("maria"), { tipo: "desconectou" });
@@ -429,7 +431,8 @@ test("dividido durante a pausa toca a vitória uma vez, na revelação", async (
   relogioFalso();
   disputar("r1", { ana: t(300), pedro: t(300) });
   fazer(ORG, { tipo: "dividirEmpate" });
-  expect(titulos()).toEqual(["E O VENCEDOR É…"]);
+  // empate, mesmo dividido: "E O RESULTADO É…", como no celular (J-13)
+  expect(titulos()).toEqual(["E O RESULTADO É…"]);
   expect(sons).toEqual(["rufar"]);
   passar(PAUSA_MS);
   expect(titulos()).toEqual(["ANA E PEDRO VENCERAM!"]);
@@ -537,14 +540,14 @@ test("CEN-54 · fim com só o melhor da noite", async () => {
   disputar("r2", { ana: t(500), pedro: t(280) }, false);
   disputar("r3", { ana: t(250), pedro: t(600) }, false);
   fazer(ORG, { tipo: "encerrar" });
-  expect(titulos()).toEqual(["FIM DE JOGO!"]);
+  expect(screen.getByText("FIM DE JOGO · MAIS VITÓRIAS")).toBeDefined();
+  expect(document.querySelector(".telao-campeao-nome")?.textContent).toBe("Ana");
   const placar = lista("PLACAR");
   const linhas = [...placar.querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["1ºAna2 vitórias", "2ºPedro1 vitória"]);
   expect(placar.querySelector(".lista-valor")).toBeNull();
-  const melhor = lista("MELHOR TEMPO DA NOITE");
-  expect(melhor.textContent).toContain("Ana");
-  expect(melhor.querySelector(".lista-valor")).not.toBeNull();
+  // o melhor tempo da noite numa linha só (DT-15)
+  expect(screen.getByText("MELHOR TEMPO DA NOITE · Ana · 0,250")).toBeDefined();
   // sem teclas de jogo: só o som
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
 });

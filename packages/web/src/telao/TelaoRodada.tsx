@@ -1,15 +1,18 @@
 import type { Retrato } from "@bdv/domain";
-import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
-import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
-import { JOGADORES, rodadaN, SEM_JOGADORES } from "../jogador/textos.ts";
-import { JOGADORES_EM_LINHAS } from "./TelaoParado.tsx";
-import { VALENDO } from "./textos.ts";
+import type { ItemLista } from "../componentes/DisplayLista.tsx";
+import { JOGADORES, SEM_JOGADORES } from "../jogador/textos.ts";
+import { ListaDoTelao } from "./TelaoParado.tsx";
+import { jaApertaram, naDisputa, rodadaValendo } from "./textos.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
+/** Até aqui o confronto vai com os nomes ("Natan × Fer"); acima, "8 NA DISPUTA". */
+const CONFRONTO_COM_NOMES = 4;
+
 /**
- * A rodada em andamento (CEN-30, 52): "RODADA <n>" · "VALENDO!" e os escalados com "já apertou"
- * ou "aguardando"/"offline". Nenhum tempo: o retrato do telão não traz respostas (o suspense).
+ * A rodada em andamento (CEN-30, 52): "RODADA <n> · VALENDO!" e o confronto dominam; embaixo, os
+ * escalados com "já apertou" ou "aguardando"/"offline" e "JÁ APERTARAM 3/8" (DT-14). Nenhum
+ * tempo: o retrato do telão não traz respostas (o suspense).
  */
 export function TelaoRodada({ retrato }: { retrato: RetratoJogo }) {
   const rodada = retrato.rodada;
@@ -26,17 +29,17 @@ export function TelaoRodada({ retrato }: { retrato: RetratoJogo }) {
         : "aguardando";
     return [{ id, nome: j.nome, avatar: j.avatar, sinal }];
   });
-  const titulo = rodadaN(rodada.numero);
+  const confronto =
+    itens.length > CONFRONTO_COM_NOMES
+      ? naDisputa(itens.length)
+      : itens.map((i) => i.nome).join(" × ");
+  const apertaram = rodada.escalados.filter((id) => rodada.respondeu.includes(id)).length;
   return (
-    // sem `Bloco`: o título dele repetiria o "RODADA <n>" da mensagem
-    <div className="telao-palco">
-      <DisplayMensagem tom="aviso" titulo={titulo} apoio={VALENDO} />
-      <DisplayLista
-        rotulo={JOGADORES}
-        itens={itens}
-        modo={itens.length > JOGADORES_EM_LINHAS ? "compacto" : "linhas"}
-        vazio={SEM_JOGADORES}
-      />
+    <div className="telao-fase">
+      <h2 className="telao-fase-titulo">{rodadaValendo(rodada.numero)}</h2>
+      <p className="telao-confronto telao-heroi">{confronto}</p>
+      <p className="telao-apoio">{jaApertaram(apertaram, rodada.escalados.length)}</p>
+      <ListaDoTelao rotulo={JOGADORES} itens={itens} vazio={SEM_JOGADORES} />
     </div>
   );
 }

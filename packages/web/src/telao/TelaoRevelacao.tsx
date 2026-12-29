@@ -1,19 +1,18 @@
 import type { ItemOrdemVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
 import { useEffect, useRef } from "react";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
-import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
+import type { ItemLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem, type TomMensagem } from "../componentes/DisplayMensagem.tsx";
 import { emSegundos } from "../jogador/formato.ts";
 import type { MemoriaJogo } from "../jogador/memoriaDaPagina.ts";
 import {
   apoioEmpate,
+  E_O_RESULTADO,
   E_O_VENCEDOR,
   EMPATE,
-  NAO_APERTOU,
   NINGUEM_VENCEU,
   ORDEM_DE_CHEGADA,
   posicaoN,
-  QUEIMOU,
   RODADA_PARADA,
   SEM_ORDEM,
   venceu,
@@ -21,6 +20,7 @@ import {
 import { useRevelacao } from "../jogador/useRevelacao.ts";
 import { juntarNomes } from "../organizador/formato.ts";
 import { venceram } from "../organizador/textos.ts";
+import { ListaDoTelao } from "./TelaoParado.tsx";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 type Resultado = NonNullable<RodadaVisivel["resultado"]>;
@@ -55,8 +55,12 @@ function mensagemDo(resultado: Resultado | null): Mensagem {
       return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
     case "empate":
       switch (resultado.empate) {
-        case "dividido":
-          return { tom: "vitoria", titulo: venceram(nomes) };
+        case "dividido": {
+          // os empatados com o tempo (DT-18): é o mesmo para todos
+          const ms = resultado.ordem.find((i) => i.participacaoId === resultado.vencedores[0])?.ms;
+          const valor = emSegundos(ms ?? null);
+          return { tom: "vitoria", titulo: venceram(nomes), ...(valor === "" ? {} : { valor }) };
+        }
         case "ignorado":
           return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
         case "desempatado":
@@ -73,19 +77,24 @@ const ORDEM_DA_SITUACAO: Record<ItemOrdemVisivel["situacao"], number> = {
   naoApertou: 2,
 };
 
-/** A ordem de chegada sem tempo nenhum (o do vencedor está na frase); QUEIMOU e NÃO APERTOU por último (D-26). */
+/**
+ * A ordem de chegada sem tempo nenhum (o do vencedor está na frase), com o 1º destacado; QUEIMOU
+ * e NÃO APERTOU por último, com o sinal e sem posição (D-26, DT-05).
+ */
 function itensDaOrdem(resultado: Resultado | null): ItemLista[] {
   return [...(resultado?.ordem ?? [])]
     .sort((a, b) => ORDEM_DA_SITUACAO[a.situacao] - ORDEM_DA_SITUACAO[b.situacao])
     .map((i) => {
-      const detalhe =
-        i.situacao === "queimou" ? QUEIMOU : i.situacao === "naoApertou" ? NAO_APERTOU : undefined;
+      const sinal =
+        i.situacao === "queimou" ? "queimou" : i.situacao === "naoApertou" ? "naoApertou" : null;
+      const comPosicao = sinal === null && i.posicao !== null;
       return {
         id: i.participacaoId,
         nome: i.nome,
         avatar: i.avatar,
-        ...(i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
-        ...(detalhe === undefined ? {} : { detalhe }),
+        ...(comPosicao && i.posicao !== null ? { posicao: posicaoN(i.posicao) } : {}),
+        ...(sinal === null ? {} : { sinal }),
+        ...(comPosicao && i.posicao === 1 ? { destaque: true } : {}),
       };
     });
 }
@@ -93,9 +102,13 @@ function itensDaOrdem(resultado: Resultado | null): ItemLista[] {
 function ResultadoNaTela({ retrato }: { retrato: RetratoJogo }) {
   const resultado = retrato.rodada?.resultado ?? null;
   return (
-    <div className="telao-palco">
-      <DisplayMensagem {...mensagemDo(resultado)} />
-      <DisplayLista rotulo={ORDEM_DE_CHEGADA} itens={itensDaOrdem(resultado)} vazio={SEM_ORDEM} />
+    <div className="telao-fase">
+      <div className="telao-heroi">
+        <DisplayMensagem {...mensagemDo(resultado)} />
+      </div>
+      <div className="telao-apoio">
+        <ListaDoTelao rotulo={ORDEM_DE_CHEGADA} itens={itensDaOrdem(resultado)} vazio={SEM_ORDEM} />
+      </div>
     </div>
   );
 }
@@ -142,9 +155,14 @@ export function TelaoRevelacao({
   }, [emPausa]);
   useEffect(() => () => mudarPausa.current(false), []);
   if (emPausa) {
+    // como no celular: "E O VENCEDOR É…" só quando há um vencedor; senão, "E O RESULTADO É…" (J-13)
+    const resultado = retrato.rodada?.id === rodadaId ? retrato.rodada.resultado : null;
     return (
-      <div className="telao-palco">
-        <DisplayMensagem tom="aguardando" titulo={E_O_VENCEDOR} />
+      <div className="telao-fase telao-heroi">
+        <DisplayMensagem
+          tom="aguardando"
+          titulo={resultado?.tipo === "vencedor" ? E_O_VENCEDOR : E_O_RESULTADO}
+        />
       </div>
     );
   }
