@@ -152,8 +152,8 @@ const HOST_INEXISTENTE = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT"]);
 
 /**
  * O resultado de cada `listen` de teste (null = passou; senão o `code` do erro), sem host, em
- * 127.0.0.1 e em ::1. No Windows o `listen` sem host passa mesmo com outro programa escutando só
- * em um dos dois: a porta só está livre se nenhum deu erro de ocupada.
+ * 0.0.0.0, em 127.0.0.1 e em ::1. No Windows o `listen` sem host passa mesmo com outro programa
+ * escutando só num deles: a porta só está livre se nenhum deu erro de ocupada.
  */
 export function portaLivrePelosCodigos(codigos: readonly (string | null)[]): boolean {
   return codigos.every((codigo) => codigo === null || HOST_INEXISTENTE.has(codigo));
@@ -366,10 +366,13 @@ function tentarEscutar(porta: number, host: string | undefined): Promise<string 
   });
 }
 
-/** Sem host, em 127.0.0.1 e em ::1, um de cada vez (ver `portaLivrePelosCodigos`). */
+/**
+ * Sem host, em 0.0.0.0, em 127.0.0.1 e em ::1, um de cada vez (ver `portaLivrePelosCodigos`): no
+ * Windows, um ouvinte só em 0.0.0.0 deixa passar os outros três.
+ */
 async function portaLivre(porta: number): Promise<boolean> {
   const codigos: (string | null)[] = [];
-  for (const host of [undefined, "127.0.0.1", "::1"]) {
+  for (const host of [undefined, "0.0.0.0", "127.0.0.1", "::1"]) {
     codigos.push(await tentarEscutar(porta, host));
     if (!portaLivrePelosCodigos(codigos)) return false;
   }

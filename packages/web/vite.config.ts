@@ -28,24 +28,38 @@ const ALVO_AUTH = process.env.BDV_PROXY_AUTH ?? "http://127.0.0.1:54321";
 const PROXY = { "/api": ALVO, "/ws": { target: ALVO, ws: true }, "/auth/v1": ALVO_AUTH };
 
 /**
- * `/auth/v1/admin/**` é a API de administração do Auth (criar e apagar contas com a chave de
- * serviço). O login não a usa, e com `--host` (o `pnpm local`) qualquer aparelho da rede chegaria
- * nela pelo proxy. O caminho é comparado depois de decodificado e normalizado (`%61dmin`, `//`,
- * `./`, maiúsculas), e um caminho que não decodifica também é recusado.
+ * As rotas do Auth que o login usa (`sessao.ts`: `signInWithPassword` e `refreshSession` vão ao
+ * `token`, `signOut` ao `logout`), mais `user` (o próprio usuário, pelo JWT dele) e `settings`
+ * (público). O resto do Auth (o `admin/**` e o `invite`, que pedem a chave de serviço, o `signup`)
+ * não passa pelo proxy: com `--host` (o `pnpm local`) qualquer aparelho da rede chegaria nele.
  */
-export function rotaDeAdminDoAuth(url: string | undefined): boolean {
-  let caminho = (url ?? "").split(/[?#]/)[0] ?? "";
-  try {
-    for (let i = 0; i < 3; i++) caminho = decodeURIComponent(caminho);
-    caminho = new URL(caminho.replaceAll("\\", "/").replace(/\/{2,}/g, "/"), "http://x").pathname;
-  } catch {
-    return true;
-  }
-  return /^\/auth\/v1\/admin(\/|$)/i.test(caminho);
+const ROTAS_DO_LOGIN = new Set([
+  "/auth/v1/token",
+  "/auth/v1/logout",
+  "/auth/v1/user",
+  "/auth/v1/settings",
+]);
+
+/**
+ * Grafias que um parser trata diferente de outro (`..`, ponto, barra, `#`, `?` e `%` codificados,
+ * barra invertida): com elas no caminho cru, o Kong chegava ao admin por um caminho que parecia
+ * outro (`/auth/v1/x%23/../admin/users`).
+ */
+const GRAFIA_AMBIGUA = /\.\.|%2e|%2f|%5c|%23|%3f|%25|\\/i;
+
+/**
+ * Um pedido que o proxy `/auth/v1` pegaria (o Vite casa por prefixo) só passa com o caminho cru,
+ * antes do `?`, igual a uma das `ROTAS_DO_LOGIN`. Fora do `/auth/v1`, passa.
+ */
+export function rotaDoAuthPermitida(url: string | undefined): boolean {
+  const cru = url ?? "";
+  if (!cru.startsWith("/auth/v1")) return true;
+  const caminho = cru.split("?")[0] ?? "";
+  return !GRAFIA_AMBIGUA.test(caminho) && ROTAS_DO_LOGIN.has(caminho);
 }
 
-function recusarAdminDoAuth(req: IncomingMessage, res: ServerResponse, proximo: () => void): void {
-  if (!rotaDeAdminDoAuth(req.url)) {
+function recusarForaDoLogin(req: IncomingMessage, res: ServerResponse, proximo: () => void): void {
+  if (rotaDoAuthPermitida(req.url)) {
     proximo();
     return;
   }
@@ -54,14 +68,14 @@ function recusarAdminDoAuth(req: IncomingMessage, res: ServerResponse, proximo: 
 }
 
 /** Registrado antes dos middlewares do Vite (proxy incluído), no dev e no preview. */
-export function bloquearAdminDoAuth(): Plugin {
+export function limitarAuthAoLogin(): Plugin {
   return {
-    name: "bdv-bloquear-admin-do-auth",
+    name: "bdv-limitar-auth-ao-login",
     configureServer(servidor) {
-      servidor.middlewares.use(recusarAdminDoAuth);
+      servidor.middlewares.use(recusarForaDoLogin);
     },
     configurePreviewServer(servidor) {
-      servidor.middlewares.use(recusarAdminDoAuth);
+      servidor.middlewares.use(recusarForaDoLogin);
     },
   };
 }
@@ -94,7 +108,7 @@ const ARQUIVOS: NonNullable<UserConfig["server"]>["fs"] = {
 
 export default defineConfig({
   // o PWA só aqui: a vitrine (vite.vitrine.config.ts) sai sem plugin e sem SW
-  plugins: [bloquearAdminDoAuth(), react(), tailwindcss(), VitePWA(OPCOES_PWA)],
+  plugins: [limitarAuthAoLogin(), react(), tailwindcss(), VitePWA(OPCOES_PWA)],
   resolve: { alias: { "@": join(AQUI, "src") } },
   build: { cssTarget: ALVO_CSS },
   server: { proxy: PROXY, fs: ARQUIVOS },
