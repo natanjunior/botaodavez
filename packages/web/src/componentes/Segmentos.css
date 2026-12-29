@@ -22,16 +22,43 @@
   color: color-mix(in srgb, var(--segmento) 12%, transparent);
 }
 /* Segmento apagado é desenho, não texto: fica fora do HTML e da regra de contraste. */
-.segmentos-fantasma::before {
+.segmentos-fantasma > [data-segmentos]::before {
   content: attr(data-segmentos);
 }
 .segmentos-valor {
   text-shadow: 0 0 10px color-mix(in srgb, var(--segmento) 45%, transparent);
 }
 
+/*
+ * A cauda que faz do ponto da DSEG7 uma vírgula. O ponto tem largura zero e fica
+ * centrado na casa (0,14 letra de largura, 0,13 de altura, apoiado na linha de base).
+ * A cauda é uma caixa sem largura no fluxo, apoiada na linha de base e empurrada
+ * para baixo pelo transform: não muda a largura nem a altura do número. A cor é a
+ * do texto em volta: acesa no valor, apagada no fantasma.
+ */
+.segmentos-virgula::after {
+  content: "";
+  display: inline-block;
+  vertical-align: baseline;
+  width: 0.12em;
+  height: 0.13em;
+  margin-inline: -0.05em -0.07em;
+  background: currentColor;
+  clip-path: polygon(42% 0, 100% 0, 30% 100%, 0 100%);
+  transform: translateY(100%);
+}
+
 /* Sem a transparência, o segmento apagado acenderia: "3" viraria "83". O lugar dele continua. */
 @media (forced-colors: active) {
   .segmentos-fantasma {
     visibility: hidden;
+  }
+  /*
+   * O fundo seria trocado pelo do sistema e a cauda sumiria; sem o ajuste, ela ficaria
+   * na cor original (laranja). Fica a cor do texto do sistema, como os dígitos.
+   */
+  .segmentos-virgula::after {
+    forced-color-adjust: none;
+    background: CanvasText;
   }
 }

@@ -3,6 +3,28 @@ import { DisplayCodigo, DisplayNumero } from "@/componentes/Display";
 import { Divisao } from "@/componentes/Divisao";
 import { QrCode } from "@/componentes/QrCode";
 
+const CORPOS = [
+  { corpo: "bege", nome: "Bege" },
+  { corpo: "chumbo", nome: "Chumbo" },
+] as const;
+
+/** A vírgula é o ponto da DSEG7 com a cauda desenhada; o fantasma tem a cauda apagada. */
+function VirgulaNosDoisCorpos() {
+  return (
+    <div className="vt-corpos">
+      {CORPOS.map(({ corpo, nome }) => (
+        <div key={corpo} className="vt-corpo" data-corpo={corpo} data-amostra="virgula">
+          <p className="vt-nome">{nome}</p>
+          <div className="vt-estados">
+            <DisplayNumero valor="0,312" casas={4} rotulo="Segundos" />
+            <DisplayNumero valor="10,000" casas={5} rotulo="Segundos" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Displays() {
   return (
     <>
@@ -23,6 +45,10 @@ export function Displays() {
             </div>
           </Divisao>
         </div>
+      </Bloco>
+
+      <Bloco titulo="Vírgula">
+        <VirgulaNosDoisCorpos />
       </Bloco>
 
       <Bloco titulo="QR code">
