@@ -299,9 +299,11 @@ describe("telão", () => {
     const lido = await chamar(s, "GET", `/jogos/${codigo}/telao`);
     expect(lido.status).toBe(200);
     expect(lido.headers.get("cache-control")).toBe("no-store");
-    expect(await lido.json()).toEqual({ link: criado.linkTelao });
+    // o link dos jogadores vem junto, do URL_WEB (R1 §7.5)
+    const linkJogadores = `${ORIGEM_TESTE}/${codigo}`;
+    expect(await lido.json()).toEqual({ link: criado.linkTelao, linkJogadores });
     const deNovo = await chamar(s, "GET", `/jogos/${codigo}/telao`);
-    expect(await deNovo.json()).toEqual({ link: criado.linkTelao });
+    expect(await deNovo.json()).toEqual({ link: criado.linkTelao, linkJogadores });
 
     const antigo = segredoDe(criado.linkTelao);
     const telao = abrir(s, codigo, olaTelao(antigo));
@@ -321,14 +323,17 @@ describe("telão", () => {
     expect(await abrir(s, codigo, olaTelao(antigo)).fechou).toBe(4404);
     const novo = abrir(s, codigo, olaTelao(segredoDe(link)));
     await retrato(novo, "jogo");
-    expect(await (await chamar(s, "GET", `/jogos/${codigo}/telao`)).json()).toEqual({ link });
+    expect(await (await chamar(s, "GET", `/jogos/${codigo}/telao`)).json()).toEqual({
+      link,
+      linkJogadores,
+    });
     mesa.mandar({ tipo: "renomearJogo", nome: "Ceia" });
     await retrato(mesa, "jogo", (r) => r.nomeJogo === "Ceia");
 
     // o segredo novo ficou no banco: outro processo também o lê
     const outroProcesso = await subir();
     const doBanco = await chamar(outroProcesso, "GET", `/jogos/${codigo}/telao`);
-    expect(await doBanco.json()).toEqual({ link });
+    expect(await doBanco.json()).toEqual({ link, linkJogadores });
 
     // nenhum dos dois segredos vai para o log
     for (const servidor of [s, outroProcesso]) {
