@@ -9,6 +9,7 @@ import {
   cenariosDoTeste,
   cenariosDoTitulo,
   conferir,
+  MAIOR_CEN,
   segmentosDoVitest,
 } from "./titulos.ts";
 
@@ -50,8 +51,9 @@ test("título sem CEN", () => {
   assert.deepEqual(cenariosDoTitulo("D-58 · ocultar"), []);
 });
 
-test("CEN fora de 01..68 é erro", () => {
-  for (const segmento of ["CEN-99 · x", "CEN-00 · x", "CEN-46, 99 · x"]) {
+test("CEN fora de 01 ao maior id é erro", () => {
+  const fora = MAIOR_CEN + 1;
+  for (const segmento of [`CEN-${fora} · x`, "CEN-00 · x", `CEN-46, ${fora} · x`]) {
     assert.throws(
       () => cenariosDoTitulo(segmento),
       (erro: unknown) => erro instanceof Error && erro.message.includes(segmento),
@@ -80,10 +82,14 @@ test("conferir aponta o que falta por camada", () => {
   assert.ok(!faltam.some((f) => f.id === "CEN-01" && f.camada === "U"));
 });
 
-test("a lista tem os 68 em ordem de id única", () => {
-  assert.equal(CENARIOS.length, 68);
-  assert.equal(new Set(CENARIOS.map((c) => c.id)).size, 68);
-  for (const { id } of CENARIOS) assert.match(id, /^CEN-(0[1-9]|[1-5]\d|6[0-8])$/);
+test("a lista tem os 69 em ordem de id única", () => {
+  assert.equal(CENARIOS.length, 69);
+  assert.equal(new Set(CENARIOS.map((c) => c.id)).size, 69);
+  for (const { id } of CENARIOS) {
+    assert.match(id, /^CEN-\d{2}$/);
+    const n = Number(id.slice("CEN-".length));
+    assert.ok(n >= 1 && n <= MAIOR_CEN, id);
+  }
 });
 
 test("spec da vitrine não conta como E", () => {

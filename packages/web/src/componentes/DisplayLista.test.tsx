@@ -108,3 +108,34 @@ test("compacto: o title com o nome fica fora do leitor de tela", () => {
   expect(screen.getByRole("listitem").hasAttribute("title")).toBe(false);
   expect(screen.getByTitle("Ana").getAttribute("aria-hidden")).toBe("true");
 });
+
+test("fora do telão, as mesmas classes e variáveis de antes", () => {
+  render(<DisplayLista rotulo="Escalados" itens={[ANA, PEDRO]} vazio={VAZIO} />);
+  const lista = screen.getByRole("list", { name: "Escalados" });
+  expect(lista.className).toBe("lista lista-linhas lista-poucos");
+  expect(lista.hasAttribute("data-colunas")).toBe(false);
+  // só as linhas por coluna; nenhuma variável de tamanho do telão
+  expect(lista.getAttribute("style")).not.toMatch(/--(lista-nome|lista-avatar|sinal|mensagem)/);
+});
+
+test("16 itens mostram os 16 nomes", () => {
+  const itens = Array.from({ length: 16 }, (_, i) => ({ id: `j${i}`, nome: `Jogador ${i + 1}` }));
+  render(<DisplayLista rotulo="Jogadores" itens={itens} vazio={VAZIO} />);
+  for (const item of itens) expect(screen.getByText(item.nome).className).toBe("lista-nome");
+});
+
+test("colunas 2 põe data-colunas", () => {
+  const { rerender } = render(
+    <DisplayLista rotulo="Jogadores" itens={[ANA, PEDRO]} colunas={2} vazio={VAZIO} />,
+  );
+  expect(screen.getByRole("list", { name: "Jogadores" }).getAttribute("data-colunas")).toBe("2");
+  rerender(<DisplayLista rotulo="Jogadores" itens={[ANA, PEDRO]} colunas={3} vazio={VAZIO} />);
+  expect(screen.getByRole("list", { name: "Jogadores" }).getAttribute("data-colunas")).toBe("3");
+});
+
+test("modo compacto continua como hoje", () => {
+  render(<DisplayLista rotulo="Rivais" itens={[ANA]} modo="compacto" colunas={2} vazio={VAZIO} />);
+  const lista = screen.getByRole("list", { name: "Rivais" });
+  expect(lista.className).toBe("lista lista-compacta");
+  expect(lista.hasAttribute("data-colunas")).toBe(false);
+});

@@ -15,7 +15,7 @@ import {
   mesaNova,
   test,
 } from "../comum/apoio-mesa.ts";
-import { ORIGEM_E2E } from "../comum/constantes.ts";
+import { HOST_WEB_E2E } from "../comum/constantes.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
@@ -186,7 +186,7 @@ test("CEN-44 · o resultado fica na mesa e no telão até a mesa escalar alguém
   await expect(tecla(page, "JOGAR")).toBeVisible();
   await expect(tecla(page, "JOGAR OUTRA VEZ")).toHaveCount(0);
   await expect(titulo(telao)).toHaveCount(0);
-  await expect(telao.getByText(`Entre em ${ORIGEM_E2E}/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em ${HOST_WEB_E2E}/${codigo}`)).toBeVisible();
 });
 
 test("CEN-49 · N10 · TROCAR JOGADORES tira o resultado e mantém a escalação", async ({ page }) => {

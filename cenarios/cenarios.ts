@@ -78,4 +78,5 @@ export const CENARIOS: readonly Cenario[] = [
     tipo: "U",
   },
   { id: "CEN-68", titulo: "Recarregou no meio da rodada: o resultado não espera", tipo: "E" },
+  { id: "CEN-69", titulo: "Telão com mais de 12 jogadores: todos os nomes legíveis", tipo: "E" },
 ];

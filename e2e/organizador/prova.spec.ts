@@ -12,7 +12,7 @@ import {
   linkDoTelaoE2e,
   test,
 } from "../comum/apoio-mesa.ts";
-import { ORIGEM_E2E } from "../comum/constantes.ts";
+import { HOST_WEB_E2E } from "../comum/constantes.ts";
 import { CABECALHO_FALSO, instalarFalsoAuth } from "../comum/falsoAuth.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { criarRobo } from "../comum/robo.ts";
@@ -84,7 +84,7 @@ test("o telão abre pelo link da API e registra sons na sonda", async ({ context
 
   const telao = await abrirTelao(context, link);
   await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
-  await expect(telao.getByText(`Entre em ${ORIGEM_E2E}/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em ${HOST_WEB_E2E}/${codigo}`)).toBeVisible();
   const sonda = await lerSonda(telao);
   expect(Array.isArray(sonda.sons)).toBe(true);
 });

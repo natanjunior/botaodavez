@@ -32,7 +32,12 @@
   justify-self: end;
   padding-inline: 0.5rem;
   /* Cada casa ocupa 0,9 letra, com folga. --fora é o que divide a largura com os números. */
-  font-size: min(2.25rem, 12vw, (100cqi - var(--fora, 1.5rem)) / (var(--casas, 5) * 0.9));
+  font-size: min(
+    var(--display-tam, 2.25rem),
+    12vw,
+    (100cqi - var(--fora, 1.5rem)) /
+    (var(--casas, 5) * 0.9)
+  );
   line-height: 1;
 }
 .display-janela > .segmentos {

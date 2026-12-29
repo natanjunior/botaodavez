@@ -1,0 +1,194 @@
+import {
+  criarJogo,
+  type DadosAvatar,
+  type JogadorVisivel,
+  projetar,
+  type Retrato,
+  type RodadaVisivel,
+} from "@bdv/domain";
+import { render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { esquecerMemorias, memoriaDe } from "../jogador/memoriaDaPagina.ts";
+import { TelaoFim } from "./TelaoFim.tsx";
+import { TelaoParado } from "./TelaoParado.tsx";
+import { TelaoRevelacao } from "./TelaoRevelacao.tsx";
+import { TelaoRodada } from "./TelaoRodada.tsx";
+
+type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+type RetratoFim = Extract<Retrato, { tipo: "fim" }>;
+
+const ORIGEM = "https://botaodavez.app";
+const avatar = (semente: string): DadosAvatar => ({ estilo: "fun-emoji", semente });
+
+function jogador(id: string, nome: string): JogadorVisivel {
+  return {
+    participacaoId: id,
+    nome,
+    avatar: avatar(nome),
+    presenca: "online",
+    vistoPorUltimo: null,
+  };
+}
+
+function varios(n: number): JogadorVisivel[] {
+  return Array.from({ length: n }, (_, i) => jogador(`j${i + 1}`, `Jogador ${i + 1}`));
+}
+
+function retrato(jogadores: JogadorVisivel[] = [], rodada: RodadaVisivel | null = null) {
+  const r = projetar(criarJogo({ codigo: "KHEAM", nome: "Natal 2026" }), { tipo: "telao" });
+  if (r.tipo !== "jogo") throw new Error(r.tipo);
+  return { ...r, jogadores, rodada } satisfies RetratoJogo;
+}
+
+function rodada(escalados: string[], respondeu: string[] = []): RodadaVisivel {
+  return {
+    id: "r1",
+    numero: 3,
+    estado: "emAndamento",
+    duracaoAmareloMs: 1500,
+    escalados,
+    respondeu,
+    respostas: {},
+    resultado: null,
+    desempateDe: null,
+  };
+}
+
+beforeEach(() => esquecerMemorias());
+afterEach(() => {
+  vi.useRealTimers();
+  esquecerMemorias();
+});
+
+test("o telão não usa modo compacto", () => {
+  const { container } = render(<TelaoParado retrato={retrato(varios(30))} origem={ORIGEM} />);
+  expect(container.querySelector(".lista-compacta")).toBeNull();
+  expect(container.querySelectorAll(".lista-nome")).toHaveLength(30);
+  const r = retrato(varios(16), rodada(varios(16).map((j) => j.participacaoId)));
+  const rodadaNaTela = render(<TelaoRodada retrato={r} />);
+  expect(rodadaNaTela.container.querySelector(".lista-compacta")).toBeNull();
+});
+
+test("esperando sem ninguém: Aponte a câmera e Entre em <host>/<código> sem http", () => {
+  const { container } = render(<TelaoParado retrato={retrato()} origem={ORIGEM} />);
+  expect(screen.getByText("Aponte a câmera do celular para o QR.")).toBeDefined();
+  expect(screen.getByText("Entre em botaodavez.app/KHEAM")).toBeDefined();
+  expect(container.textContent).not.toContain("http");
+  // sem vencedor ainda, nenhum display só para dizer isso
+  expect(container.textContent).not.toMatch(/ÚLTIMOS? VENCEDOR/);
+});
+
+test("esperando com 16: os 16 nomes em 2 colunas", () => {
+  render(<TelaoParado retrato={retrato(varios(16))} origem={ORIGEM} />);
+  const lista = screen.getByRole("list", { name: "JOGADORES" });
+  expect(lista.getAttribute("data-colunas")).toBe("2");
+  for (let i = 1; i <= 16; i++) expect(within(lista).getByText(`Jogador ${i}`)).toBeDefined();
+  expect(screen.queryByText("Aponte a câmera do celular para o QR.")).toBeNull();
+});
+
+test("CEN-30 · rodada: confronto, sinal já respondeu e JÁ APERTARAM 1/2, sem tempo", () => {
+  const r = retrato([jogador("n", "Natan"), jogador("f", "Fer")], rodada(["n", "f"], ["n"]));
+  const { container } = render(<TelaoRodada retrato={r} />);
+  expect(screen.getByText("RODADA 3 · VALENDO!")).toBeDefined();
+  expect(screen.getByText("Natan × Fer")).toBeDefined();
+  expect(screen.getByText("JÁ APERTARAM 1/2")).toBeDefined();
+  const lista = screen.getByRole("list", { name: "JOGADORES" });
+  expect(within(lista).getAllByRole("listitem")[0]?.textContent).toContain("Já apertou");
+  expect(within(lista).getAllByRole("listitem")[1]?.textContent).toContain("Aguardando");
+  expect(container.textContent).not.toMatch(/\d,\d{3}/);
+});
+
+test("rodada com 8: 8 NA DISPUTA", () => {
+  const todos = varios(8);
+  render(<TelaoRodada retrato={retrato(todos, rodada(todos.map((j) => j.participacaoId)))} />);
+  expect(screen.getByText("8 NA DISPUTA")).toBeDefined();
+  expect(screen.getByText("JÁ APERTARAM 0/8")).toBeDefined();
+});
+
+test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO APERTOU com sinal", () => {
+  const jogadores = [jogador("a", "Ana"), jogador("p", "Pedro"), jogador("b", "Bia")];
+  const r: RetratoJogo = retrato(jogadores, {
+    ...rodada(["a", "p", "b"], ["a", "p", "b"]),
+    estado: "fechada",
+    resultado: {
+      tipo: "vencedor",
+      vencedores: ["a"],
+      empate: null,
+      ordem: [
+        {
+          participacaoId: "p",
+          nome: "Pedro",
+          avatar: avatar("Pedro"),
+          posicao: null,
+          situacao: "queimou",
+          ms: null,
+        },
+        {
+          participacaoId: "a",
+          nome: "Ana",
+          avatar: avatar("Ana"),
+          posicao: 1,
+          situacao: "tempo",
+          ms: 312,
+        },
+        {
+          participacaoId: "b",
+          nome: "Bia",
+          avatar: avatar("Bia"),
+          posicao: null,
+          situacao: "naoApertou",
+          ms: null,
+        },
+      ],
+    },
+  });
+  const { container } = render(
+    <TelaoRevelacao
+      retrato={r}
+      rodadaId="r1"
+      comPausa={false}
+      memoria={memoriaDe("telao:KHEAM")}
+      aoComecar={() => {}}
+      aoVitoria={() => {}}
+      aoMudarPausa={() => {}}
+    />,
+  );
+  const heroi = container.querySelector(".telao-heroi");
+  expect(heroi?.textContent).toContain("ANA VENCEU!");
+  const ordem = screen.getByRole("list", { name: "ORDEM DE CHEGADA" });
+  const itens = within(ordem).getAllByRole("listitem");
+  expect(itens.map((i) => i.querySelector(".lista-nome")?.textContent)).toEqual([
+    "Ana",
+    "Pedro",
+    "Bia",
+  ]);
+  expect(itens[0]?.className).toContain("lista-destaque");
+  expect(itens[1]?.textContent).toContain("Queimou");
+  expect(itens[1]?.querySelector(".lista-posicao")).toBeNull();
+  expect(itens[2]?.textContent).toContain("Não apertou");
+  expect(itens[2]?.querySelector(".lista-posicao")).toBeNull();
+  expect(ordem.querySelector(".lista-valor")).toBeNull();
+});
+
+test("FIM: título neutro FIM DE JOGO · MAIS VITÓRIAS e empatados na mesma linha", () => {
+  const fim: RetratoFim = {
+    tipo: "fim",
+    nomeJogo: "Natal 2026",
+    eu: null,
+    placar: [
+      { participacaoId: "a", nome: "Ana", avatar: avatar("Ana"), vitorias: 3, melhorMs: 280 },
+      { participacaoId: "p", nome: "Pedro", avatar: avatar("Pedro"), vitorias: 3, melhorMs: 300 },
+      { participacaoId: "b", nome: "Bia", avatar: avatar("Bia"), vitorias: 1, melhorMs: 410 },
+    ],
+    posicoes: [1, 1, 3],
+    melhorDaNoite: { participacaoId: "a", nome: "Ana", avatar: avatar("Ana"), ms: 280 },
+  };
+  const { container } = render(<TelaoFim retrato={fim} />);
+  expect(screen.getByText("FIM DE JOGO · MAIS VITÓRIAS")).toBeDefined();
+  expect(container.textContent).not.toMatch(/CAMPE(Ã|ÃO|ÕES)/i);
+  const campeao = container.querySelector(".telao-campeao");
+  expect(campeao?.querySelector(".telao-campeao-nome")?.textContent).toBe("Ana e Pedro");
+  expect(campeao?.textContent).toContain("3 vitórias");
+  expect(campeao?.querySelectorAll(".avatar")).toHaveLength(2);
+  expect(screen.getByText("MELHOR TEMPO DA NOITE · Ana · 0,280")).toBeDefined();
+});

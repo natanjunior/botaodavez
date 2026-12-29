@@ -26,7 +26,7 @@ const RETRATO_NOVO_TIPO = JSON.stringify({
   retrato: { tipo: "novoTipo" },
 });
 
-type Superficie = { nome: string; abrir(): Promise<Page>; url: string };
+type Superficie = { nome: string; abrir(): Promise<Page>; url: string; corpo?: "dark" };
 
 /** As telas com jogo do projeto: o celular abre o jogo; o computador, a mesa e o telão. */
 async function superficies(
@@ -42,7 +42,13 @@ async function superficies(
   const contexto = page.context();
   return [
     { nome: "mesa", url: `/mesa/${codigo}`, abrir: () => contexto.newPage() },
-    { nome: "telão", url: await linkDoTelaoE2e(codigo), abrir: () => contexto.newPage() },
+    // o telão é chumbo nos dois esquemas (DT-17)
+    {
+      nome: "telão",
+      url: await linkDoTelaoE2e(codigo),
+      abrir: () => contexto.newPage(),
+      corpo: "dark",
+    },
   ];
 }
 
@@ -65,7 +71,8 @@ test("T11 offline e com 4429 e ATUALIZE O APP sem erro do axe", async ({
     const offline = await abrirCom(s, (ws) => void ws.close({ code: 1001 }));
     await offline.context().setOffline(true);
     await expect(titulo(offline)).toHaveText(TITULO_SEM_CONEXAO);
-    erros.push(...(await errosDoAxe(offline, `${s.nome} T11 offline`, { contrasteForcado: true })));
+    const opcoes = { contrasteForcado: true, ...(s.corpo ? { corpo: s.corpo } : {}) };
+    erros.push(...(await errosDoAxe(offline, `${s.nome} T11 offline`, opcoes)));
     await offline.context().setOffline(false);
     await offline.close();
 
@@ -73,13 +80,13 @@ test("T11 offline e com 4429 e ATUALIZE O APP sem erro do axe", async ({
     const limite = await abrirCom(s, (ws) => void ws.close({ code: 4429 }));
     await expect(titulo(limite)).toHaveText(TITULO_SEM_CONEXAO);
     await expect(apoio(limite)).toContainText(LIMITE_REDE);
-    erros.push(...(await errosDoAxe(limite, `${s.nome} T11 4429`, { contrasteForcado: true })));
+    erros.push(...(await errosDoAxe(limite, `${s.nome} T11 4429`, opcoes)));
     await limite.close();
 
     // ATUALIZE O APP: o primeiro retrato é de um tipo que o app não conhece
     const novo = await abrirCom(s, (ws) => ws.onMessage(() => ws.send(RETRATO_NOVO_TIPO)));
     await expect(titulo(novo)).toHaveText(ATUALIZE_O_APP);
-    erros.push(...(await errosDoAxe(novo, `${s.nome} ATUALIZE O APP`, { contrasteForcado: true })));
+    erros.push(...(await errosDoAxe(novo, `${s.nome} ATUALIZE O APP`, opcoes)));
     await novo.close();
   }
   expect(erros).toEqual([]);

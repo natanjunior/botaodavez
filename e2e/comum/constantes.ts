@@ -14,6 +14,8 @@ export const SERVIDOR_E2E = `http://localhost:${PORTA_E2E}`;
 export const WS_E2E = `ws://localhost:${PORTA_E2E}`;
 /** O `preview` do app, que passa `/api` e `/ws` para o servidor do e2e. */
 export const ORIGEM_E2E = `http://localhost:${PORTA_WEB_E2E}`;
+/** O endereço do app como o telão o mostra, sem o protocolo (DT-13). */
+export const HOST_WEB_E2E = `localhost:${PORTA_WEB_E2E}`;
 /** O `preview` da vitrine. */
 export const VITRINE_E2E = `http://localhost:${PORTA_VITRINE_E2E}/`;
 export const ORGANIZADOR_E2E = "org-e2e";

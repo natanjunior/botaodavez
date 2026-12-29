@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
 import { type Som, type Tocador, trocarTocadorDaPagina } from "../aparelho/sons.ts";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
+import { enderecoVisivel } from "../conexao/endereco.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { TelaTelao } from "./TelaTelao.tsx";
@@ -21,6 +22,7 @@ import { TelaTelao } from "./TelaTelao.tsx";
 const CODIGO = "K7M4Q";
 const SEGREDO = "abcdefghijklmnopqrstuv"; // 22 caracteres base64url
 const LINK_INVALIDO = "Esse link de telão não vale mais. Peça o link novo na mesa.";
+const TELAO_SEM_SOM = "O telão está sem som. Clique para ouvir o rufar e a vitória.";
 const PAUSA_MS = 1500;
 const NOITE = new Date(2026, 11, 24, 22, 0).getTime();
 
@@ -229,8 +231,8 @@ test("manda o ola do telão com o segredo", async () => {
   expect(WebSocketFalso.ultima().url).toContain(`/ws/${CODIGO}`);
 });
 
-test("4404, 4410 e 4400 mostram o link inválido", async () => {
-  for (const codigo of [FECHAMENTO.naoExiste, FECHAMENTO.apagado, FECHAMENTO.semOla]) {
+test("4404 e 4410 mostram o link inválido", async () => {
+  for (const codigo of [FECHAMENTO.naoExiste, FECHAMENTO.apagado]) {
     WebSocketFalso.instancias = [];
     esquecerMemorias();
     jogoCom(["ana", "pedro"]);
@@ -240,6 +242,15 @@ test("4404, 4410 e 4400 mostram o link inválido", async () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Natal 2026" })).toBeNull();
     document.body.innerHTML = "";
   }
+});
+
+test("4400 mostra Algo deu errado com RECARREGAR", async () => {
+  jogoCom(["ana", "pedro"]);
+  await abrirTelao();
+  act(() => WebSocketFalso.ultima().fecharDoServidor(FECHAMENTO.semOla));
+  expect(await screen.findByText("Algo deu errado. Recarrega a página.")).toBeDefined();
+  expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+  expect(screen.queryByText(LINK_INVALIDO)).toBeNull();
 });
 
 test("depois do link inválido, o link novo na mesma aba reabre a conexão com o segredo novo", async () => {
@@ -289,11 +300,10 @@ test("CEN-51 · parado com QR, código, jogadores e o último vencedor", async (
   fazer(quem("pedro"), { tipo: "desconectou" });
   // a escalação mudou depois do resultado: o telão volta ao parado
   escalar(["ana"]);
-  const origem = window.location.origin;
-  expect(screen.getByText(`Entre em ${origem}/${CODIGO}`)).toBeDefined();
-  expect(
-    screen.getByRole("img", { name: `QR code para entrar em ${origem}/${CODIGO}` }),
-  ).toBeDefined();
+  const endereco = enderecoVisivel(`${window.location.origin}/${CODIGO}`);
+  expect(endereco).not.toContain("http");
+  expect(screen.getByText(`Entre em ${endereco}`)).toBeDefined();
+  expect(screen.getByRole("img", { name: `QR code para entrar em ${endereco}` })).toBeDefined();
   expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
   const jogadores = lista("JOGADORES");
   expect(jogadores.textContent).toContain("Ana");
@@ -307,13 +317,14 @@ test("CEN-51 · parado com QR, código, jogadores e o último vencedor", async (
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
 });
 
-test("parado com mais de 12 jogadores usa o modo compacto, com o nome para o leitor de tela", async () => {
+test("parado com mais de 12 jogadores vai para 2 colunas, com os nomes na tela", async () => {
   const ids = Array.from({ length: 13 }, (_, i) => `j${String(i).padStart(2, "0")}`);
   jogoCom(ids);
   await abrirTelao();
   const jogadores = lista("JOGADORES");
-  expect(jogadores.className).toContain("lista-compacta");
-  expect(jogadores.textContent).toContain("J00, Online");
+  expect(jogadores.className).not.toContain("lista-compacta");
+  expect(jogadores.getAttribute("data-colunas")).toBe("2");
+  expect(jogadores.querySelectorAll(".lista-nome")).toHaveLength(13);
 });
 
 test("ÚLTIMOS VENCEDORES com dividido", async () => {
@@ -334,8 +345,9 @@ test("CEN-30 · na rodada, já apertou sem tempo", async () => {
   jogar("r1");
   fazer(quem("maria"), { tipo: "desconectou" });
   responder("ana", "r1", t(312));
-  expect(titulos()).toEqual(["RODADA 1"]);
-  expect(apoios()).toEqual(["VALENDO!"]);
+  expect(screen.getByText("RODADA 1 · VALENDO!")).toBeDefined();
+  expect(screen.getByText("Ana × Pedro × Maria")).toBeDefined();
+  expect(screen.getByText("JÁ APERTARAM 1/3")).toBeDefined();
   const escalados = lista("JOGADORES");
   const linhas = [...escalados.querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["AnaJá apertou", "PedroAguardando", "MariaOffline"]);
@@ -385,7 +397,7 @@ test("CEN-53 · rufar na pausa e vitória na revelação, depois de LIGAR SOM", 
   // ordem de chegada sem tempos, QUEIMOU por último
   const ordem = lista("ORDEM DE CHEGADA");
   const linhas = [...ordem.querySelectorAll("li")].map((li) => li.textContent);
-  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQUEIMOU"]);
+  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQueimou"]);
   expect(ordem.querySelector(".lista-valor")).toBeNull();
   // um retrato novo não repete
   fazer(quem("maria"), { tipo: "desconectou" });
@@ -431,7 +443,8 @@ test("dividido durante a pausa toca a vitória uma vez, na revelação", async (
   relogioFalso();
   disputar("r1", { ana: t(300), pedro: t(300) });
   fazer(ORG, { tipo: "dividirEmpate" });
-  expect(titulos()).toEqual(["E O VENCEDOR É…"]);
+  // empate, mesmo dividido: "E O RESULTADO É…", como no celular (J-13)
+  expect(titulos()).toEqual(["E O RESULTADO É…"]);
   expect(sons).toEqual(["rufar"]);
   passar(PAUSA_MS);
   expect(titulos()).toEqual(["ANA E PEDRO VENCERAM!"]);
@@ -476,13 +489,50 @@ test("nada no empate pendente, no ninguém, na parada e no verde", async () => {
   expect(sonda.confetes).toBe(0);
 });
 
-test("LIGAR SOM até liberado, depois a tecla de mudo", async () => {
+test("DT-10 · sem som liberado, LIGAR SOM grande com o texto; some ao liberar", async () => {
   jogoCom(["ana", "pedro"]);
   const usuario = await abrirTelao();
   const ligar = screen.getByRole("button", { name: "LIGAR SOM" });
-  expect(ligar.className).toContain("tecla-cinza-clara");
+  expect(ligar.className).toContain("tecla-laranja");
+  expect(ligar.closest(".telao-ligar-som")).not.toBeNull();
+  expect(screen.getByText(TELAO_SEM_SOM)).toBeDefined();
   await usuario.click(ligar);
   expect(await screen.findByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
+  expect(screen.queryByText(TELAO_SEM_SOM)).toBeNull();
+  expect(document.querySelector(".telao-ligar-som")).toBeNull();
+});
+
+test("TELA CHEIA chama requestFullscreen e some em tela cheia", async () => {
+  const html = document.documentElement as unknown as { requestFullscreen?: unknown };
+  let cheia: Element | null = null;
+  Object.defineProperty(document, "fullscreenElement", { get: () => cheia, configurable: true });
+  const pedir = vi.fn(async () => {
+    cheia = document.documentElement;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  });
+  html.requestFullscreen = pedir;
+  try {
+    jogoCom(["ana", "pedro"]);
+    const usuario = await abrirTelao();
+    await usuario.click(screen.getByRole("button", { name: "TELA CHEIA" }));
+    expect(pedir).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "TELA CHEIA" })).toBeNull());
+    act(() => {
+      cheia = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    expect(screen.getByRole("button", { name: "TELA CHEIA" })).toBeDefined();
+  } finally {
+    delete html.requestFullscreen;
+    delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+  }
+});
+
+test("sem a Fullscreen API, TELA CHEIA não aparece", async () => {
+  expect(typeof document.documentElement.requestFullscreen).not.toBe("function");
+  jogoCom(["ana", "pedro"]);
+  await abrirTelao();
+  expect(screen.queryByRole("button", { name: "TELA CHEIA" })).toBeNull();
 });
 
 test("um gesto fora da tecla que libera o áudio também troca a tecla", async () => {
@@ -539,14 +589,14 @@ test("CEN-54 · fim com só o melhor da noite", async () => {
   disputar("r2", { ana: t(500), pedro: t(280) }, false);
   disputar("r3", { ana: t(250), pedro: t(600) }, false);
   fazer(ORG, { tipo: "encerrar" });
-  expect(titulos()).toEqual(["FIM DE JOGO!"]);
+  expect(screen.getByText("FIM DE JOGO · MAIS VITÓRIAS")).toBeDefined();
+  expect(document.querySelector(".telao-campeao-nome")?.textContent).toBe("Ana");
   const placar = lista("PLACAR");
   const linhas = [...placar.querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["1ºAna2 vitórias", "2ºPedro1 vitória"]);
   expect(placar.querySelector(".lista-valor")).toBeNull();
-  const melhor = lista("MELHOR TEMPO DA NOITE");
-  expect(melhor.textContent).toContain("Ana");
-  expect(melhor.querySelector(".lista-valor")).not.toBeNull();
+  // o melhor tempo da noite numa linha só (DT-15)
+  expect(screen.getByText("MELHOR TEMPO DA NOITE · Ana · 0,250")).toBeDefined();
   // sem teclas de jogo: só o som
   expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
 });

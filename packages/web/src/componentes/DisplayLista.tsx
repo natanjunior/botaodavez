@@ -85,12 +85,15 @@ export function DisplayLista({
   modo = "linhas",
   vazio,
   carregando = false,
+  colunas = 1,
 }: {
   rotulo: string;
   itens: readonly ItemLista[];
   modo?: "linhas" | "compacto";
   vazio: string;
   carregando?: boolean;
+  /** Colunas fixas, para o telão com muita gente (spec §7.6); 1 deixa a largura decidir. */
+  colunas?: 1 | 2 | 3;
 }) {
   const compacto = modo === "compacto";
   const temItens = itens.length > 0;
@@ -113,6 +116,7 @@ export function DisplayLista({
                 compacto ? "lista lista-compacta" : `lista lista-linhas ${tamanho}${detalhe}`
               }
               style={compacto ? undefined : linhas}
+              data-colunas={compacto || colunas === 1 ? undefined : colunas}
               aria-label={rotulo}
             >
               {itens.map((item) => (

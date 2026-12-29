@@ -21,6 +21,9 @@ import { criarRobo } from "../comum/robo.ts";
 import { encerrarPelaMesa, tecla, titulo } from "../comum/seletores.ts";
 
 const axe = (page: Page, tela: string) => errosDoAxe(page, tela, { contrasteForcado: true });
+/** O telão é chumbo nos dois esquemas do sistema (DT-17). */
+const axeTelao = (page: Page, tela: string) =>
+  errosDoAxe(page, tela, { contrasteForcado: true, corpo: "dark" });
 
 /** O texto à vista de um aviso; a região viva ao lado o repete. */
 const aviso = (page: Page, texto: string) => page.locator(".aviso-texto", { hasText: texto });
@@ -181,30 +184,30 @@ test("CEN-58, 59 · telão parado, rodada, revelação, FIM e link inválido", a
   await prepararSonda(page, { pausaRevelacaoMs: 10_000 });
   await page.goto(link);
   await expect(page.getByRole("list", { name: "JOGADORES", exact: true })).toBeVisible();
-  erros.push(...(await axe(page, "telão parado")));
+  erros.push(...(await axeTelao(page, "telão parado")));
 
   await mesa.escalar(["Ana", "Pedro"]);
   await mesa.jogar();
-  await expect(titulo(page)).toHaveText("RODADA 1");
+  await expect(page.getByText("RODADA 1 · VALENDO!", { exact: true })).toBeVisible();
   await ana.responder({ tipo: "tempo", ms: 312 });
   await expect(page.getByText("Já apertou", { exact: true })).toBeVisible();
-  erros.push(...(await axe(page, "telão na rodada")));
+  erros.push(...(await axeTelao(page, "telão na rodada")));
 
   await pedro.responder({ tipo: "tempo", ms: 400 });
   await expect(titulo(page)).toHaveText("E O VENCEDOR É…");
-  erros.push(...(await axe(page, "telão na revelação")));
+  erros.push(...(await axeTelao(page, "telão na revelação")));
   await expect(titulo(page)).toHaveText("E O VENCEDOR É…");
   await expect(titulo(page)).toHaveText("ANA VENCEU!", { timeout: 15_000 });
-  erros.push(...(await axe(page, "telão com o vencedor")));
+  erros.push(...(await axeTelao(page, "telão com o vencedor")));
 
   await mesa.encerrar();
-  await expect(titulo(page)).toHaveText("FIM DE JOGO!");
-  erros.push(...(await axe(page, "telão no FIM")));
+  await expect(page.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+  erros.push(...(await axeTelao(page, "telão no FIM")));
 
   await page.goto(`${link.slice(0, link.indexOf("#"))}#${novoSegredo()}`);
   await page.reload();
   await expect(page.getByText(/^Esse link de telão não vale mais/)).toBeVisible();
-  erros.push(...(await axe(page, "telão com link inválido")));
+  erros.push(...(await axeTelao(page, "telão com link inválido")));
 
   mesa.fechar();
   expect(erros).toEqual([]);

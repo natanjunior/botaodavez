@@ -7,6 +7,7 @@ import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { TelaTelao } from "./TelaTelao.tsx";
+import { useChumboNaRaiz } from "./useChumboNaRaiz.ts";
 // os utilitários do Tailwind do telão saem no CSS deste pedaço, não no inicial
 import "./utilitarios.css";
 
@@ -19,6 +20,7 @@ export function RotaTelao() {
   const hash = useLocation({ select: (l) => l.hash });
   const navegar = useNavigate();
   const normalizado = normalizarCodigo(codigo);
+  useChumboNaRaiz();
 
   useEffect(() => {
     if (normalizado !== null && normalizado !== codigo)

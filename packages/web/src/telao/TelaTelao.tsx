@@ -1,10 +1,9 @@
 import { type Retrato, TOKEN_VALIDO } from "@bdv/domain";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNoTelao, semRodada } from "../aparelho/momento.ts";
 import { useAudioLiberado, useSons } from "../aparelho/sons.ts";
 import { useWakeLock } from "../aparelho/useWakeLock.ts";
-import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
@@ -17,8 +16,9 @@ import { chaveDoTelao, memoriaDe, registrarRetrato } from "../jogador/memoriaDaP
 import {
   ACOES_SOM,
   CARREGANDO,
-  ESTADOS_SOM,
+  ERRO_PROGRAMA,
   NOME_PRODUTO,
+  RECARREGAR,
   RECONECTANDO,
   SEM_CONEXAO_COMPUTADOR,
 } from "../jogador/textos.ts";
@@ -27,7 +27,7 @@ import { TelaoParado } from "./TelaoParado.tsx";
 import { TelaoParada, TelaoRevelacao } from "./TelaoRevelacao.tsx";
 import { TelaoRodada } from "./TelaoRodada.tsx";
 import { efeitosDoTelao, telaDoTelao } from "./telaDoTelao.ts";
-import { LIGAR_SOM, LINK_INVALIDO } from "./textos.ts";
+import { LIGAR_SOM, LINK_INVALIDO, TELA_CHEIA, TELAO_SEM_SOM } from "./textos.ts";
 import "./telao.css";
 
 type Opcoes = {
@@ -36,21 +36,62 @@ type Opcoes = {
   urlServidor?: string | undefined;
 };
 
-function Pagina({ titulo, children }: { titulo: string | null; children: ReactNode }) {
+function Pagina({
+  titulo,
+  controles,
+  children,
+}: {
+  titulo: string | null;
+  /** O som e a tela cheia, na faixa do título. */
+  controles?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <main className="telao">
-      <h1 className={titulo === null ? "sr-only" : "telao-titulo"}>{titulo ?? NOME_PRODUTO}</h1>
+      <div className="telao-topo">
+        <h1 className={titulo === null ? "sr-only" : "telao-titulo"}>{titulo ?? NOME_PRODUTO}</h1>
+        {controles}
+      </div>
       {children}
     </main>
   );
 }
 
-function LinkInvalido() {
+/** Os estados fora do jogo (link inválido, erro, sem conexão, versão nova) na escala do telão (DT-20). */
+function Estado({ children }: { children: ReactNode }) {
   return (
     <Pagina titulo={null}>
-      <p className="telao-invalido">{LINK_INVALIDO}</p>
+      <div className="telao-estado">{children}</div>
     </Pagina>
   );
+}
+
+function LinkInvalido() {
+  return (
+    <Estado>
+      <p>{LINK_INVALIDO}</p>
+    </Estado>
+  );
+}
+
+/** A Fullscreen API, quando existe: TELA CHEIA some em tela cheia e sem ela (DT-16). */
+function useTelaCheia(): { disponivel: boolean; cheia: boolean; pedir(): void } {
+  const disponivel = typeof document.documentElement.requestFullscreen === "function";
+  const [cheia, setCheia] = useState(() => document.fullscreenElement != null);
+  useEffect(() => {
+    if (!disponivel) return;
+    const mudou = () => setCheia(document.fullscreenElement != null);
+    document.addEventListener("fullscreenchange", mudou);
+    return () => document.removeEventListener("fullscreenchange", mudou);
+  }, [disponivel]);
+  return {
+    disponivel,
+    cheia,
+    pedir() {
+      // recusada (sem gesto, ou o navegador não deixa): a tecla só continua lá
+      void document.documentElement.requestFullscreen().catch(() => {});
+    },
+  };
 }
 
 /**
@@ -84,6 +125,7 @@ function TelaoConectado({
 }: { codigo: string; segredo: string } & Opcoes) {
   const { tocar, mudo, setMudo } = useSons();
   const { liberado, liberar } = useAudioLiberado();
+  const telaCheia = useTelaCheia();
   /** Sobe a cada confete: o da revelação e o da virada para dividido. */
   const [confetes, setConfetes] = useState(0);
   /** A conexão do último retrato: a virada vista só depois de uma queda não é "ao vivo". */
@@ -137,18 +179,29 @@ function TelaoConectado({
     memoria,
   });
   if (tela.tipo === "linkInvalido") return <LinkInvalido />;
+  if (tela.tipo === "erroPrograma") {
+    return (
+      <Estado>
+        <Aviso
+          tipo="alerta"
+          texto={ERRO_PROGRAMA}
+          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
+        />
+      </Estado>
+    );
+  }
   // Depois do link inválido (que o fechamento decide), antes do resto: sem retrato, o app
   // desatualizado ou a T11 (spec E6 §6.5 e §6.6). Com retrato, nada muda.
   if (jogo.retrato === null && jogo.precisaAtualizar) {
     return (
-      <Pagina titulo={null}>
+      <Estado>
         <TelaAtualizeOApp codigo={codigo} />
-      </Pagina>
+      </Estado>
     );
   }
   if (semConexao.motivo !== null) {
     return (
-      <Pagina titulo={null}>
+      <Estado>
         <TelaSemConexao
           texto={SEM_CONEXAO_COMPUTADOR}
           motivo={semConexao.motivo}
@@ -157,7 +210,7 @@ function TelaoConectado({
           tentando={semConexao.tentando}
           limiteAte={semConexao.limiteAte}
         />
-      </Pagina>
+      </Estado>
     );
   }
 
@@ -165,9 +218,39 @@ function TelaoConectado({
   const titulo = retrato !== null && "nomeJogo" in retrato ? retrato.nomeJogo : null;
   const retratoJogo = retrato?.tipo === "jogo" ? retrato : null;
 
+  const controles = (
+    <div className="telao-controles">
+      {liberado ? (
+        // o mudo: uma tecla só, com a ação (a peça ação + estado saiu, D-98)
+        <Tecla cor="cinzaClara" onClick={() => setMudo(!mudo)}>
+          {mudo ? ACOES_SOM[0] : ACOES_SOM[1]}
+        </Tecla>
+      ) : (
+        // DT-10: em destaque até liberar o áudio, dentro da margem segura
+        <div className="telao-ligar-som">
+          <Tecla cor="laranja" altura="g" onClick={liberar}>
+            {LIGAR_SOM}
+          </Tecla>
+          <p>{TELAO_SEM_SOM}</p>
+        </div>
+      )}
+      {telaCheia.disponivel && !telaCheia.cheia && (
+        <span className="telao-tela-cheia">
+          <Tecla cor="cinzaClara" onClick={telaCheia.pedir}>
+            {TELA_CHEIA}
+          </Tecla>
+        </span>
+      )}
+    </div>
+  );
+
   return (
-    <Pagina titulo={titulo}>
-      {jogo.estado === "reconectando" && <Aviso tipo="reconectando" texto={RECONECTANDO} />}
+    <Pagina titulo={titulo} controles={controles}>
+      {jogo.estado === "reconectando" && (
+        <div className="telao-aviso">
+          <Aviso tipo="reconectando" texto={RECONECTANDO} />
+        </div>
+      )}
       <AvisoVersao
         livre={livreNoTelao(retrato, revelando)}
         // nem o "Atualize o app" no meio da revelação: ela dura poucos segundos
@@ -175,21 +258,10 @@ function TelaoConectado({
         precisaAtualizar={jogo.precisaAtualizar}
       />
       {conteudo()}
-      <div className="telao-som">
-        {liberado ? (
-          <AcaoEstado
-            ligado={!mudo}
-            acoes={ACOES_SOM}
-            estados={ESTADOS_SOM}
-            onMudar={(ligado) => setMudo(!ligado)}
-          />
-        ) : (
-          <Tecla cor="cinzaClara" onClick={liberar}>
-            {LIGAR_SOM}
-          </Tecla>
-        )}
+      {/* por baixo dos vidros (DT-19) */}
+      <div className="telao-confete">
+        <Confete disparo={confetes} />
       </div>
-      <Confete disparo={confetes} />
     </Pagina>
   );
 
@@ -197,7 +269,7 @@ function TelaoConectado({
     switch (tela.tipo) {
       case "carregando":
         return (
-          <p className="telao-carregando" role="status">
+          <p className="telao-estado" role="status">
             {CARREGANDO}
           </p>
         );

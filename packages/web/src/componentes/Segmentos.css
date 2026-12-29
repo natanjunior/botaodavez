@@ -1,6 +1,8 @@
 .segmentos {
   display: inline-grid;
   color: var(--segmento);
+  /* 1em é a letra de quem está em volta, o tamanho de sempre; o telão pode passar outro. */
+  font-size: var(--segmentos-tam, 1em);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;

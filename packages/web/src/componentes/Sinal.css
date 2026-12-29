@@ -9,8 +9,8 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 1.375rem;
-  height: 1.375rem;
+  width: var(--sinal-tam, 1.375rem);
+  height: var(--sinal-tam, 1.375rem);
   border-radius: 3px;
 }
 .sinal-luz > .icone {
@@ -36,12 +36,12 @@
 }
 .sinal-apagado {
   color: var(--sinal-contorno);
-  box-shadow: inset 0 0 0 1px var(--sinal-apagado);
+  box-shadow: inset 0 0 0 var(--sinal-borda, 1px) var(--sinal-apagado);
 }
 .sinal-texto {
-  font-size: 0.875rem;
+  font-size: var(--sinal-texto-tam, 0.875rem);
   font-weight: 500;
-  line-height: 1.25rem;
+  line-height: var(--sinal-texto-linha, 1.25rem);
   color: var(--display-tinta);
 }
 .sinal-apagado + .sinal-texto {
