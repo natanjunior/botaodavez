@@ -66,7 +66,8 @@ export function BlocoPedidos({
             {pedidos.map(({ participacaoId, nome, avatar }) => (
               <LinhaAcao
                 key={participacaoId}
-                item={{ id: participacaoId, nome, avatar, sinal: "aguardando" }}
+                // sem o sinal "Aguardando" em cada linha: o título já diz que são pedidos (DO-22)
+                item={{ id: participacaoId, nome, avatar }}
                 acoes={
                   <>
                     <Tecla

@@ -1,36 +1,42 @@
 import type { MensagemCliente } from "@bdv/domain";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
-import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
+import { focar } from "../componentes/foco.ts";
 import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
-import { TeclaIcone } from "../componentes/TeclaIcone.tsx";
+import { Tecla } from "../componentes/Tecla.tsx";
 import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
 import type { FaseMesa, LinhaJogador } from "./mesaDoOrganizador.ts";
 import {
   COLUNAS_JOGADORES,
+  comNome,
   consequenciaDeTirar,
-  ESCALAR,
+  ESCALADO_TECLA,
+  escalarNome,
   JOGADORES,
+  PROXIMA_RODADA_ROTULO,
   perguntaTirar,
   SEM_JOGADORES,
+  TECLA_ESCALAR,
   TIRAR,
-  tirarDoJogo,
+  TIRAR_DO_JOGO,
 } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-jogadores.css";
 
 /**
- * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
- * rascunho do `useEscalacao` (a tela desenha o retrato) e a lixeira com a janela TIRAR. O
- * invólucro `role="group"` recebe o foco quando a linha focada some e no TROCAR JOGADORES (D-74):
- * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`; e depois de TIRAR (E5 T12),
- * em vez de voltar à lixeira de quem saiu. Depois de um ACEITAR
- * (`aceito`), o foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
+ * JOGADORES (CEN-18, 19, 65, 66; R1 §7.5): presença com o "visto por último", ESCALAR numa tecla
+ * só de alternância (`aria-pressed`, nome acessível fixo "ESCALAR Ana"; afundada, "✓ ESCALADO",
+ * sem verde) pelo rascunho do `useEscalacao` (a tela desenha o retrato), e TIRAR DO JOGO discreto
+ * com a janela TIRAR. Durante a rodada, a escalação vale para a PRÓXIMA RODADA (DO-19). O título
+ * (`ID_TITULO_JOGADORES`) recebe o foco do TROCAR JOGADORES (N10); o invólucro `role="group"`, o
+ * da linha focada que some e o de depois de TIRAR (E5 T12). Depois de um ACEITAR (`aceito`), o
+ * foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
  */
 export function BlocoJogadores({
+  fase,
   linhas,
   escalar,
   comandar,
@@ -62,7 +68,7 @@ export function BlocoJogadores({
     const focado = document.activeElement;
     if (focado !== null && focado !== document.body && focado !== listaRef.current) return;
     // A `LinhaAcao` não aceita `ref`: a primeira tecla da linha, na ordem de `linhas`.
-    listaRef.current?.querySelectorAll("li")[posicao]?.querySelector("button")?.focus();
+    focar(listaRef.current?.querySelectorAll("li")[posicao]?.querySelector("button"));
   }, [linhas, aceito, listaRef]);
   const motivo = semConexao ?? undefined;
 
@@ -79,7 +85,14 @@ export function BlocoJogadores({
           className="organizador-lista"
         >
           {linhas.length > 0 ? (
-            <ListaAcoes rotulo={JOGADORES} colunas={COLUNAS_JOGADORES}>
+            <ListaAcoes
+              rotulo={JOGADORES}
+              colunas={
+                fase === "emAndamento"
+                  ? [COLUNAS_JOGADORES[0], PROXIMA_RODADA_ROTULO, COLUNAS_JOGADORES[2]]
+                  : COLUNAS_JOGADORES
+              }
+            >
               {linhas.map((linha) => (
                 <LinhaAcao
                   key={linha.id}
@@ -92,20 +105,31 @@ export function BlocoJogadores({
                   }}
                   acoes={
                     <>
-                      <AcaoEstado
-                        {...ESCALAR}
-                        contexto={linha.nome}
-                        ligado={linha.escalado}
-                        motivo={motivo}
-                        onMudar={(ligado) => escalar.mudar(linha.id, ligado)}
-                      />
-                      <TeclaIcone
-                        icone="remover"
+                      <Tecla
                         cor="cinzaClara"
-                        rotulo={tirarDoJogo(linha.nome)}
+                        altura="p"
+                        className="jogador-escalar"
+                        pressionada={linha.escalado}
+                        aria-pressed={linha.escalado}
+                        aria-label={escalarNome(linha.nome)}
                         motivo={motivo}
-                        onClick={() => setATirar(linha)}
-                      />
+                        onClick={() => escalar.mudar(linha.id, !linha.escalado)}
+                      >
+                        <span aria-hidden="true">
+                          {linha.escalado ? ESCALADO_TECLA : TECLA_ESCALAR}
+                        </span>
+                      </Tecla>
+                      <button
+                        type="button"
+                        className="jogador-tirar"
+                        aria-label={comNome(TIRAR_DO_JOGO, linha.nome)}
+                        aria-disabled={motivo === undefined ? undefined : true}
+                        onClick={() => {
+                          if (motivo === undefined) setATirar(linha);
+                        }}
+                      >
+                        {TIRAR_DO_JOGO}
+                      </button>
                     </>
                   }
                 />
