@@ -57,12 +57,14 @@ test("CEN-54 · fim da mesa com o melhor tempo de todos e o da noite", async () 
   render(<ModuloFimMesa retrato={fim()} />);
   expect(screen.getByText("FIM DE JOGO!")).toBeDefined();
   // D-51: a mesa vê o melhor tempo de cada um; quem nunca teve tempo fica sem
-  expect(itensDe("PLACAR").map(legivel)).toEqual([
+  expect(itensDe("VITÓRIAS · MELHOR TEMPO").map(legivel)).toEqual([
     "1ºAna3 vitórias0,287",
     "2ºVó Maria1 vitória0,540",
     "3ºPedro0 vitórias",
   ]);
-  expect(itensDe("PLACAR").some((l) => l.className.includes("lista-destaque"))).toBe(false);
+  expect(
+    itensDe("VITÓRIAS · MELHOR TEMPO").some((l) => l.className.includes("lista-destaque")),
+  ).toBe(false);
   expect(itensDe("MELHOR TEMPO DA NOITE").map(legivel)).toEqual(["Ana0,287"]);
 });
 
@@ -85,7 +87,7 @@ test("FIM da mesa mostra 1º, 1º, 3º", () => {
       })}
     />,
   );
-  expect(itensDe("PLACAR").map(legivel)).toEqual([
+  expect(itensDe("VITÓRIAS · MELHOR TEMPO").map(legivel)).toEqual([
     "1ºAna2 vitórias0,300",
     "1ºVó Maria2 vitórias0,300",
     "3ºPedro1 vitória0,250",
@@ -96,4 +98,10 @@ test("fim sem placar nem melhor tempo", () => {
   render(<ModuloFimMesa retrato={fim({ placar: [], melhorDaNoite: null })} />);
   expect(screen.getByText("Ninguém jogou")).toBeDefined();
   expect(screen.queryByRole("list", { name: "MELHOR TEMPO DA NOITE" })).toBeNull();
+});
+
+test("FIM com o rótulo VITÓRIAS · MELHOR TEMPO", () => {
+  render(<ModuloFimMesa retrato={fim()} />);
+  expect(screen.getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO" })).toBeDefined();
+  expect(document.querySelector(".fim-mesa")).not.toBeNull();
 });
