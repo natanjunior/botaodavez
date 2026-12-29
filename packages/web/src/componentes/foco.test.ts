@@ -16,6 +16,18 @@ test("focar passa preventScroll e focusVisible false", () => {
   expect(document.activeElement).toBe(botao);
 });
 
+test("focar pede focusVisible true com modalidade teclado", () => {
+  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+  document.documentElement.dataset.modalidade = "teclado";
+  const botao = document.createElement("button");
+  document.body.append(botao);
+  focar(botao);
+  expect(foco).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true });
+  document.documentElement.dataset.modalidade = "ponteiro";
+  focar(botao);
+  expect(foco).toHaveBeenLastCalledWith({ preventScroll: true, focusVisible: false });
+});
+
 test("focar ignora null e elemento fora do documento", () => {
   const foco = vi.spyOn(HTMLElement.prototype, "focus");
   focar(null);

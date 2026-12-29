@@ -2,11 +2,13 @@ import "./foco.css";
 
 /**
  * Foco que o programa põe (devolver o foco, o toque no Safari, o cursor de volta ao campo): não rola
- * a página até o elemento e não pede o aro, que só aparece para quem navega pelo teclado.
+ * a página até o elemento e só pede o aro (`focusVisible`) quando a pessoa navega pelo teclado
+ * (`data-modalidade="teclado"`); com `false`, o navegador tiraria o `:focus-visible` até dela.
  */
 export function focar(el: HTMLElement | null | undefined): void {
   if (!el?.isConnected) return;
-  el.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+  const teclado = el.ownerDocument.documentElement.dataset.modalidade === "teclado";
+  el.focus({ preventScroll: true, focusVisible: teclado } as FocusOptions);
 }
 
 /** Teclas de quem navega pelo teclado; uma letra digitada num campo não conta. */
