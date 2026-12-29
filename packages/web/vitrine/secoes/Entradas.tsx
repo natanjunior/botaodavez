@@ -7,6 +7,7 @@ import { CampoCodigo } from "@/componentes/CampoCodigo";
 import { CampoTexto } from "@/componentes/CampoTexto";
 import { Opcoes } from "@/componentes/Opcoes";
 import { Tecla } from "@/componentes/Tecla";
+import { TextoFixo } from "@/componentes/TextoFixo";
 import { Switch } from "@/componentes/ui/switch";
 
 const SEM_JOGO = "Não achamos esse jogo. Confere o código?";
@@ -51,6 +52,8 @@ function Estado({ nome, children }: { nome: string; children: ReactNode }) {
   );
 }
 
+const TEXTOS_ESCALAR = ["ESCALAR", "✓ ESCALADO"] as const;
+
 /**
  * A tecla de alternância (D-98): o nome fica "ESCALAR <nome>" nos dois estados, pelo conteúdo, e o
  * estado é o `aria-pressed`; afundada, a vista diz "✓ ESCALADO".
@@ -77,7 +80,10 @@ export function TeclaEscalar({
       motivo={motivo}
       onClick={() => onMudar(!escalado)}
     >
-      <span aria-hidden="true">{escalado ? "✓ ESCALADO" : "ESCALAR"}</span>
+      {/* O TextoFixo guarda a largura da mais longa: a tecla não muda de tamanho ao alternar. */}
+      <span aria-hidden="true">
+        <TextoFixo opcoes={TEXTOS_ESCALAR} atual={escalado ? TEXTOS_ESCALAR[1] : TEXTOS_ESCALAR[0]} />
+      </span>
       <span className="sr-only">{`ESCALAR ${nome}`}</span>
     </Tecla>
   );
