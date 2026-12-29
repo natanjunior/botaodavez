@@ -122,7 +122,8 @@ test("VOLTAR AOS JOGOS não existe", async () => {
     await montarApp("/mesa/K7M4Q");
     await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
     expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "SAIR" })).toBeNull();
+    // o SAIR do topo também saiu: só o do pé da sidebar, com a confirmação
+    expect(document.querySelector(".organizador-cabecalho button[class*='tecla']")).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }

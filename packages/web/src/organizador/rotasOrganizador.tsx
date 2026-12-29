@@ -6,6 +6,7 @@
 import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, Outlet, useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import { sessaoDaPagina } from "./sessaoDaPagina.ts";
@@ -32,7 +33,13 @@ export function LayoutMesa() {
 
 /** `/mesa`: a sidebar ao lado e o convite no centro. */
 export function RotaJogos() {
-  return <p className="organizador-escolha">{ESCOLHA_UM_JOGO}</p>;
+  return (
+    <>
+      {/* sem mesa aberta, não há rodada: recarregar não tira ninguém de nada */}
+      <AvisoVersao livre semRodada precisaAtualizar={false} />
+      <p className="organizador-escolha">{ESCOLHA_UM_JOGO}</p>
+    </>
+  );
 }
 
 /** `/mesa/<codigo>`: o código em minúsculas vira o certo; inválido não conecta. */
