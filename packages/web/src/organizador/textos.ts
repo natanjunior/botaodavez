@@ -1,8 +1,8 @@
 /** Os textos das telas do organizador (spec E5). */
 
 import { LIMITE_NOME_JOGO } from "@bdv/domain";
-import type { ErroApi, JogoDaLista } from "./api.ts";
-import { juntarNomes, rodadasDoJogo } from "./formato.ts";
+import type { ErroApi } from "./api.ts";
+import { juntarNomes } from "./formato.ts";
 import type { ResultadoEntrar } from "./sessao.ts";
 
 /** Recusa ou erro que a pessoa não tem como entender nem resolver: tentar de novo. */
@@ -72,9 +72,6 @@ export const JOGAR_OUTRA_VEZ = "JOGAR OUTRA VEZ";
 export const PARAR = "PARAR";
 export const DESEMPATAR = "DESEMPATAR";
 export const TROCAR_JOGADORES = "TROCAR JOGADORES";
-/** O atalho impresso ao lado da tecla (D-75). */
-export const ATALHO_ESPACO = "ESPAÇO";
-export const ATALHO_ESC = "ESC";
 
 /** "Ana está offline" · "Ana e Pedro estão offline". */
 export function estaoOffline(nomes: readonly string[]): string {
@@ -129,10 +126,6 @@ export const RECUSAR = "RECUSAR";
 export const COLUNAS_PEDIDOS = ["Pedido", "Resposta"] as const;
 export const JOGADORES = "JOGADORES";
 export const COLUNAS_JOGADORES = ["Jogador", "Escalação", "Jogo"] as const;
-export const ESCALAR = {
-  acoes: ["ESCALAR", "REMOVER"],
-  estados: ["NÃO ESCALADO", "ESCALADO"],
-} as const;
 export const SEM_JOGADORES = "Ninguém entrou ainda. Mostre o QR para a família.";
 export const TIRAR = "TIRAR";
 
@@ -151,11 +144,6 @@ export function pediuParaEntrar(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} ${nomes.length === 1 ? "pediu" : "pediram"} para entrar`;
 }
 
-/** O nome da lixeira da linha. */
-export function tirarDoJogo(nome: string): string {
-  return `Tirar ${nome} do jogo`;
-}
-
 export function perguntaTirar(nome: string): string {
   return `Tirar ${nome} do jogo?`;
 }
@@ -166,20 +154,9 @@ export function consequenciaDeTirar(nome: string): string {
 
 // Meus jogos
 export const NOVO_JOGO = "NOVO JOGO";
-export const ABRIR = "ABRIR";
 export const APAGAR = "APAGAR";
 export const SEM_JOGOS = "Nenhum jogo ainda. Toque em NOVO JOGO para começar.";
 export const CAMPO_NOME_OU_CODIGO = "Nome ou código do jogo";
-
-/** "K7M4Q · 12 rodadas · encerrado": o código em letra comum dentro da linha (D-69). */
-export function detalheDoJogo({ codigo, rodadas, encerrado }: JogoDaLista): string {
-  return `${codigo} · ${rodadasDoJogo(rodadas)}${encerrado ? " · encerrado" : ""}`;
-}
-
-/** O nome da lixeira da linha. */
-export function apagarJogo(nome: string): string {
-  return `Apagar ${nome}`;
-}
 
 export function perguntaApagar(nome: string): string {
   return `Apagar o ${nome}?`;

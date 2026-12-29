@@ -146,7 +146,7 @@ test("nada com janela aberta", async () => {
   const user = userEvent.setup();
   const ws = await montarMesa();
   receberRetrato(ws, EM_ANDAMENTO());
-  await user.click(tecla("Tirar Bia do jogo"));
+  await user.click(tecla("TIRAR DO JOGO Bia"));
   expect(screen.getByRole("alertdialog")).toBeDefined();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -157,7 +157,7 @@ test("o Esc que fecha a janela não para a rodada (a janela some antes do atalho
   const user = userEvent.setup();
   const ws = await montarMesa();
   receberRetrato(ws, EM_ANDAMENTO());
-  await user.click(tecla("Tirar Bia do jogo"));
+  await user.click(tecla("TIRAR DO JOGO Bia"));
   expect(screen.getByRole("alertdialog")).toBeDefined();
   // No navegador, o Radix fecha a janela no ouvinte em captura (com preventDefault) e o React a
   // tira do DOM antes da bolha chegar ao atalho. No jsdom o React não renderiza entre os ouvintes:
