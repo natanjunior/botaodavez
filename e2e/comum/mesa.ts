@@ -4,7 +4,11 @@
  */
 import type { MensagemServidor, Resposta, Retrato } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
 import { novoSegredo } from "../../packages/server/src/aleatorio.ts";
-import { type ClienteTeste, conectar } from "../../packages/server/src/teste/cliente-ws.ts";
+import {
+  type ClienteTeste,
+  conectar,
+  responderQuandoPossivel,
+} from "../../packages/server/src/teste/cliente-ws.ts";
 import { JWT_E2E, ORIGEM_E2E, SERVIDOR_E2E, WS_E2E } from "./constantes.ts";
 
 export type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
@@ -291,7 +295,8 @@ export async function jogadorRobo(
       });
     },
     responder(rodadaId, resposta) {
-      cliente.mandar({ tipo: "responder", rodadaId, resposta });
+      // agenda: o tempo sai depois de chegada + amarelo + ms (S-05); o resto, na hora
+      void responderQuandoPossivel(cliente, rodadaId, resposta);
     },
     fechar() {
       cliente.fechar();

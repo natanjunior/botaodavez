@@ -121,7 +121,9 @@ describe("carga", () => {
     );
     const rodada = rodadas[0] as NonNullable<RetratoJogo["rodada"]>;
     expect(rodada.escalados).toHaveLength(JOGADORES);
-    await new Promise((ok) => setTimeout(ok, rodada.duracaoAmareloMs));
+    // o anti-trapaça (S-05): o maior tempo só passa depois do amarelo e dele mesmo
+    const maiorMs = 150 + (JOGADORES - 1) * 7;
+    await new Promise((ok) => setTimeout(ok, rodada.duracaoAmareloMs + maiorMs));
 
     const chegadas = jogadores.map(async (j) => {
       const r = await retrato(j.cliente, "jogo", (x) => x.rodada?.resultado != null);
