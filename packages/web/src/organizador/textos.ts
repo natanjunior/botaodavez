@@ -273,3 +273,6 @@ export const DICA_ATALHO_ESPACO = "Atalho: barra de espaço";
 export const DICA_ATALHO_ESC = "Atalho: Esc";
 
 export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
+
+export const CODIGO_COPIADO = "Código copiado";
+export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";

@@ -54,13 +54,20 @@ export function DisplayNumero({
   );
 }
 
-export function DisplayCodigo({ codigo }: { codigo: string }) {
+/** `semLegivel`: só o rótulo CÓDIGO, sem o código repetido em letra comum (a mesa, D-100d). */
+export function DisplayCodigo({
+  codigo,
+  semLegivel = false,
+}: {
+  codigo: string;
+  semLegivel?: boolean;
+}) {
   return (
     <Moldura
       rotulo={
         <>
           <span aria-hidden="true">CÓDIGO</span>
-          {codigo && (
+          {codigo && !semLegivel && (
             <span className="codigo-legivel" aria-hidden="true">
               {codigo}
             </span>
