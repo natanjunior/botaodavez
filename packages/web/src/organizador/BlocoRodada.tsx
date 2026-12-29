@@ -21,6 +21,7 @@ import {
   TROCAR_JOGADORES,
 } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
+import "./bloco-rodada.css";
 
 export type Afundada = "jogar" | "parar" | null;
 

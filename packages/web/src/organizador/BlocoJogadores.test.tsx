@@ -141,13 +141,11 @@ test("trocar manda a escalação inteira e vira o rascunho", () => {
   expect(enviou).toBe(true);
   // Um mudar logo depois parte do rascunho, não do retrato.
   act(() => result.current.mudar("p", true));
-  act(() => result.current.limpar());
-  act(() => result.current.mudar("b", true));
+  act(() => result.current.mudar("b", false));
   expect(comandar.mock.calls.map(([m]) => m)).toEqual([
     escalou(["b", "a"]),
     escalou(["b", "a", "p"]),
-    escalou([]),
-    escalou(["b"]),
+    escalou(["a", "p"]),
   ]);
 });
 

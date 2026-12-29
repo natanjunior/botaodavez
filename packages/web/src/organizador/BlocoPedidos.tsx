@@ -12,6 +12,7 @@ import {
   pediuParaEntrar,
   RECUSAR,
 } from "./textos.ts";
+import "./bloco-jogadores.css";
 
 /**
  * Quem pediu agora: os ids que não estavam no retrato anterior. O primeiro retrato (abrir ou

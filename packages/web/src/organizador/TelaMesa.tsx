@@ -1,19 +1,27 @@
-import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
+import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { useIsMobile } from "../componentes/ui/use-mobile.ts";
 import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
-import { chaveDaMesa, memoriaDe } from "../jogador/memoriaDaPagina.ts";
-import { ERRO_PROGRAMA, RECONECTANDO, SEM_CONEXAO_COMPUTADOR } from "../jogador/textos.ts";
+import { chaveDaMesa, dispensarResultado, memoriaDe } from "../jogador/memoriaDaPagina.ts";
+import {
+  ERRO_PROGRAMA,
+  RECARREGAR,
+  RECONECTANDO,
+  SEM_CONEXAO_COMPUTADOR,
+} from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos } from "./api.ts";
 import { BlocoJogadores } from "./BlocoJogadores.tsx";
 import { BlocoJogo } from "./BlocoJogo.tsx";
 import { BlocoPedidos } from "./BlocoPedidos.tsx";
 import { BlocoPlacar } from "./BlocoPlacar.tsx";
 import { BlocoRodada } from "./BlocoRodada.tsx";
+import { ID_TITULO_JOGADORES } from "./ids.ts";
+import { useAnunciarJogoAberto } from "./jogoAberto.tsx";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
 import { useMainDaPagina, useTituloDaPagina } from "./PaginaOrganizador.tsx";
@@ -25,7 +33,6 @@ import {
   JOGO_NAO_EXISTE,
   MESA,
   SAIR,
-  VOLTAR_AOS_JOGOS,
 } from "./textos.ts";
 import { useAtalhos } from "./useAtalhos.ts";
 import { useConexaoDaMesa } from "./useConexaoDaMesa.ts";
@@ -50,7 +57,6 @@ type PropsMesa = {
  * e o `listaRef` dos JOGADORES moram aqui: a RODADA usa os mesmos (JOGAR SEM, TROCAR JOGADORES).
  */
 export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
-  const navegar = useNavigate();
   const apiJogos = useMemo(() => api ?? criarApiJogos({ sessao }), [api, sessao]);
   const conexao = useConexaoDaMesa({
     codigo,
@@ -61,7 +67,11 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada, semConexao } = conexao;
   const retrato = jogo.retrato;
   // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
-  useTituloDaPagina(retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null);
+  const nomeJogo = retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null;
+  useTituloDaPagina(nomeJogo);
+  useAnunciarJogoAberto(
+    nomeJogo === null ? null : { codigo, nome: nomeJogo, encerrado: retrato?.tipo === "fim" },
+  );
   const escalar = useEscalacao({
     escalacao: retrato?.tipo === "jogo" ? retrato.escalacao : SEM_ESCALACAO,
     ultimaRecusa: jogo.ultimaRecusa,
@@ -77,12 +87,25 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   // As teclas grandes da RODADA (o foco devolvido dela vai ao título, não a elas: E5 T11).
   const teclaJogar = useRef<HTMLButtonElement>(null);
   const teclaParar = useRef<HTMLButtonElement>(null);
-  const { limpar } = escalar;
-  /** TROCAR JOGADORES: escalação vazia e o foco na lista, para escalar os próximos (D-74). */
+  // A `vista` sai da memória da página a cada render; dispensar o resultado muda só a memória.
+  const [, setVersao] = useState(0);
+  const rodadaId = retrato?.tipo === "jogo" ? (retrato.rodada?.id ?? null) : null;
+  /**
+   * TROCAR JOGADORES (N10, revisa a D-74): tira o resultado da tela sem mandar `escalar` (a
+   * escalação continua e fica editável) e leva o foco ao título de JOGADORES, sem rolar.
+   */
   const trocarJogadores = useCallback(() => {
-    limpar();
-    listaJogadores.current?.focus();
-  }, [limpar]);
+    if (rodadaId !== null) dispensarResultado(memoriaDe(chaveDaMesa(codigo)), rodadaId);
+    setVersao((v) => v + 1);
+    focar(document.getElementById(ID_TITULO_JOGADORES));
+  }, [codigo, rodadaId]);
+  const isMobile = useIsMobile();
+  const faixa = useRef<HTMLDivElement>(null);
+  // Na faixa de uma linha (abaixo de 64rem), o texto inteiro dos avisos fica no `title`.
+  useLayoutEffect(() => {
+    const el = faixa.current;
+    if (el !== null) el.title = el.textContent ?? "";
+  });
 
   // A mesa só desenha o rack com a conexão aberta ou reconectando; nas outras situações, nenhum
   // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha.
@@ -102,9 +125,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     esc: vista?.parar.aparece && vista.parar.pode ? () => comandar({ tipo: "parar" }) : null,
     main,
   });
-
-  const voltar = () => void navegar({ to: "/mesa" });
-  const teclaVoltar = <Tecla onClick={voltar}>{VOLTAR_AOS_JOGOS}</Tecla>;
 
   switch (situacao) {
     case "conectando":
@@ -131,13 +151,21 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
       }
       return <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />;
     case "naoExiste":
-      return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} acao={teclaVoltar} />;
+      // Sem VOLTAR AOS JOGOS: a sidebar ao lado (ou o gatilho dela) faz o papel.
+      return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} />;
     case "apagado":
       // O servidor também fecha com 4410 quando o cérebro do jogo é desligado sem o jogo ter
       // sido apagado; até a E7, a mesa diz "apagado" nesse caso raro (spec §6.4).
-      return <Aviso tipo="alerta" texto={JOGO_APAGADO} acao={teclaVoltar} />;
+      return <Aviso tipo="alerta" texto={JOGO_APAGADO} />;
     case "erroPrograma":
-      return <Aviso tipo="alerta" texto={ERRO_PROGRAMA} acao={teclaVoltar} />;
+      // 4400 (D-97a, O-12): o mesmo "Algo deu errado" do celular, com RECARREGAR.
+      return (
+        <Aviso
+          tipo="alerta"
+          texto={ERRO_PROGRAMA}
+          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
+        />
+      );
   }
 
   const avisos: ReactNode[] = [];
@@ -161,11 +189,23 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
 
   let conteudo: ReactNode = null;
   if (retrato?.tipo === "fim") {
-    conteudo = <ModuloFimMesa retrato={retrato} aoVoltar={voltar} />;
+    conteudo = <ModuloFimMesa retrato={retrato} />;
   } else if (retrato?.tipo === "jogo" && vista !== null) {
+    const pilha = isMobile ? null : <div className="mesa-avisos">{avisos}</div>;
     conteudo = (
-      <div className="rack">
-        <div className="rack-principal">
+      <div className="mesa">
+        <div className="mesa-coluna-jogo">
+          {pilha}
+          <BlocoJogo
+            retrato={retrato}
+            api={apiJogos}
+            comandar={comandar}
+            nomeInvalido={nomeInvalido}
+            semConexao={vista.semConexao}
+            rodadaEmAndamento={vista.fase === "emAndamento"}
+          />
+        </div>
+        <div className="mesa-coluna-principal">
           <BlocoRodada
             vista={vista}
             comandar={comandar}
@@ -188,20 +228,22 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
             semConexao={vista.semConexao}
             listaRef={listaJogadores}
             aceito={aceito}
-          />
-        </div>
-        <div className="rack-lateral">
-          <BlocoJogo
-            retrato={retrato}
-            api={apiJogos}
-            comandar={comandar}
-            nomeInvalido={nomeInvalido}
-            semConexao={vista.semConexao}
-            rodadaEmAndamento={vista.fase === "emAndamento"}
+            fase={vista.fase}
           />
           <BlocoPlacar placar={vista.placar} />
         </div>
       </div>
+    );
+    // Com a mesa na tela, os avisos moram no topo da coluna JOGO (ou na faixa reservada).
+    return (
+      <>
+        {isMobile && (
+          <div ref={faixa} className="mesa-faixa">
+            {avisos}
+          </div>
+        )}
+        {conteudo}
+      </>
     );
   }
 

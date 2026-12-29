@@ -54,8 +54,7 @@ const itensDe = (nome: string) =>
   within(screen.getByRole("list", { name: nome })).getAllByRole("listitem");
 
 test("CEN-54 · fim da mesa com o melhor tempo de todos e o da noite", async () => {
-  const aoVoltar = vi.fn();
-  render(<ModuloFimMesa retrato={fim()} aoVoltar={aoVoltar} />);
+  render(<ModuloFimMesa retrato={fim()} />);
   expect(screen.getByText("FIM DE JOGO!")).toBeDefined();
   // D-51: a mesa vê o melhor tempo de cada um; quem nunca teve tempo fica sem
   expect(itensDe("PLACAR").map(legivel)).toEqual([
@@ -65,10 +64,12 @@ test("CEN-54 · fim da mesa com o melhor tempo de todos e o da noite", async () 
   ]);
   expect(itensDe("PLACAR").some((l) => l.className.includes("lista-destaque"))).toBe(false);
   expect(itensDe("MELHOR TEMPO DA NOITE").map(legivel)).toEqual(["Ana0,287"]);
-  // nada é comandável depois do fim: só voltar
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["VOLTAR AOS JOGOS"]);
-  await userEvent.click(screen.getByRole("button", { name: "VOLTAR AOS JOGOS" }));
-  expect(aoVoltar).toHaveBeenCalledOnce();
+});
+
+test("FIM sem VOLTAR AOS JOGOS", () => {
+  render(<ModuloFimMesa retrato={fim()} />);
+  // nada é comandável depois do fim; a sidebar leva aos outros jogos
+  expect(screen.queryAllByRole("button")).toEqual([]);
 });
 
 test("FIM da mesa mostra 1º, 1º, 3º", () => {
@@ -82,7 +83,6 @@ test("FIM da mesa mostra 1º, 1º, 3º", () => {
         ],
         posicoes: [1, 1, 3],
       })}
-      aoVoltar={vi.fn()}
     />,
   );
   expect(itensDe("PLACAR").map(legivel)).toEqual([
@@ -93,7 +93,7 @@ test("FIM da mesa mostra 1º, 1º, 3º", () => {
 });
 
 test("fim sem placar nem melhor tempo", () => {
-  render(<ModuloFimMesa retrato={fim({ placar: [], melhorDaNoite: null })} aoVoltar={vi.fn()} />);
+  render(<ModuloFimMesa retrato={fim({ placar: [], melhorDaNoite: null })} />);
   expect(screen.getByText("Ninguém jogou")).toBeDefined();
   expect(screen.queryByRole("list", { name: "MELHOR TEMPO DA NOITE" })).toBeNull();
 });

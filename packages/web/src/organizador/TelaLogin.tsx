@@ -15,7 +15,7 @@ import {
   ENTRAR_COMO_ORGANIZADOR,
   textoDoErroEntrar,
 } from "./textos.ts";
-import "./organizador.css";
+import "./login.css";
 
 /** Algo, um @, um domínio com ponto: o resto quem diz é o Auth. */
 const FORMA_DE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;

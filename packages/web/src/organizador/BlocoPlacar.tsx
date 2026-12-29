@@ -4,6 +4,7 @@ import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { emSegundos } from "../jogador/formato.ts";
 import { PLACAR, posicaoN, SEM_JOGADORES, vitorias } from "../jogador/textos.ts";
 import { detalheDoPlacar } from "./textos.ts";
+import "./placar-fim.css";
 
 /**
  * O PLACAR da mesa (spec §6.6): uma linha por jogador ativo, inclusive com 0 vitórias, e o melhor

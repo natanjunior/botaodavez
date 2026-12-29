@@ -26,6 +26,7 @@ import {
   SEM_JOGOS,
   textoDoErroApi,
 } from "./textos.ts";
+import "./sidebar-jogos.css";
 
 /**
  * Meus jogos (CEN-02, 04, 55). A lista é lida ao montar e depois de criar e apagar; renomear e

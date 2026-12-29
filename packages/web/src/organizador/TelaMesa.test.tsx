@@ -1,9 +1,12 @@
 import {
+  type Ator,
+  type Comando,
   criarJogo,
   type ItemPlacar,
   type MensagemServidor,
   projetar,
   type Retrato,
+  reduzir,
 } from "@bdv/domain";
 import {
   createMemoryHistory,
@@ -15,8 +18,10 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
+import { mesaLarga } from "../teste/larguraDaMesa.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { ApiJogos } from "./api.ts";
+import { type JogoAberto, JogoAbertoProvider, useJogoAberto } from "./jogoAberto.tsx";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { trocarSessaoDaPagina } from "./sessaoDaPagina.ts";
@@ -80,7 +85,7 @@ function envelope(
 async function montar() {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador voltar>
+      <PaginaOrganizador codigoAtual="K7M4Q">
         <TelaMesa
           codigo="K7M4Q"
           sessao={SESSAO}
@@ -111,11 +116,13 @@ function legivel(el: Element | undefined): string {
   return copia?.textContent ?? "";
 }
 
-const rack = () => document.querySelector(".rack");
+const rack = () => document.querySelector(".mesa");
+const colunaJogo = () => document.querySelector(".mesa-coluna-jogo");
 /** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
 const AVISO = { selector: ".aviso-texto" } as const;
 
 beforeEach(() => {
+  mesaLarga();
   WebSocketFalso.instancias = [];
   esquecerMemorias();
   versao = 0;
@@ -125,6 +132,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   trocarSessaoDaPagina(null);
+  vi.restoreAllMocks();
 });
 
 test("Carregando… antes do primeiro retrato", async () => {
@@ -134,23 +142,31 @@ test("Carregando… antes do primeiro retrato", async () => {
   expect(rack()).toBeNull();
 });
 
-test("Esse jogo foi apagado. com VOLTAR AOS JOGOS", async () => {
-  const { ws, history } = await montar();
+test("jogo apagado e inexistente sem VOLTAR AOS JOGOS", async () => {
+  const { ws } = await montar();
   receber(ws, envelope());
   act(() => ws.fecharDoServidor(4410));
   const aviso = (await screen.findByText("Esse jogo foi apagado.", AVISO)).closest(".aviso");
   expect(aviso).not.toBeNull();
   expect(rack()).toBeNull();
-  const voltar = within(aviso as HTMLElement).getByRole("button", { name: "VOLTAR AOS JOGOS" });
-  act(() => voltar.click());
-  await waitFor(() => expect(history.location.pathname).toBe("/mesa"));
+  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
 });
 
 test("Não achamos esse jogo. no 4404", async () => {
   const { ws } = await montar();
   act(() => ws.fecharDoServidor(4404));
   expect(await screen.findByText("Não achamos esse jogo.", AVISO)).toBeDefined();
-  expect(screen.getAllByRole("button", { name: "VOLTAR AOS JOGOS" }).length).toBeGreaterThan(1);
+  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
+});
+
+test("O-12 · 4400 mostra Algo deu errado com RECARREGAR", async () => {
+  const { ws } = await montar();
+  act(() => ws.fecharDoServidor(4400));
+  const aviso = (await screen.findByText("Algo deu errado. Recarrega a página.", AVISO)).closest(
+    ".aviso",
+  );
+  expect(within(aviso as HTMLElement).getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
 });
 
 test("Reconectando… no topo", async () => {
@@ -159,12 +175,20 @@ test("Reconectando… no topo", async () => {
   expect(screen.queryByText("Reconectando…", AVISO)).toBeNull();
   act(() => ws.fecharDoServidor(1006));
   const aviso = await screen.findByText("Reconectando…", AVISO);
-  // no topo: antes do rack, que continua na tela com o último retrato
-  const rackAtual = rack();
-  expect(rackAtual).not.toBeNull();
-  expect(
-    aviso.compareDocumentPosition(rackAtual as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  // no topo da coluna JOGO: a coluna principal (RODADA) não se mexe
+  expect(rack()).not.toBeNull();
+  expect(aviso.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
+});
+
+test("os avisos de gravação e reconectando ficam dentro da coluna JOGO", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope(retratoJogo(), "atrasada"));
+  const gravacao = screen.getByText("O jogo continua, mas a gravação está atrasada.", AVISO);
+  expect(gravacao.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
+  act(() => ws.fecharDoServidor(1006));
+  const reconectando = await screen.findByText("Reconectando…", AVISO);
+  expect(reconectando.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
+  expect(document.querySelector(".mesa-coluna-principal .aviso")).toBeNull();
 });
 
 test("avisos de gravação atrasada e falhou, e somem com ok", async () => {
@@ -216,7 +240,7 @@ test("placar com 0 vitórias e o melhor tempo", async () => {
       }),
     ),
   );
-  const lateral = document.querySelector(".rack-lateral") as HTMLElement;
+  const lateral = document.querySelector(".mesa-coluna-principal") as HTMLElement;
   const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
     "listitem",
   );
@@ -237,7 +261,7 @@ test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
       }),
     ),
   );
-  const lateral = document.querySelector(".rack-lateral") as HTMLElement;
+  const lateral = document.querySelector(".mesa-coluna-principal") as HTMLElement;
   const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
     "listitem",
   );
@@ -269,10 +293,8 @@ test("a mesa não mostra o aviso com rodada em andamento", async () => {
   const { ws } = await montar();
   receber(ws, envelope());
   const aviso = screen.getByText(versaoNova, AVISO);
-  // no topo, antes do rack
-  expect(
-    aviso.compareDocumentPosition(rack() as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
+  // no topo da coluna JOGO
+  expect(aviso.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
   const rodada = {
     id: "r1",
     numero: 1,
@@ -312,7 +334,7 @@ async function andar(ms = 0) {
 async function montarComRelogio(sessao: Sessao = SESSAO) {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador voltar>
+      <PaginaOrganizador codigoAtual="K7M4Q">
         <TelaMesa
           codigo="K7M4Q"
           sessao={sessao}
@@ -433,4 +455,98 @@ test("o foco não é puxado se a pessoa já foi para outra tecla depois do ACEIT
   botao("ESCALAR Bia").focus();
   receber(ws, comJogo({ jogadores: [BIA, emJogo("p-ana", "Ana")] }));
   expect(document.activeElement).toBe(botao("ESCALAR Bia"));
+});
+
+/** Ana e Pedro jogaram a r1 e Ana venceu: o retrato da mesa com o resultado na tela. */
+function retratoComResultado(): RetratoJogo {
+  const org = { tipo: "organizador" } as const;
+  let estado = criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" });
+  const fazer = (ator: Ator, comando: Comando, agora = 1000) => {
+    const saida = reduzir(estado, ator, comando, agora);
+    if (!saida.ok) throw new Error(JSON.stringify(saida.recusa));
+    estado = saida.estado;
+  };
+  for (const [id, nome] of [
+    ["ana", "Ana"],
+    ["pedro", "Pedro"],
+  ] as const) {
+    fazer(
+      { tipo: "sistema" },
+      {
+        tipo: "pedirEntrada",
+        participacaoId: id,
+        identidade: `id-${id}`,
+        nome,
+        avatar: { estilo: "fun-emoji", semente: nome },
+        organizador: false,
+      },
+    );
+    fazer(org, { tipo: "aceitar", participacaoId: id });
+  }
+  fazer(org, { tipo: "escalar", participacaoIds: ["ana", "pedro"] });
+  fazer(org, { tipo: "jogar", rodadaId: "r1", sorteio: 0.45 });
+  const tempo = (ms: number) => ({ tipo: "tempo", ms }) as const;
+  fazer(
+    { tipo: "jogador", participacaoId: "ana" },
+    { tipo: "responder", rodadaId: "r1", resposta: tempo(287) },
+    9000,
+  );
+  fazer(
+    { tipo: "jogador", participacaoId: "pedro" },
+    { tipo: "responder", rodadaId: "r1", resposta: tempo(400) },
+    9000,
+  );
+  const r = projetar(estado, { tipo: "organizador" });
+  if (r.tipo !== "jogo" || r.rodada?.estado !== "fechada") throw new Error("sem resultado");
+  return r;
+}
+
+test("N10 · TROCAR JOGADORES não manda escalar, tira o resultado da tela e foca o título de JOGADORES sem rolar", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope(retratoComResultado()));
+  const trocar = screen.getByRole("button", { name: "TROCAR JOGADORES" });
+  expect(screen.getByRole("button", { name: "JOGAR OUTRA VEZ" })).toBeDefined();
+  const enviadasAntes = ws.enviadas.length;
+  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+  act(() => trocar.click());
+  // nenhum comando: a escalação continua a mesma
+  expect(ws.enviadas.slice(enviadasAntes)).toEqual([]);
+  // o resultado sai no mesmo render: a RODADA volta ao JOGAR
+  expect(screen.queryByRole("button", { name: "JOGAR OUTRA VEZ" })).toBeNull();
+  expect(screen.getByRole("button", { name: "JOGAR" })).toBeDefined();
+  const titulo = document.getElementById("mesa-titulo-jogadores");
+  expect(document.activeElement).toBe(titulo);
+  expect(foco).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }));
+  foco.mockRestore();
+});
+
+const lido: (JogoAberto | null)[] = [];
+function Le() {
+  lido.push(useJogoAberto());
+  return null;
+}
+
+test("a TelaMesa anuncia o jogo aberto", async () => {
+  lido.length = 0;
+  const raiz = createRootRoute({
+    component: () => (
+      <JogoAbertoProvider>
+        <Le />
+        <TelaMesa
+          codigo="K7M4Q"
+          sessao={SESSAO}
+          api={apiFalsa()}
+          urlServidor="http://localhost:8787"
+          WebSocket={WebSocketFalso as unknown as typeof WebSocket}
+        />
+      </JogoAbertoProvider>
+    ),
+  });
+  const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
+  render(<RouterProvider router={createRouter({ routeTree: raiz, history })} />);
+  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
+  const ws = WebSocketFalso.ultima();
+  act(() => ws.abrir());
+  receber(ws, envelope());
+  expect(lido.at(-1)).toEqual({ codigo: "K7M4Q", nome: "Natal 2026", encerrado: false });
 });

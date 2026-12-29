@@ -39,7 +39,6 @@ export function textoDoErroEntrar(erro: Exclude<ResultadoEntrar, "ok">): string 
   return ERROS_ENTRAR[erro];
 }
 export const SAIR = "SAIR";
-export const VOLTAR_AOS_JOGOS = "VOLTAR AOS JOGOS";
 export const MEUS_JOGOS = "MEUS JOGOS";
 export const MESA = "MESA";
 export const JOGO_NAO_EXISTE = "Não achamos esse jogo.";

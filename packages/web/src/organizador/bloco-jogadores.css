@@ -1,0 +1,9 @@
+/* JOGADORES e PEDIDOS: o grupo recebe o foco quando a linha focada some. */
+.organizador-lista {
+  min-width: 0;
+}
+.organizador-lista:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}

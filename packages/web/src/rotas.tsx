@@ -1,6 +1,7 @@
 /**
  * As rotas do app, em código (sem o plugin de arquivos). `/` e `/$codigo` são do jogador (E4);
- * `/mesa`, `/mesa/$codigo` e `/t/$codigo` são do organizador e do telão (E5). As rotas estáticas
+ * `/mesa` (o layout com a sidebar, R1), `/mesa/$codigo` e `/t/$codigo` são do organizador e do
+ * telão (E5). As rotas estáticas
  * (`/mesa`) vencem a dinâmica (`/$codigo`) pelo ranqueamento do TanStack Router.
  */
 import {
@@ -92,13 +93,22 @@ const mesas = createRoute({
   path: "mesa",
   component: lazyRouteComponent(
     carregarPedaco(() => import("./organizador/rotasOrganizador.tsx")),
+    "LayoutMesa",
+  ),
+});
+
+const mesasIndice = createRoute({
+  getParentRoute: () => mesas,
+  path: "/",
+  component: lazyRouteComponent(
+    carregarPedaco(() => import("./organizador/rotasOrganizador.tsx")),
     "RotaJogos",
   ),
 });
 
 const mesa = createRoute({
-  getParentRoute: () => raiz,
-  path: "mesa/$codigo",
+  getParentRoute: () => mesas,
+  path: "$codigo",
   component: lazyRouteComponent(
     carregarPedaco(() => import("./organizador/rotasOrganizador.tsx")),
     "RotaMesa",
@@ -114,7 +124,7 @@ const telao = createRoute({
   ),
 });
 
-const arvore = raiz.addChildren([inicio, jogo, mesas, mesa, telao]);
+const arvore = raiz.addChildren([inicio, jogo, mesas.addChildren([mesasIndice, mesa]), telao]);
 
 /** Sem `history`, usa o do navegador; os testes passam um `createMemoryHistory`. */
 export function criarRoteador(history?: RouterHistory) {

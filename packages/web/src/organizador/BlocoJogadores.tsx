@@ -7,7 +7,8 @@ import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
 import { TeclaIcone } from "../componentes/TeclaIcone.tsx";
 import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
-import type { LinhaJogador } from "./mesaDoOrganizador.ts";
+import { ID_TITULO_JOGADORES } from "./ids.ts";
+import type { FaseMesa, LinhaJogador } from "./mesaDoOrganizador.ts";
 import {
   COLUNAS_JOGADORES,
   consequenciaDeTirar,
@@ -19,6 +20,7 @@ import {
   tirarDoJogo,
 } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
+import "./bloco-jogadores.css";
 
 /**
  * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
@@ -36,6 +38,8 @@ export function BlocoJogadores({
   listaRef,
   aceito,
 }: {
+  /** A fase da mesa: durante a rodada, a escalação vale para a próxima (DO-19). */
+  fase: FaseMesa;
   linhas: readonly LinhaJogador[];
   escalar: Escalacao;
   comandar(m: MensagemCliente): boolean;
@@ -64,7 +68,7 @@ export function BlocoJogadores({
 
   return (
     <div ref={bloco}>
-      <Bloco titulo={JOGADORES}>
+      <Bloco titulo={JOGADORES} idTitulo={ID_TITULO_JOGADORES}>
         {/* `role="group"`: um `<div>` sem papel não pode levar `aria-label`; `<fieldset>` é de formulário */}
         {/* biome-ignore lint/a11y/useSemanticElements: um grupo que só recebe o foco devolvido, sem campos */}
         <div

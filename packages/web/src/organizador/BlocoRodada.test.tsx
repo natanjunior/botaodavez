@@ -498,14 +498,14 @@ describe("BlocoRodada · na mesa", () => {
   beforeEach(prepararMesa);
   afterEach(desfazerMesa);
 
-  test("CEN-49 · JOGAR OUTRA VEZ manda jogar e TROCAR JOGADORES limpa e leva o foco à lista", async () => {
+  test("CEN-49 · N10 · JOGAR OUTRA VEZ manda jogar e TROCAR JOGADORES leva o foco ao título de JOGADORES sem escalar", async () => {
     jogoCom(["ana", "pedro"]);
     disputar("r1", { ana: t(312), pedro: t(450) });
     const ws = await montarMesa();
     receberRetrato(ws, retrato);
     await tocar("JOGAR OUTRA VEZ");
     await tocar("TROCAR JOGADORES");
-    expect(comandos(ws)).toEqual([{ tipo: "jogar" }, { tipo: "escalar", participacaoIds: [] }]);
-    expect(document.activeElement).toBe(screen.getByRole("group", { name: "JOGADORES" }));
+    expect(comandos(ws)).toEqual([{ tipo: "jogar" }]);
+    expect(document.activeElement).toBe(document.getElementById("mesa-titulo-jogadores"));
   });
 });

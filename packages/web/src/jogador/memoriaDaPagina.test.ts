@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   chaveDaMesa,
   chaveDoTelao,
+  dispensarResultado,
   esquecerMemorias,
   memoriaDe,
   registrarRetrato,
@@ -168,6 +169,16 @@ describe("memoriaDaPagina", () => {
     expect(resultadoValendo(m, "r1", ["ana"])).toBe(false);
     registrarRetrato(m, retratoJogo({ rodada: fechada(), escalacao: ["ana"] }), meta(1));
     registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(false);
+  });
+
+  it("dispensarResultado marca a rodada como vencida de vez", () => {
+    const m = memoriaDe(chaveDaMesa("K7M4Q"));
+    registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(1));
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(true);
+    dispensarResultado(m, "r1");
+    expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(false);
+    registrarRetrato(m, retratoJogo({ rodada: fechada() }), meta(2));
     expect(resultadoValendo(m, "r1", ["ana", "pedro"])).toBe(false);
   });
 

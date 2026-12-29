@@ -6,16 +6,24 @@ export function Bloco({
   titulo,
   topo,
   children,
+  idTitulo: idDoTitulo,
 }: {
   titulo: string;
   topo?: ReactNode;
   children: ReactNode;
+  /** Um id fixo no título, para quem leva o foco a ele (`focar`); com ele, o título é focável. */
+  idTitulo?: string;
 }) {
-  const idTitulo = useId();
+  const idGerado = useId();
+  const idTitulo = idDoTitulo ?? idGerado;
   return (
     <section className="bloco" aria-labelledby={idTitulo}>
       <div className="bloco-topo">
-        <h2 id={idTitulo} className="bloco-titulo">
+        <h2
+          id={idTitulo}
+          className="bloco-titulo"
+          {...(idDoTitulo === undefined ? {} : { tabIndex: -1 })}
+        >
           {titulo}
         </h2>
         {topo}

@@ -35,6 +35,7 @@ import {
   TROCAR_LINK_TELAO,
   textoDoErroApi,
 } from "./textos.ts";
+import "./bloco-jogo.css";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
