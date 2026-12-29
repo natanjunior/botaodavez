@@ -174,6 +174,27 @@ test("ola assíncrono que falha reconecta", async () => {
   conexao.fechar();
 });
 
+test("reconecta depois de 1012 e de 4408; não reconecta depois de 4400", async () => {
+  const { conexao, ola } = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(1012);
+  expect(conexao.estado()).toBe("reconectando");
+  await passar(5000);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(4408);
+  expect(conexao.estado()).toBe("reconectando");
+  await passar(5000);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+  WebSocketFalso.ultima().abrir();
+  expect(ola).toHaveBeenCalledTimes(3);
+  WebSocketFalso.ultima().fecharDoServidor(4400);
+  expect(conexao.estado()).toBe("fechada");
+  await passar(120_000);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+});
+
 test.each([4404, 4410, 4400])("%i não reconecta e o estado vira fechada", async (codigo) => {
   const { conexao, estados } = montar();
   await passar();

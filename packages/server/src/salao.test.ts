@@ -321,14 +321,14 @@ test("parar desliga os cérebros: o prazo da rodada passa sem tique nem gravaç�
   expect(gravar).not.toHaveBeenCalled();
 });
 
-test("esquecido: entrar fecha com 4410 e comando não grava", async () => {
+test("esquecido: entrar fecha com 1012 (o cliente volta e recebe 4404) e comando não grava", async () => {
   const m = await montar();
   const cerebro = await obterLiberado(m.salao);
   const gravar = vi.spyOn(m.repo, "gravar");
   m.salao.esquecer("K7M4Q");
   const cliente = clienteFalso("tarde", m.deps.relogio);
   cerebro.entrar(cliente, { papel: "organizador" });
-  expect(cliente.fechadoCom).toBe(4410);
+  expect(cliente.fechadoCom).toBe(1012);
   cerebro.receber(cliente, { tipo: "renomearJogo", nome: "Ceia" });
   expect(() => cerebro.daMesa({ tipo: "renomearJogo", nome: "Ceia" })).toThrow();
   await assentar();

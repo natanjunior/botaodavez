@@ -41,7 +41,7 @@ export type Cerebro = {
   ocioso(): boolean;
   /**
    * Cancela o timer e é terminal (o salão descarregou ou esqueceu o jogo): `entrar` fecha o
-   * cliente com `apagado` sem registrá-lo; `receber`, `sair`, o `tique` e a gravação não fazem
+   * cliente com `reiniciando` sem registrá-lo; `receber`, `sair`, o `tique` e a gravação não fazem
    * mais nada; `daMesa` lança.
    */
   desligar(): void;
@@ -336,7 +336,8 @@ export function criarCerebro(p: {
     estado: () => estado,
     entrar(cliente, credencial) {
       if (desligado) {
-        cliente.fechar(FECHAMENTO.apagado);
+        // O 4410 é só do jogo apagado, que o DELETE manda explícito: aqui o cliente volta sozinho.
+        cliente.fechar(FECHAMENTO.reiniciando);
         return;
       }
       const conectado = { cliente, credencial };
