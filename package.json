@@ -8,7 +8,9 @@
   },
   "scripts": {
     "dev": "pnpm --filter @bdv/web dev",
-    "test": "pnpm -r test && node --test cenarios/titulos.test.ts",
+    "test": "pnpm -r test && node --test cenarios/titulos.test.ts scripts/local.test.ts",
+    "local": "node scripts/local.ts",
+    "local:parar": "node scripts/local.ts parar",
     "cenarios": "node cenarios/conferir.ts",
     "build": "pnpm -r build",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
@@ -25,6 +27,7 @@
     "@playwright/test": "1.66.0",
     "@types/node": "^24.0.0",
     "jsqr": "^1.4.0",
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "uqr": "0.1.3"
   }
 }

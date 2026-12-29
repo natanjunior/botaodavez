@@ -6,6 +6,7 @@
       "e2e/**",
       "e2e-completo/**",
       "cenarios/**",
+      "scripts/**",
       "*.json",
       "*.ts",
       "!**/dist",
