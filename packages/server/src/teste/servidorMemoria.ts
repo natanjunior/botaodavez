@@ -13,6 +13,7 @@ import { criarLimites, type ValoresLimites } from "../limite.ts";
 import { criarLog, type Log } from "../log.ts";
 import { criarRepositorioMemoria } from "../persistencia/memoria.ts";
 import type { Repositorio } from "../persistencia/repositorio.ts";
+import { relogioMonotonico } from "../relogio.ts";
 import { criarSalao, OCIOSO_MS } from "../salao.ts";
 import { agendarReal } from "./servidor.ts";
 
@@ -48,7 +49,8 @@ export async function subirServidorMemoria(p: {
   };
   const log = p.log ?? criarLog(() => {});
   const deps: Dependencias = {
-    agora: Date.now,
+    // monotônico (S-09), como no `principal.ts`
+    agora: relogioMonotonico(),
     sorteio: p.sorteio ?? aleatorioSeguro,
     novoId: () => crypto.randomUUID(),
     agendar: agendarReal,
