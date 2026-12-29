@@ -9,7 +9,7 @@ import {
 } from "@bdv/domain";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import {
   comandos,
   desfazerMesa,
@@ -227,15 +227,49 @@ test("nada com modificador: Alt+Espaço não joga e Ctrl+Esc não para", async (
 });
 
 test("a tecla afunda quando o atalho a usa", async () => {
-  const user = userEvent.setup();
   const ws = await montarMesa();
   receberRetrato(ws, LIVRE());
   expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(false);
-  await user.keyboard(" ");
+  // keyDown direto: o `user.keyboard` espera o keyup, e os 150 ms do afundar podiam passar antes
+  act(() => {
+    fireEvent.keyDown(document.body, { key: " ", code: "Space" });
+  });
   expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(true);
   await waitFor(() => expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(false));
   receberRetrato(ws, EM_ANDAMENTO());
-  await user.keyboard("{Escape}");
+  act(() => {
+    fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+  });
   expect(tecla("PARAR").classList.contains("tecla-pressionada")).toBe(true);
   await waitFor(() => expect(tecla("PARAR").classList.contains("tecla-pressionada")).toBe(false));
+});
+
+test("com o painel da sidebar ou um menu aberto, espaço e Esc não fazem nada na rodada", async () => {
+  const ws = await montarMesa();
+  for (const papel of ["dialog", "menu"]) {
+    const aberto = document.createElement("div");
+    aberto.setAttribute("role", papel);
+    document.body.append(aberto);
+    receberRetrato(ws, LIVRE());
+    act(() => {
+      fireEvent.keyDown(document.body, { key: " ", code: "Space" });
+    });
+    receberRetrato(ws, EM_ANDAMENTO());
+    act(() => {
+      fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+    });
+    aberto.remove();
+  }
+  expect(comandos(ws)).toEqual([]);
+});
+
+test("o foco da área passa pelo focar", async () => {
+  const user = userEvent.setup();
+  const ws = await montarMesa();
+  receberRetrato(ws, LIVRE());
+  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+  await user.click(tecla("JOGAR"));
+  await waitFor(() => expect(document.activeElement?.tagName).toBe("MAIN"));
+  expect(foco).toHaveBeenLastCalledWith(expect.objectContaining({ preventScroll: true }));
+  foco.mockRestore();
 });

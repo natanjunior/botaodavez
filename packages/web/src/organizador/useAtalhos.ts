@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { focar } from "../componentes/foco.ts";
 
 export type TeclaDoAtalho = "jogar" | "parar";
 
@@ -11,11 +12,13 @@ function noCampo(alvo: EventTarget | null): boolean {
   return alvo instanceof Element && alvo.closest(CAMPOS) !== null;
 }
 
-const janelaAberta = () => document.querySelector('[role="alertdialog"]') !== null;
+/** Uma janela, o painel da sidebar (abaixo de 64rem) ou um menu (o ⋯ de um jogo) aberto. */
+const janelaAberta = () =>
+  document.querySelector('[role="alertdialog"], [role="dialog"], [role="menu"]') !== null;
 
 /**
  * Os atalhos da mesa (spec §6.7, D-75): espaço = a tecla laranja, Esc = PARAR. Nunca valem com o
- * foco num campo, com uma janela aberta nem com modificador (Alt, Ctrl, Meta, Shift); tecla
+ * foco num campo, com uma janela, o painel da sidebar ou um menu aberto, nem com modificador (Alt, Ctrl, Meta, Shift); tecla
  * segurada não repete. Com o foco numa tecla, o espaço é dela (o navegador a aperta); o Esc vale
  * assim mesmo.
  *
@@ -79,7 +82,7 @@ export function useAtalhos(p: {
       if (tecla === null || area === null || !area.contains(tecla)) return;
       const id = setTimeout(() => {
         soltos.delete(id);
-        if (document.activeElement === tecla) area.focus({ preventScroll: true });
+        if (document.activeElement === tecla) focar(area);
       }, 0);
       soltos.add(id);
     };

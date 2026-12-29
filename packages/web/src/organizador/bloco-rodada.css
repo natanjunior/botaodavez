@@ -1,42 +1,55 @@
-/* Bloco RODADA: display, avisos e a fileira de teclas, de cima para baixo. */
+/*
+ * RODADA (R1 §7.5): o título, a fileira de duas casas iguais (altura g; a vazia fica reservada),
+ * o apoio com o motivo da trava e o display embaixo. As casas nunca mudam de tamanho entre os
+ * momentos: a tecla que o organizador mira fica no mesmo lugar.
+ */
 .rodada-corpo {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
 }
-.rodada-teclas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 1rem;
+.rodada-fileira {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  gap: 0.75rem 1rem;
 }
-/* A tecla grande, com o motivo ou a consequência embaixo, e o atalho impresso ao lado. */
-.rodada-tecla {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-  min-width: 0;
-}
-.rodada-tecla-corpo {
+.rodada-casa {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 4.5rem;
 }
-.rodada-atalho {
-  /* Centrado na altura da tecla grande (72 px). */
-  margin-top: 1.5rem;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--tinta-suave);
-  border-radius: 2px;
-  color: var(--tinta-suave);
-  font-family: var(--fonte-rotulo);
-  font-size: 0.875rem;
-  letter-spacing: 0.04em;
+.rodada-casa-segunda {
+  min-height: 3.5rem;
+}
+.rodada-tecla {
+  width: 100%;
+}
+.rodada-apoio {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--erro);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.rodada-apoio .icone {
+  flex: none;
+  margin-top: 0.125rem;
 }
 .rodada-consequencia {
   max-width: 28rem;
-  margin: 0.5rem 0 0;
+  margin: 0;
   font-size: 1rem;
   line-height: 1.4;
+}
+.rodada-dica {
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--tecla-preta);
+  color: var(--tecla-preta-tinta);
+  font-size: 0.875rem;
 }

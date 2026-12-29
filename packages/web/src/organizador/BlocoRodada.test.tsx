@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   type Ator,
   type Comando,
@@ -8,7 +9,7 @@ import {
   type Resposta,
   reduzir,
 } from "@bdv/domain";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
@@ -176,7 +177,8 @@ describe("BlocoRodada · livre", () => {
     const { comandar } = montar();
     expect(travada(tecla("JOGAR"))).toBe(true);
     expect(descricao(tecla("JOGAR"))).toBe("Ana está offline");
-    expect(screen.getAllByText("Ana está offline").length).toBeGreaterThan(1);
+    // o motivo mora uma vez só, no apoio embaixo da fileira
+    expect(screen.getAllByText("Ana está offline")).toHaveLength(1);
     await tocar("JOGAR SEM ANA");
     expect(enviados(comandar)).toEqual([
       { tipo: "escalar", participacaoIds: ["pedro", "bia"] },
@@ -266,7 +268,7 @@ describe("BlocoRodada · em andamento", () => {
     responder("ana", "r1", t(312));
     cair("pedro");
     const { comandar } = montar();
-    expect(screen.getByText("Aguardando Pedro (offline)", { selector: "p" })).toBeDefined();
+    expect(screen.getByText("Aguardando Pedro (offline)")).toBeDefined();
     await tocar("FECHAR SEM PEDRO");
     expect(enviados(comandar)).toEqual([{ tipo: "fecharSem", participacaoId: "pedro" }]);
   });
@@ -395,17 +397,75 @@ describe("BlocoRodada · empate", () => {
 });
 
 describe("BlocoRodada · teclas", () => {
-  test("atalhos com aria-keyshortcuts e o texto impresso", () => {
+  test("o selo ESPAÇO não existe e a dica só aparece com o atalho valendo", async () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
     montar();
     expect(tecla("JOGAR").getAttribute("aria-keyshortcuts")).toBe("Space");
-    expect(screen.getByText("ESPAÇO")).toBeDefined();
+    expect(screen.queryByText("ESPAÇO")).toBeNull();
+    expect(document.querySelector("kbd")).toBeNull();
+    act(() => tecla("JOGAR").focus());
+    expect((await screen.findAllByText("Atalho: barra de espaço")).length).toBeGreaterThan(0);
     jogar("r1");
-    document.body.innerHTML = "";
+    cleanup();
     montar();
     expect(tecla("PARAR").getAttribute("aria-keyshortcuts")).toBe("Escape");
-    expect(screen.getByText("ESC")).toBeDefined();
+    expect(screen.queryByText("ESC")).toBeNull();
+    // travada (só um escalado): sem atalho e sem dica
+    cleanup();
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana"]);
+    montar();
+    expect(tecla("JOGAR").hasAttribute("aria-keyshortcuts")).toBe(false);
+  });
+
+  test("sem atalho em tela de toque", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (consulta: string) =>
+        ({
+          matches: consulta === "(hover: none)",
+          media: consulta,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    montar();
+    expect(tecla("JOGAR").hasAttribute("aria-keyshortcuts")).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  test("as duas casas têm a mesma classe de tamanho e a vazia é reservada", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    montar();
+    const casas = [...document.querySelectorAll(".rodada-fileira > .rodada-casa")];
+    expect(casas.map((c) => c.className)).toEqual(["rodada-casa", "rodada-casa"]);
+    expect(casas[0]?.hasAttribute("data-vazia")).toBe(true);
+    expect(casas[0]?.getAttribute("aria-hidden")).toBe("true");
+    expect(casas[1]?.textContent).toBe("PARAR");
+  });
+
+  test("apoio com o ícone de alerta e a cor de erro", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana"]);
+    montar();
+    const apoio = document.querySelector(".rodada-apoio");
+    expect(apoio?.textContent).toBe("Escale pelo menos 2 jogadores");
+    expect(apoio?.querySelector("svg.icone")).not.toBeNull();
+    const css = readFileSync("src/organizador/bloco-rodada.css", "utf8");
+    expect(css).toMatch(/\.rodada-apoio \{[^}]*color: var\(--erro\)/);
+  });
+
+  test("N10 · TROCAR JOGADORES chama aoTrocarJogadores e não manda comando", async () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(312), pedro: t(450) });
+    const { comandar, aoTrocarJogadores } = montar();
+    await tocar("TROCAR JOGADORES");
+    expect(aoTrocarJogadores).toHaveBeenCalledTimes(1);
+    expect(comandar).not.toHaveBeenCalled();
   });
 
   test("afundada vira pressionada na tecla do atalho", () => {
