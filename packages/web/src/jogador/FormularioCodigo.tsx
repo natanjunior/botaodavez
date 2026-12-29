@@ -5,10 +5,14 @@ import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoCodigo } from "../componentes/CampoCodigo.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
-import { CAMPO_CODIGO, ENTRAR, ENTRAR_NO_JOGO, SEM_INTERNET } from "./textos.ts";
+import { CAMPO_CODIGO, CODIGO_DO_JOGO, ENTRAR, SEM_INTERNET } from "./textos.ts";
 import "./jogador.css";
+import "./entrada.css";
 
-/** O código do jogo e a tecla ENTRAR (CEN-08). O erro vale para o código `inicial`. */
+/**
+ * O card CÓDIGO DO JOGO: o campo e a tecla ENTRAR, os dois na primeira tela (CEN-08, D-102). O erro
+ * vale para o código `inicial`.
+ */
 export function FormularioCodigo({
   inicial = "",
   erro,
@@ -28,7 +32,7 @@ export function FormularioCodigo({
   }
 
   return (
-    <Bloco titulo={ENTRAR_NO_JOGO}>
+    <Bloco titulo={CODIGO_DO_JOGO}>
       <form className="jogador-formulario" onSubmit={enviar}>
         <CampoCodigo
           rotulo={CAMPO_CODIGO}

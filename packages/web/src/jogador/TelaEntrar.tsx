@@ -1,36 +1,45 @@
 import { LIMITE_BRUTO_NOME, normalizarNome } from "@bdv/domain";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { navegadorEmbutido } from "../aparelho/navegadorEmbutido.ts";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
 import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
+import { Avatar } from "../componentes/avatar/Avatar.tsx";
 import { EscolhaAvatar } from "../componentes/avatar/EscolhaAvatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
-import { DisplayCodigo } from "../componentes/Display.tsx";
+import { Moldura } from "../componentes/Display.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { ESTILO_AVATAR, SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
+import { BarraTopo } from "./BarraTopo.tsx";
 import { motivoDoNome } from "./formato.ts";
 import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import {
   CAMPO_NOME,
   ENTRAR,
   ENTRAR_COMO_OUTRA,
-  ENTRAR_NO_JOGO,
+  ESCOLHA_O_AVATAR,
+  entrarNoJogoCodigo,
   LIMITE_ENTRADA,
+  NAVEGADOR_EMBUTIDO,
   NOME_INVALIDO,
-  NOME_PRODUTO,
   nomeEmUso,
   OUTRA_PESSOA,
   RECUSADO,
   REMOVIDO,
+  SEM_CONEXAO_SERVIDOR,
   SEM_INTERNET,
 } from "./textos.ts";
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
 import "./jogador.css";
+import "./entrada.css";
+
+/** O avatar escolhido ao lado do campo do nome. */
+const AVATAR_ENTRADA = 72;
 
 export function TelaEntrar({
   cabecalho,
@@ -41,7 +50,7 @@ export function TelaEntrar({
 }: {
   cabecalho: { codigo: string; nomeJogo: string };
   motivo: "novo" | "recusado" | "saiu" | "removido";
-  jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
+  jogo: Pick<Jogo, "enviar" | "estado" | "ultimaRecusa" | "ultimoErro">;
   aoTrocarPessoa(): void;
   aoJogoEncerrado(): void;
 }) {
@@ -59,6 +68,9 @@ export function TelaEntrar({
   );
 
   const online = useOnline();
+  // J-15: com a conexão caída, `enviar` devolveria `false` e a tecla não faria nada.
+  const conectado = jogo.estado === "aberta";
+  const [embutido] = useState(() => navegadorEmbutido(navigator.userAgent));
 
   const encerrado = useRef(aoJogoEncerrado);
   encerrado.current = aoJogoEncerrado;
@@ -99,7 +111,7 @@ export function TelaEntrar({
   function entrar(evento: FormEvent) {
     evento.preventDefault();
     const limpo = normalizarNome(nome, LIMITE_BRUTO_NOME);
-    if (!online || limpo === null || motivoDoNome(nome) !== null) return;
+    if (!online || !conectado || limpo === null || motivoDoNome(nome) !== null) return;
     marcarEnvio();
     setNomeEnviado(limpo);
     setEsperando(jogo.enviar({ tipo: "pedirEntrada", nome: limpo, avatar }));
@@ -113,28 +125,57 @@ export function TelaEntrar({
         ? NOME_INVALIDO
         : undefined;
 
+  const motivoDaTecla = !online
+    ? SEM_INTERNET
+    : !conectado
+      ? SEM_CONEXAO_SERVIDOR
+      : (motivoDoNome(nome) ?? undefined);
+
+  // DJ-09: o avatar, o nome, o erro e ENTRAR na primeira tela; a grade vem no card de baixo.
   return (
-    <main className="jogador">
-      <h1 className="sr-only">{NOME_PRODUTO}</h1>
-      <Bloco titulo={cabecalho.nomeJogo}>
-        <DisplayCodigo codigo={cabecalho.codigo} />
-      </Bloco>
+    <main className="jogador entrada">
+      <BarraTopo eu={null} />
       {motivo === "recusado" && <Aviso tipo="alerta" texto={RECUSADO} />}
       {motivo === "removido" && <Aviso tipo="info" texto={REMOVIDO} />}
-      <Bloco titulo={ENTRAR_NO_JOGO}>
+      <Bloco titulo={entrarNoJogoCodigo(cabecalho.codigo)}>
         <form className="jogador-formulario" onSubmit={entrar}>
-          <CampoTexto
-            rotulo={CAMPO_NOME}
-            value={nome}
-            maxLength={LIMITE_BRUTO_NOME}
-            autoComplete="nickname"
-            enterKeyHint="go"
-            erro={erroDoNome}
-            onChange={(evento) => {
-              setNome(evento.target.value);
-              editar();
-            }}
-          />
+          <div className="entrada-eu">
+            <Moldura>
+              <span className="entrada-avatar">
+                <Avatar dados={avatar} tamanho={AVATAR_ENTRADA} />
+              </span>
+            </Moldura>
+            <div className="entrada-nome">
+              <CampoTexto
+                rotulo={CAMPO_NOME}
+                value={nome}
+                maxLength={LIMITE_BRUTO_NOME}
+                autoComplete="nickname"
+                enterKeyHint="go"
+                erro={erroDoNome}
+                onChange={(evento) => {
+                  setNome(evento.target.value);
+                  editar();
+                }}
+              />
+            </div>
+          </div>
+          {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
+          {embutido && <p className="entrada-embutido">{NAVEGADOR_EMBUTIDO}</p>}
+          <Tecla
+            type="submit"
+            cor="laranja"
+            altura="g"
+            motivo={motivoDaTecla}
+            carregando={esperando && recusa === null && erro === null}
+          >
+            {ENTRAR}
+          </Tecla>
+          {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
+        </form>
+      </Bloco>
+      <Bloco titulo={ESCOLHA_O_AVATAR}>
+        <div className="entrada-escolha">
           <EscolhaAvatar
             valor={avatar}
             sementes={SEMENTES_SUGERIDAS}
@@ -144,18 +185,7 @@ export function TelaEntrar({
               editar();
             }}
           />
-          <Tecla
-            type="submit"
-            cor="laranja"
-            altura="g"
-            motivo={online ? (motivoDoNome(nome) ?? undefined) : SEM_INTERNET}
-            carregando={esperando && recusa === null && erro === null}
-          >
-            {ENTRAR}
-          </Tecla>
-          {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
-          {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
-        </form>
+        </div>
       </Bloco>
       {perfil && (
         <>

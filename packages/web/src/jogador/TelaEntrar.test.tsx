@@ -12,11 +12,14 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, "onLine");
+  Reflect.deleteProperty(navigator, "userAgent");
 });
 
 function montar(
   p: {
     motivo?: Props["motivo"];
+    codigo?: string;
+    estado?: Props["jogo"]["estado"];
     ultimaRecusa?: RecusaContada | null;
     ultimoErro?: ErroContado | null;
   } = {},
@@ -27,9 +30,9 @@ function montar(
   function tela(recusa: RecusaContada | null, erro: ErroContado | null) {
     return (
       <TelaEntrar
-        cabecalho={{ codigo: "K7M4Q", nomeJogo: "Natal 2026" }}
+        cabecalho={{ codigo: p.codigo ?? "K7M4Q", nomeJogo: "Natal 2026" }}
         motivo={p.motivo ?? "novo"}
-        jogo={{ enviar, ultimaRecusa: recusa, ultimoErro: erro }}
+        jogo={{ enviar, estado: p.estado ?? "aberta", ultimaRecusa: recusa, ultimoErro: erro }}
         aoTrocarPessoa={aoTrocarPessoa}
         aoJogoEncerrado={aoJogoEncerrado}
       />
@@ -52,10 +55,18 @@ const teclaEntrar = () => screen.getByRole("button", { name: "ENTRAR" });
 const travada = () => teclaEntrar().getAttribute("aria-disabled") === "true";
 const TECLA_OUTRA = "NÃO É VOCÊ? ENTRAR COMO OUTRA PESSOA";
 
+/** `a` vem antes de `b` na ordem do documento. */
+function antes(a: Node, b: Node): boolean {
+  return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+}
+
+const UA_INSTAGRAM =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 334.0.4.32.98 (iPhone14,5; iOS 17_5; pt_BR; pt; scale=3.00; 1170x2532; 610648103)";
+const AVISO_EMBUTIDO =
+  "Abra este link no navegador do celular (Chrome ou Safari) para não perder a sua vez.";
+
 test("CEN-13 · ENTRAR travado sem nome, com o motivo", async () => {
   const { enviar, usuario } = montar();
-  expect(screen.getByRole("heading", { name: "Natal 2026" })).toBeDefined();
-  expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
   expect(travada()).toBe(true);
   expect(screen.getByText("Escreve seu nome")).toBeDefined();
   await usuario.click(teclaEntrar());
@@ -63,6 +74,49 @@ test("CEN-13 · ENTRAR travado sem nome, com o motivo", async () => {
   expect(enviar).not.toHaveBeenCalled();
 });
 
+test("o título é ENTRAR NO JOGO · KHEAM", () => {
+  montar({ codigo: "KHEAM" });
+  expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO · KHEAM" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "ESCOLHA O AVATAR" })).toBeDefined();
+  // a barra do topo, sem a tecla do avatar: ainda não há ninguém no jogo
+  expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: /^Menu de/ })).toBeNull();
+});
+
+test("J-06 · no navegador do Instagram aparece o aviso acima de ENTRAR", () => {
+  Object.defineProperty(navigator, "userAgent", { value: UA_INSTAGRAM, configurable: true });
+  montar();
+  const aviso = screen.getByText(AVISO_EMBUTIDO);
+  expect(antes(aviso, teclaEntrar())).toBe(true);
+});
+
+test("J-06 · fora de um navegador embutido, o aviso não aparece", () => {
+  montar();
+  expect(screen.queryByText(AVISO_EMBUTIDO)).toBeNull();
+});
+
+test("J-15 · sem conexão aberta, ENTRAR travada com o motivo", async () => {
+  const { enviar, usuario } = montar({ estado: "reconectando" });
+  await usuario.type(campoNome(), "Ana{Enter}");
+  await usuario.click(teclaEntrar());
+  expect(travada()).toBe(true);
+  expect(
+    screen.getByText("Sem conexão com o servidor", { selector: ".tecla-motivo" }),
+  ).toBeDefined();
+  expect(enviar).not.toHaveBeenCalled();
+});
+
+test("DJ-09 · o erro de nome repetido fica entre o campo e ENTRAR", async () => {
+  const { usuario, responder } = montar();
+  await usuario.type(campoNome(), "Ana");
+  await usuario.click(teclaEntrar());
+  responder({ codigo: "nomeEmUso", n: 1 });
+  const erro = screen.getByText("Já tem alguém com o nome Ana nesse jogo. Escolhe outro nome.");
+  expect(antes(campoNome(), erro)).toBe(true);
+  expect(antes(erro, teclaEntrar())).toBe(true);
+});
+
+// Digitar 21 emojis tecla por tecla leva ~5 s com a suíte inteira rodando: o prazo é folgado.
 test("nome com emoji é contado em grafemas; acima de 20, Até 20 letras", async () => {
   const { usuario } = montar();
   expect(campoNome().maxLength).toBe(400);
@@ -72,7 +126,7 @@ test("nome com emoji é contado em grafemas; acima de 20, Até 20 letras", async
   await usuario.type(campoNome(), "👵🏽".repeat(21));
   expect(travada()).toBe(true);
   expect(screen.getByText("Até 20 letras")).toBeDefined();
-});
+}, 20_000);
 
 test("nome sem caractere visível trava com Esse nome não vale", async () => {
   const { usuario } = montar();
@@ -151,7 +205,10 @@ test("erro limite mostra o aviso e ENTRAR destrava", async () => {
   await usuario.click(teclaEntrar());
   expect(travada()).toBe(true);
   responder(null, { erro: "limite", n: 1 });
-  expect(screen.getByText("Muita gente entrando agora. Tenta de novo em instantes.")).toBeDefined();
+  const aviso = screen.getByText("Muita gente entrando agora. Tenta de novo em instantes.");
+  // DJ-09: entre o campo e ENTRAR, para ENTRAR não sair da primeira tela
+  expect(antes(campoNome(), aviso)).toBe(true);
+  expect(antes(aviso, teclaEntrar())).toBe(true);
   expect(travada()).toBe(false);
 });
 

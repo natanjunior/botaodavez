@@ -39,7 +39,11 @@
   line-height: 1.5;
   color: var(--tinta-suave);
 }
+/* Alvo de toque de 44 px de altura (DJ-17); o `inline-flex` deixa o link na linha da frase. */
 .avatar-credito a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }

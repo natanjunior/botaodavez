@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-test("abre o app e mostra ENTRAR NO JOGO", async ({ page }) => {
+test("abre o app e mostra o card CÓDIGO DO JOGO", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CÓDIGO DO JOGO", exact: true })).toBeVisible();
 });
 
 test("CEN-59 · claro e escuro no app", async ({ page }) => {

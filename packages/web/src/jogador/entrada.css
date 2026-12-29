@@ -1,0 +1,39 @@
+/* Entrada e início do celular (spec R1 §7.4, D-102): ENTRAR na primeira tela (DJ-09). */
+
+/* 12 px entre as peças, como na tela do jogo (DJ-05); a barra do topo já dá o respiro de cima. */
+.entrada {
+  gap: 0.75rem;
+  padding-block-start: 0.25rem;
+}
+
+/* O avatar escolhido e o campo do nome lado a lado; o campo fica com o resto da largura. */
+.entrada-eu {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.entrada-eu > .display {
+  flex: none;
+}
+.entrada-avatar {
+  display: block;
+  padding: 0.125rem;
+}
+.entrada-nome {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* J-06: uma linha de texto acima de ENTRAR, sem caixa, para não empurrar a tecla. */
+.entrada-embutido {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+}
+
+/* O escolhido já está ao lado do nome: no card da grade fica só SORTEAR OUTRO. */
+.entrada-escolha .avatar-atual > .display {
+  display: none;
+}

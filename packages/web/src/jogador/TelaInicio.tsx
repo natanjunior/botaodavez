@@ -1,15 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { BarraTopo } from "./BarraTopo.tsx";
 import { FormularioCodigo } from "./FormularioCodigo.tsx";
 import { TeclaInstalar } from "./TeclaInstalar.tsx";
-import { NOME_PRODUTO } from "./textos.ts";
+import "./jogador.css";
+import "./entrada.css";
 
-/** A rota `/`: só o formulário do código, sem conexão. */
+/** A rota `/`: a barra sem avatar e o card do código, sem conexão (D-102). */
 export function TelaInicio() {
   const navegar = useNavigate();
   return (
-    <main className="jogador">
-      <h1 className="sr-only">{NOME_PRODUTO}</h1>
+    <main className="jogador entrada">
+      <BarraTopo eu={null} />
       {/* sem conexão, sem rodada: recarregar aqui não tira ninguém de nada */}
       <AvisoVersao livre semRodada precisaAtualizar={false} />
       <FormularioCodigo

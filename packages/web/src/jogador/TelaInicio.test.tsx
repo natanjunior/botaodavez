@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { App } from "../App.tsx";
@@ -27,6 +27,18 @@ test("CEN-08 · código em minúsculas destrava e navega para o código normaliz
   expect(entrar.getAttribute("aria-disabled")).toBeNull();
   await usuario.click(entrar);
   await waitFor(() => expect(roteador.state.location.pathname).toBe("/K7M4Q"));
+});
+
+test("o card CÓDIGO DO JOGO tem o campo e ENTRAR e a barra não tem avatar", async () => {
+  render(<App roteador={criarRoteador(createMemoryHistory({ initialEntries: ["/"] }))} />);
+  const titulo = await screen.findByRole("heading", { name: "CÓDIGO DO JOGO" });
+  const card = titulo.closest("section");
+  expect(card).not.toBeNull();
+  const noCard = within(card as HTMLElement);
+  expect(noCard.getByRole("textbox", { name: "Código do jogo" })).toBeDefined();
+  expect(noCard.getByRole("button", { name: "ENTRAR" })).toBeDefined();
+  expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: /^Menu de/ })).toBeNull();
 });
 
 test("a tela de entrar mostra o aviso de versão nova com ATUALIZAR", async () => {

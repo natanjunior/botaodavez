@@ -291,12 +291,11 @@ test("recusa jogoEncerrado na tela de entrar mostra o formulário com Não acham
   expect(screen.queryByText(ERRO_CODIGO)).toBeNull();
 });
 
-test("retrato entrar mostra a tela de entrar com o nome do jogo", async () => {
+test("retrato entrar mostra a tela de entrar com o código do jogo", async () => {
   montar();
   const ws = await abrirConexao();
   receber(ws, ENTRAR);
-  expect(await screen.findByRole("heading", { name: "Natal 2026" })).toBeDefined();
-  expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: `ENTRAR NO JOGO · ${CODIGO}` })).toBeDefined();
   expect(screen.getByRole("textbox", { name: "NOME" })).toBeDefined();
 });
 
@@ -700,7 +699,7 @@ test("CEN-16 · SAIR DO JOGO pede confirmação e manda sair", async () => {
   await usuario.click(within(janela).getByRole("button", { name: "SAIR" }));
   expect(ultimaEnviada(ws)).toEqual({ tipo: "sair" });
   receber(ws, { tipo: "fora", motivo: "saiu", codigo: CODIGO, nomeJogo: "Natal 2026" });
-  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: `ENTRAR NO JOGO · ${CODIGO}` })).toBeDefined();
 });
 
 test("tirado com a janela Sair do jogo? aberta, voltar ao jogo não a reabre", async () => {
@@ -709,7 +708,7 @@ test("tirado com a janela Sair do jogo? aberta, voltar ao jogo não a reabre", a
   expect(screen.getByRole("alertdialog", { name: "Sair do jogo?" })).toBeDefined();
   // a mesa tirou: a tela de entrar no lugar do jogo
   receber(ws, { tipo: "fora", motivo: "removido", codigo: CODIGO, nomeJogo: "Natal 2026" });
-  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: `ENTRAR NO JOGO · ${CODIGO}` })).toBeDefined();
   // pediu de novo e foi aceito na mesma página
   receber(ws, retratoJogo());
   await screen.findByRole("button", { name: "SAIR DO JOGO" });

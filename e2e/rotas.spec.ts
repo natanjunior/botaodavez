@@ -17,7 +17,7 @@ test("rotas abrem por endereço direto", async ({ page }) => {
   ).toBeVisible();
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CÓDIGO DO JOGO", exact: true })).toBeVisible();
 
   const codigo = await criarJogoE2e();
   await page.goto(`/${codigo}`);

@@ -161,12 +161,17 @@ test("recusa do renomear não aparece no formulário de entrar", async () => {
     <TelaEntrar
       cabecalho={{ codigo: "K7M4Q", nomeJogo: "Natal 2026" }}
       motivo="saiu"
-      jogo={{ enviar: vi.fn(() => true), ultimaRecusa: recusa, ultimoErro: null }}
+      jogo={{
+        enviar: vi.fn(() => true),
+        estado: "aberta",
+        ultimaRecusa: recusa,
+        ultimoErro: null,
+      }}
       aoTrocarPessoa={vi.fn()}
       aoJogoEncerrado={vi.fn()}
     />,
   );
-  expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO · K7M4Q" })).toBeDefined();
   expect(screen.queryByText(/Já tem alguém com o nome/)).toBeNull();
 });
 

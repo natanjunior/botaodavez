@@ -25,9 +25,9 @@ const SEM_SESSAO: Sessao = {
 beforeEach(() => sessionStorage.clear());
 afterEach(() => trocarSessaoDaPagina(null));
 
-test("rota / mostra ENTRAR NO JOGO", async () => {
+test("rota / mostra o card CÓDIGO DO JOGO", async () => {
   abrir("/");
-  expect(await screen.findByRole("heading", { name: "ENTRAR NO JOGO" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "CÓDIGO DO JOGO" })).toBeDefined();
   expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
 });
 
