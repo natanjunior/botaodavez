@@ -1,66 +1,217 @@
 /*
- * O telão (T12): paisagem, de 1280×720 a 1920×1080, para a TV e para a tela compartilhada numa
- * videochamada. Só arranjo, no passo de 8 px; a cor é das peças. A letra cresce porque as peças
- * medem pela largura do bloco em que estão: aqui só se dá largura a elas.
+ * O telão (T12, spec §7.6): paisagem, de 1280×720 a 1920×1080, para a TV e para a tela
+ * compartilhada numa videochamada. Chumbo sempre (o `useChumboNaRaiz` põe o tom no `<html>`).
+ *
+ * A escala é uma só: `--u` é 1% da largura num 16:9 e encolhe junto se a tela for mais baixa.
+ * As peças leem as variáveis abaixo e, fora do telão, ficam com o tamanho de sempre (§6.3).
+ * A margem de 5% em cada eixo é a área segura da TV (overscan, DT-09).
  */
 .telao {
+  --u: min(1vw, 1.7778vh);
+  --heroi-tam: clamp(3rem, calc(7 * var(--u)), 9rem);
+  --fase-tam: clamp(2.5rem, calc(5 * var(--u)), 7rem);
+  --codigo-tam: clamp(3rem, calc(6.5 * var(--u)), 8rem);
+  --apoio-tam: clamp(1.25rem, calc(2.2 * var(--u)), 3rem);
+  --vao: calc(2 * var(--u));
+  --lista-linha-borda: max(1px, calc(0.12 * var(--u)));
+  --sinal-borda: max(1px, calc(0.16 * var(--u)));
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--vao);
   box-sizing: border-box;
   width: 100%;
-  min-height: 100vh;
-  max-width: 120rem;
-  margin-inline: auto;
-  padding: 1.5rem 2rem 2rem;
+  height: 100svh;
+  padding: 5vh 5vw;
+  overflow: hidden;
+  background: var(--fundo);
+  color: var(--tinta);
 }
 
-/* O nome do jogo no topo (CEN-03); o som fica no canto, na mesma faixa. */
+/* O nome do jogo no topo (CEN-03); o som e a tela cheia ficam na mesma faixa, à direita. */
+.telao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--vao);
+  min-width: 0;
+}
 .telao-titulo {
+  flex: 1 1 20rem;
   min-width: 0;
   margin: 0;
-  padding-inline-end: 14rem;
   overflow-wrap: anywhere;
   font-family: var(--fonte-rotulo);
-  font-size: clamp(1.5rem, 2.5vw, 3rem);
+  font-size: clamp(1.5rem, calc(3 * var(--u)), 4rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+.telao-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(1.5 * var(--u));
+  margin-inline-start: auto;
+}
+
+/* LIGAR SOM em destaque (DT-10): a tecla laranja grande e o porquê ao lado, no topo da área útil. */
+.telao-ligar-som {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  max-width: min(100%, 52rem);
+}
+.telao-ligar-som .tecla {
+  font-size: clamp(1.25rem, calc(2.2 * var(--u)), 2.75rem);
+}
+.telao-ligar-som p {
+  margin: 0;
+  font-size: clamp(1rem, calc(1.6 * var(--u)), 2rem);
+  line-height: 1.3;
+}
+.telao-tela-cheia .tecla {
+  font-size: clamp(1rem, calc(1.5 * var(--u)), 2rem);
+}
+
+/* Cada fase ocupa o resto da área útil, e uma coisa só domina (o `.telao-heroi`). */
+.telao-fase {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--vao);
+  min-height: 0;
+  min-width: 0;
+}
+.telao-fase-titulo {
+  margin: 0;
+  font-family: var(--fonte-rotulo);
+  font-size: var(--fase-tam);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--segmento);
+}
+
+/* O que domina: a letra herói passa às peças. */
+.telao-heroi {
+  --mensagem-titulo-tam: var(--heroi-tam);
+  --mensagem-tam: var(--apoio-tam);
+  --mensagem-valor-tam: var(--heroi-tam);
+  --mensagem-icone-tam: calc(9 * var(--u));
+  --display-tam: var(--codigo-tam);
+  min-width: 0;
+}
+.telao-heroi .mensagem-grade {
+  padding: calc(2.5 * var(--u)) calc(3 * var(--u));
+  column-gap: calc(3 * var(--u));
+}
+/* O avatar do vencedor grande (DT-04); o tamanho dele vem em px, o mínimo passa por cima. */
+.telao-heroi .mensagem-figura > .avatar {
+  min-width: calc(13 * var(--u));
+  min-height: calc(13 * var(--u));
+}
+.telao-heroi .display-janela {
+  padding-block: calc(0.6 * var(--u));
+}
+.telao-heroi .display-rotulo {
+  font-size: var(--apoio-tam);
+}
+.telao-heroi .lista-nome {
+  font-weight: 700;
+}
+
+/* O que fica pequeno, embaixo do herói. */
+.telao-apoio {
+  margin: 0;
+  font-family: var(--fonte-rotulo);
+  font-size: var(--apoio-tam);
   font-weight: 600;
   line-height: 1.2;
 }
-
-.telao-som {
-  position: absolute;
-  top: 1.5rem;
-  right: 2rem;
+.telao-apoio .display-rotulo {
+  font-size: clamp(0.875rem, calc(1.3 * var(--u)), 1.75rem);
 }
 
-.telao-invalido,
-.telao-carregando {
-  margin: auto;
-  max-width: 40rem;
-  text-align: center;
-  font-size: clamp(1.25rem, 2vw, 2rem);
+/*
+ * As listas do telão, com a letra pela quantidade de gente (`data-faixa`): até 6, 7 a 12, 13 a
+ * 24 e 25 ou mais. O estado do sinal é 0,8 do nome e o avatar 1,4; os nomes sempre (DT-07).
+ */
+.telao-lista {
+  --lista-nome-tam: clamp(1.5rem, calc(3.2 * var(--u)), 4rem);
+  --lista-nome-linha: 1.2;
+  --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
+  --sinal-tam: calc(0.8 * var(--lista-nome-tam));
+  --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
+  --sinal-texto-linha: 1.2;
+  --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
+  --lista-colunas-gap: calc(2 * var(--u));
+  min-width: 0;
+}
+.telao-lista[data-faixa="ate12"] {
+  --lista-nome-tam: clamp(1.375rem, calc(2.4 * var(--u)), 3rem);
+  --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
+  --sinal-tam: calc(0.8 * var(--lista-nome-tam));
+  --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
+  --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
+}
+/* O piso desta faixa (1,25rem) é o que o e2e do CEN-69 confere. */
+.telao-lista[data-faixa="ate24"] {
+  --lista-nome-tam: clamp(1.25rem, calc(1.9 * var(--u)), 2.5rem);
+  --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
+  --sinal-tam: calc(0.8 * var(--lista-nome-tam));
+  --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
+  --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
+}
+.telao-lista[data-faixa="mais"] {
+  --lista-nome-tam: clamp(1.125rem, calc(1.5 * var(--u)), 2rem);
+  --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
+  --sinal-tam: calc(0.8 * var(--lista-nome-tam));
+  --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
+  --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
+}
+.telao-lista .lista-linha {
+  min-height: 0;
+}
+.telao-lista .display-item {
+  padding-block: calc(0.4 * var(--u));
+}
+.telao-lista .display-rotulo {
+  font-size: clamp(0.875rem, calc(1.3 * var(--u)), 1.75rem);
+}
+.telao-lista .lista-frase {
+  font-size: var(--apoio-tam);
+}
+/* Lista em 2 ou 3 colunas: o `DisplayLista` põe o `data-colunas`; aqui só o vão entre elas. */
+.telao-colunas .lista-linhas[data-colunas] .display-item {
+  padding-inline: calc(0.8 * var(--u));
 }
 
-/* Parado: QR e código | jogadores e último vencedor. */
+/* Esperando: endereço, código e QR dominam à esquerda; quem entrou, à direita. */
 .telao-parado {
   display: grid;
-  /* Coluna do QR limitada: a lista ganha largura para duas colunas e cabe em 1280×720. */
-  grid-template-columns: minmax(0, clamp(20rem, 27vw, 30rem)) minmax(0, 1fr);
-  gap: 2rem;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: calc(3 * var(--u));
   align-items: start;
+  min-height: 0;
 }
 .telao-entrada {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
+  gap: calc(1.5 * var(--u));
+  min-width: 0;
 }
 .telao-entrada .qr {
-  width: min(100%, 28rem);
+  /* A altura manda: o QR, o código e o endereço cabem juntos na coluna em 1280×720. */
+  width: min(100%, 38vh);
   box-sizing: border-box;
 }
 .telao-entrada .qr-codigo {
+  width: 100%;
+}
+.telao-entrada .display {
   width: 100%;
 }
 .telao-link {
@@ -68,24 +219,110 @@
   overflow-wrap: anywhere;
   text-align: center;
   font-family: var(--fonte-rotulo);
-  font-size: clamp(1rem, 1.6vw, 1.75rem);
-  font-weight: 600;
+  font-size: clamp(1.5rem, calc(3 * var(--u)), 4rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.telao-camera {
+  margin: 0;
+  text-align: center;
+  font-size: var(--apoio-tam);
 }
 .telao-lado,
 .telao-palco {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--vao);
   min-width: 0;
+  min-height: 0;
+}
+.telao-vencedores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 calc(1 * var(--u));
+  color: var(--tinta-suave, inherit);
 }
 
-/* Fim: o placar | o melhor tempo da noite (sozinho, o placar ocupa tudo). */
-.telao-fim {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(18rem, 26vw, 30rem));
-  gap: 1.5rem;
-  align-items: start;
+/* Rodada: o confronto domina; embaixo, quem já apertou. */
+.telao-confronto {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-rotulo);
+  font-size: var(--heroi-tam);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
 }
-.telao-fim > :only-child {
-  grid-column: 1 / -1;
+
+/* FIM: o campeão em herói, o placar em grade e o melhor tempo numa linha só (DT-15). */
+.telao-campeao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(1.5 * var(--u)) calc(4 * var(--u));
+}
+.telao-campeao-item {
+  display: flex;
+  align-items: center;
+  gap: calc(1.5 * var(--u));
+  min-width: 0;
+}
+.telao-campeao-item > .avatar {
+  min-width: calc(11 * var(--u));
+  min-height: calc(11 * var(--u));
+}
+.telao-campeao-nome {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: var(--heroi-tam);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--dourado);
+}
+.telao-campeao-vitorias {
+  display: block;
+  font-size: var(--apoio-tam);
+  font-weight: 600;
+}
+.telao-melhor {
+  margin: 0;
+  font-size: var(--apoio-tam);
+}
+
+/* O confete passa por baixo dos vidros (DT-19): ele fica no nível 0 e os vidros no 1. */
+.telao-confete {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.telao :is(.display-vidro, .mensagem, .qr) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Carregando, sem conexão, reconectando, versão nova, link inválido e erro: na escala do telão (DT-20). */
+.telao-estado {
+  --mensagem-titulo-tam: var(--fase-tam);
+  --mensagem-tam: var(--apoio-tam);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--vao);
+  margin-inline: auto;
+  width: min(100%, 70rem);
+  text-align: center;
+  font-size: var(--apoio-tam);
+  line-height: 1.3;
+}
+.telao-estado .tecla {
+  font-size: var(--apoio-tam);
+}
+.telao-estado p {
+  margin: 0;
+}
+.telao-aviso {
+  font-size: var(--apoio-tam);
 }
