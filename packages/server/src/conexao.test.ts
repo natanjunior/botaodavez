@@ -82,7 +82,7 @@ describe("reinício (T5)", () => {
     expect(await statusDoUpgrade(s, codigo)).toBe(503);
   });
 
-  it("servidor encerrado e servidor novo na mesma porta: o cliente-ws reconecta sozinho", async () => {
+  it("CEN-67 · servidor encerrado e servidor novo na mesma porta: o cliente-ws reconecta sozinho", async () => {
     const repositorio = criarRepositorioMemoria();
     const primeiro = await subir({ repositorio });
     const codigo = await novoJogo(primeiro);

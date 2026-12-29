@@ -50,8 +50,8 @@ test("título sem CEN", () => {
   assert.deepEqual(cenariosDoTitulo("D-58 · ocultar"), []);
 });
 
-test("CEN fora de 01..66 é erro", () => {
-  for (const segmento of ["CEN-67 · x", "CEN-00 · x", "CEN-46, 67 · x"]) {
+test("CEN fora de 01..68 é erro", () => {
+  for (const segmento of ["CEN-99 · x", "CEN-00 · x", "CEN-46, 99 · x"]) {
     assert.throws(
       () => cenariosDoTitulo(segmento),
       (erro: unknown) => erro instanceof Error && erro.message.includes(segmento),
@@ -80,10 +80,10 @@ test("conferir aponta o que falta por camada", () => {
   assert.ok(!faltam.some((f) => f.id === "CEN-01" && f.camada === "U"));
 });
 
-test("a lista tem os 66 em ordem de id única", () => {
-  assert.equal(CENARIOS.length, 66);
-  assert.equal(new Set(CENARIOS.map((c) => c.id)).size, 66);
-  for (const { id } of CENARIOS) assert.match(id, /^CEN-(0[1-9]|[1-5]\d|6[0-6])$/);
+test("a lista tem os 68 em ordem de id única", () => {
+  assert.equal(CENARIOS.length, 68);
+  assert.equal(new Set(CENARIOS.map((c) => c.id)).size, 68);
+  for (const { id } of CENARIOS) assert.match(id, /^CEN-(0[1-9]|[1-5]\d|6[0-8])$/);
 });
 
 test("spec da vitrine não conta como E", () => {

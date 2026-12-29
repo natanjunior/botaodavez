@@ -72,4 +72,10 @@ export const CENARIOS: readonly Cenario[] = [
   { id: "CEN-58", titulo: "Sem depender da cor", tipo: "E" },
   { id: "CEN-59", titulo: "Claro e escuro", tipo: "E" },
   { id: "CEN-60", titulo: "Tela não apaga", tipo: "E" },
+  {
+    id: "CEN-67",
+    titulo: "Servidor reiniciado com a festa cheia: todos voltam sozinhos",
+    tipo: "U",
+  },
+  { id: "CEN-68", titulo: "Recarregou no meio da rodada: o resultado não espera", tipo: "E" },
 ];
