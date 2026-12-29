@@ -324,7 +324,7 @@ export function BlocoJogo({
       setSemLink(null);
     } else {
       setLinks(null);
-      setSemLink(textoDe(resposta.erro) ?? textoDoErroApi("outro"));
+      setSemLink((resposta.ok ? null : textoDe(resposta.erro)) ?? textoDoErroApi("outro"));
     }
   }, [api, codigo, textoDe]);
 
@@ -339,7 +339,7 @@ export function BlocoJogo({
     if (resposta.ok && typeof resposta.valor.linkJogadores === "string") {
       setLinks(resposta.valor);
     } else {
-      setFalhaNaTroca(textoDe(resposta.erro));
+      setFalhaNaTroca(resposta.ok ? textoDoErroApi("outro") : textoDe(resposta.erro));
       // A resposta pode ter se perdido com a troca já feita: vale o que o servidor disser.
       await ler();
     }
