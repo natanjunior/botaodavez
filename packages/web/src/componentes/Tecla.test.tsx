@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
+import * as foco from "./foco";
 import { type CorTecla, Tecla } from "./Tecla";
 import { TeclaIcone } from "./TeclaIcone";
 import { TextoFixo } from "./TextoFixo";
@@ -40,7 +41,7 @@ test("o clique põe o foco na tecla antes de avisar, sem rolar a página", () =>
   // O evento avulso não foca sozinho, como o toque no Safari.
   fireEvent.click(tecla, { detail: 1 });
   expect(emFoco).toBe(tecla);
-  expect(focar).toHaveBeenCalledWith({ preventScroll: true });
+  expect(focar).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
   focar.mockRestore();
 });
 
@@ -268,4 +269,17 @@ test("texto fixo só lê a opção atual", () => {
   // Texto fora da lista não pode sumir da tela.
   rerender(<TextoFixo opcoes={["ESCALAR", "REMOVER"]} atual="AGUARDE" />);
   expect(lido()).toEqual(["AGUARDE"]);
+});
+
+test("o foco no toque passa pelo focar", () => {
+  const focar = vi.spyOn(foco, "focar");
+  render(<Tecla>SAIR</Tecla>);
+  const tecla = screen.getByRole("button", { name: "SAIR" });
+  fireEvent.click(tecla, { detail: 1 });
+  expect(focar).toHaveBeenCalledWith(tecla);
+  // O Enter num campo clica na tecla de envio (detail 0): o foco fica onde está.
+  focar.mockClear();
+  fireEvent.click(tecla, { detail: 0 });
+  expect(focar).not.toHaveBeenCalled();
+  focar.mockRestore();
 });

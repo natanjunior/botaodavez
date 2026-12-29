@@ -4,6 +4,7 @@ import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { Bloco } from "./Bloco";
 import { Confirmacao } from "./Confirmacao";
+import * as foco from "./foco";
 
 const JOGO = { rotulo: "Nome ou código do jogo", aceitos: ["Natal 2026", "K7M4Q"] };
 
@@ -120,6 +121,16 @@ test("o foco volta a quem abriu", async () => {
   await abrir();
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(document.activeElement).toBe(tecla("ABRIR")));
+});
+
+test("ao fechar, devolve o foco pelo focar", async () => {
+  const focar = vi.spyOn(foco, "focar");
+  render(<Exemplo />);
+  await abrir();
+  await userEvent.keyboard("{Escape}");
+  await waitFor(() => expect(focar).toHaveBeenCalledWith(tecla("ABRIR")));
+  expect(document.activeElement).toBe(tecla("ABRIR"));
+  focar.mockRestore();
 });
 
 function Lista({ nomes: iniciais, semLista }: { nomes: string[]; semLista?: "some" }) {

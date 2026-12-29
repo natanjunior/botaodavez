@@ -1,6 +1,7 @@
 import { type ComponentProps, type MouseEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Campo } from "./Campo";
+import { focar } from "./foco";
 import { TeclaIcone } from "./TeclaIcone";
 import "./CampoTexto.css";
 
@@ -42,7 +43,7 @@ export function CampoTexto({
     // seguinte: num aparelho lento, ele voltaria para o meio do que já foi digitado.
     flushSync(() => setMostrar(!mostrar));
     if (!campo) return;
-    campo.focus({ preventScroll: true });
+    focar(campo);
     campo.setSelectionRange(inicio, fim);
   }
 

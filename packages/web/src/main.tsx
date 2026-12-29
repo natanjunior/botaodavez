@@ -4,10 +4,14 @@ import { createRoot } from "react-dom/client";
 import "./aparelho/instalar.ts";
 import { App } from "./App.tsx";
 import { registrarPwa } from "./aparelho/pwa.ts";
+import { instalarModalidade } from "./componentes/foco.ts";
 import "./estilo/base.css";
 
 const raiz = document.getElementById("root");
 if (!raiz) throw new Error("Elemento #root não encontrado no index.html");
+
+// o aro do foco só para quem navega pelo teclado (`foco.css`)
+instalarModalidade();
 
 createRoot(raiz).render(
   <StrictMode>

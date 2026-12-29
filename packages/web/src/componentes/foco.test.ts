@@ -1,0 +1,50 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { focar, instalarModalidade } from "./foco";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.body.replaceChildren();
+  document.documentElement.removeAttribute("data-modalidade");
+});
+
+test("focar passa preventScroll e focusVisible false", () => {
+  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+  const botao = document.createElement("button");
+  document.body.append(botao);
+  focar(botao);
+  expect(foco).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
+  expect(document.activeElement).toBe(botao);
+});
+
+test("focar ignora null e elemento fora do documento", () => {
+  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+  focar(null);
+  focar(undefined);
+  focar(document.createElement("button"));
+  expect(foco).not.toHaveBeenCalled();
+});
+
+test("Tab põe teclado e pointerdown põe ponteiro no html", () => {
+  const desinstalar = instalarModalidade(document);
+  const html = document.documentElement;
+  expect(html.dataset.modalidade).toBe("ponteiro");
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  expect(html.dataset.modalidade).toBe("teclado");
+  document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(html.dataset.modalidade).toBe("ponteiro");
+  for (const key of ["ArrowDown", "Enter", " ", "Escape", "Home", "End", "PageUp", "PageDown"]) {
+    document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    expect(html.dataset.modalidade, key).toBe("teclado");
+  }
+  desinstalar();
+  document.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+  expect(html.dataset.modalidade).toBe("teclado");
+});
+
+test("letra comum não muda a modalidade", () => {
+  const desinstalar = instalarModalidade(document);
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }));
+  expect(document.documentElement.dataset.modalidade).toBe("ponteiro");
+  desinstalar();
+});

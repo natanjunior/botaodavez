@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, test, vi } from "vitest";
 import { CampoTexto } from "./CampoTexto";
+import * as foco from "./foco";
 
 const descricao = (campo: HTMLElement) =>
   (campo.getAttribute("aria-describedby") ?? "")
@@ -116,4 +117,15 @@ test("sem erro, vale o aria-invalid de quem usa; com erro, é sempre inválido",
   expect(campo.getAttribute("aria-invalid")).toBe("true");
   rerender(<CampoTexto rotulo="Nome" aria-invalid={false} erro="Falta o nome" />);
   expect(campo.getAttribute("aria-invalid")).toBe("true");
+});
+
+test("o foco do campo passa pelo focar", async () => {
+  const focar = vi.spyOn(foco, "focar");
+  render(<Senha />);
+  const campo = screen.getByLabelText<HTMLInputElement>("Senha");
+  await userEvent.type(campo, "peru");
+  await userEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+  expect(focar).toHaveBeenCalledWith(campo);
+  expect(document.activeElement).toBe(campo);
+  focar.mockRestore();
 });
