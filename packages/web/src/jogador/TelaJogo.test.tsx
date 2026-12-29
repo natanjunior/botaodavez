@@ -667,7 +667,7 @@ test("TROCAR NOME travado na rodada com o motivo", async () => {
   );
   const tecla = screen.getByRole("button", { name: "TROCAR NOME" });
   expect(tecla.getAttribute("aria-disabled")).toBe("true");
-  expect(screen.getByText("Dá para trocar depois da rodada")).toBeDefined();
+  expect(screen.getByText("Dá para trocar depois desta rodada")).toBeDefined();
   await usuario.click(tecla);
   expect(blocoTrocar()).toBeNull();
 

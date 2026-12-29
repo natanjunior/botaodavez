@@ -34,7 +34,8 @@ export const SEM_ORDEM = "Ninguém apertou";
 export const SEM_PLACAR = "Ninguém jogou";
 
 export const LIMITE_ENTRADA = "Muita gente entrando agora. Tenta de novo em instantes.";
-export const TROCAR_DEPOIS = "Dá para trocar depois da rodada";
+export const TROCAR_DEPOIS = "Dá para trocar depois desta rodada";
+export const SAIR_DEPOIS = "Dá para sair depois desta rodada";
 export const AGUARDANDO = "Aguardando o organizador aceitar…";
 export const RECUSADO = "O organizador não aceitou sua entrada";
 export const REMOVIDO = "Você saiu do jogo";
@@ -120,6 +121,56 @@ export function apoioEmpate(nomes: string): string {
 export function vitorias(n: number): string {
   return n === 1 ? "1 vitória" : `${n} vitórias`;
 }
+
+/** A barra do topo e o painel do jogador (spec R1 §7). */
+export function menuDe(nome: string): string {
+  return `Menu de ${nome}`;
+}
+export function jogoCodigo(codigo: string): string {
+  return `Jogo ${codigo}`;
+}
+export const SOM = "Som";
+export const FECHAR_MENU = "Fechar menu";
+export const VOLTAR = "VOLTAR";
+export const DICA_SILENCIOSO_IPHONE = "No iPhone, tire do modo silencioso para ouvir.";
+export const ONLINE = "ONLINE";
+export const LUZ_RECONECTANDO = "RECONECTANDO";
+
+/** O card da rodada: quem vai disputar, o meu confronto e o resultado compacto (spec R1 §7.4). */
+export const E_O_RESULTADO = "E O RESULTADO É…";
+
+/** `["Ana", "Pedro", "Bia"]` → `"Ana, Pedro e Bia"`. */
+function emLista(nomes: readonly string[]): string {
+  if (nomes.length <= 1) return nomes.join("");
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes.at(-1)}`;
+}
+/** Até 4 nomes, `"Ana × Pedro vão disputar"`; com 5 ou mais, `"Ana, Pedro e mais 4 vão disputar"`. */
+export function vaoDisputar(nomes: readonly string[]): string {
+  if (nomes.length <= 4) return `${nomes.join(" × ")} vão disputar`;
+  return `${nomes.slice(0, 2).join(", ")} e mais ${nomes.length - 2} vão disputar`;
+}
+/** Até 4 nomes no total, `"Você × Fer × Ana"`; acima, `"Você e mais 5"`. */
+export function confrontoComigo(outros: readonly string[]): string {
+  if (outros.length <= 3) return ["Você", ...outros].join(" × ");
+  return `Você e mais ${outros.length}`;
+}
+/** `"FER VENCEU! 0,254"`. */
+export function venceuCompacto(nome: string, valor: string): string {
+  return `${venceu(nome)} ${valor}`;
+}
+/** `"ANA E PEDRO VENCERAM! 0,300"`. */
+export function venceramCompacto(nomes: readonly string[], valor: string): string {
+  return `${emLista(nomes).toLocaleUpperCase("pt-BR")} VENCERAM! ${valor}`;
+}
+
+/** Fora do app: o navegador embutido (WhatsApp, Instagram) e a entrada pelo código. */
+export const NAVEGADOR_EMBUTIDO =
+  "Abra este link no navegador do celular (Chrome ou Safari) para não perder a sua vez.";
+export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";
+export function entrarNoJogoCodigo(codigo: string): string {
+  return `${ENTRAR_NO_JOGO} · ${codigo}`;
+}
+export const ESCOLHA_O_AVATAR = "ESCOLHA O AVATAR";
 
 export const ACOES_SOM = ["LIGAR SOM", "DESLIGAR SOM"] as const;
 export const ESTADOS_SOM = ["SOM DESLIGADO", "SOM LIGADO"] as const;
