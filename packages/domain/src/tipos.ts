@@ -42,6 +42,13 @@ export type ResultadoRodada = {
   empate: "pendente" | "dividido" | "ignorado" | "desempatado" | null;
 };
 
+/**
+ * Quando a rodada chegou a um escalado (N15, S-05): `primeira` é o `iniciadaEm` (online no
+ * início) ou o primeiro `conectou` depois dele, e nunca muda (o anti-trapaça); `ultima` é o
+ * último `conectou` sem resposta (o prazo).
+ */
+export type Entrega = { primeira: number; ultima: number };
+
 export type Rodada = {
   id: string;
   numero: number;
@@ -53,6 +60,11 @@ export type Rodada = {
   fechadaEm: number | null;
   resultado: ResultadoRodada | null;
   desempateDe: string | null;
+  /**
+   * Por escalado, quando a rodada lhe foi entregue. Só na memória do cérebro (o banco não grava;
+   * a rodada em andamento se perde no reinício, D-18): ausente vale `{}`.
+   */
+  entregas?: Record<string, Entrega>;
 };
 
 export type EstadoJogo = {

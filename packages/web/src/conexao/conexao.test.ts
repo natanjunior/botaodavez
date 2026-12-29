@@ -174,6 +174,27 @@ test("ola assíncrono que falha reconecta", async () => {
   conexao.fechar();
 });
 
+test("reconecta depois de 1012 e de 4408; não reconecta depois de 4400", async () => {
+  const { conexao, ola } = montar();
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(1012);
+  expect(conexao.estado()).toBe("reconectando");
+  await passar(5000);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().fecharDoServidor(4408);
+  expect(conexao.estado()).toBe("reconectando");
+  await passar(5000);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+  WebSocketFalso.ultima().abrir();
+  expect(ola).toHaveBeenCalledTimes(3);
+  WebSocketFalso.ultima().fecharDoServidor(4400);
+  expect(conexao.estado()).toBe("fechada");
+  await passar(120_000);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+});
+
 test.each([4404, 4410, 4400])("%i não reconecta e o estado vira fechada", async (codigo) => {
   const { conexao, estados } = montar();
   await passar();
@@ -385,13 +406,15 @@ test("retomar com a conexão conectando não faz nada", async () => {
 test("retomar sem suspender, em reconectando sem tentativa em curso, reconecta", async () => {
   // O caso do `online`: depois de um 4429 o `partysocket` não tenta nada sozinho. Com o timer da
   // espera atrasado (aba em segundo plano), a espera já acabou no relógio e o retomar não a espera.
-  const { conexao } = montar();
+  // O relógio monotônico anda sozinho; os timers, não.
+  let monotonico = 0;
+  const { conexao } = montar(undefined, undefined, () => monotonico);
   await passar();
   WebSocketFalso.ultima().abrir();
   WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 5000 });
   WebSocketFalso.ultima().fecharDoServidor(4429);
   expect(conexao.estado()).toBe("reconectando");
-  vi.setSystemTime(Date.now() + 6000);
+  monotonico += 6000;
   conexao.retomar();
   await passar();
   expect(WebSocketFalso.instancias).toHaveLength(2);
@@ -682,4 +705,46 @@ test("esperaLimiteAte mostra o fim da espera do 4429 e volta a null", async () =
   WebSocketFalso.ultima().abrir();
   expect(m.conexao.esperaLimiteAte()).toBeNull();
   m.conexao.fechar();
+});
+
+test("o vigia de silêncio e a espera do 4429 usam o relógio monotônico", async () => {
+  const { conexao } = montar();
+  await passar();
+  const primeiro = WebSocketFalso.ultima();
+  primeiro.abrir();
+  // o relógio de parede volta 1 h: nada muda no vigia
+  vi.setSystemTime(Date.now() - 3_600_000);
+  await passar(5999);
+  expect(WebSocketFalso.instancias).toHaveLength(1);
+  await passar(1);
+  await passar(1);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+
+  // nem na espera do 4429
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 3000 });
+  WebSocketFalso.ultima().fecharDoServidor(4429);
+  vi.setSystemTime(Date.now() + 3_600_000);
+  await passar(2999);
+  expect(WebSocketFalso.instancias).toHaveLength(2);
+  await passar(1);
+  await passar(1);
+  expect(WebSocketFalso.instancias).toHaveLength(3);
+  conexao.fechar();
+});
+
+test("esperaLimiteAte devolve relógio de parede", async () => {
+  // o relógio monotônico longe do de parede, como no navegador
+  let monotonico = 50;
+  const { conexao } = montar(undefined, undefined, () => monotonico);
+  await passar();
+  WebSocketFalso.ultima().abrir();
+  WebSocketFalso.ultima().receber({ tipo: "erro", erro: "limite", esperarMs: 3000 });
+  WebSocketFalso.ultima().fecharDoServidor(4429);
+  const ate = conexao.esperaLimiteAte();
+  expect(ate).not.toBeNull();
+  expect(Math.abs((ate ?? 0) - (Date.now() + 3000))).toBeLessThan(5);
+  monotonico += 3000;
+  expect(conexao.esperaLimiteAte()).toBeNull();
+  conexao.fechar();
 });

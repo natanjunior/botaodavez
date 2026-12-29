@@ -1,13 +1,16 @@
+import { criarJogo, participacaoAtual, rodadaEmAndamento } from "@bdv/domain";
 import { describe, expect, it } from "vitest";
 import { criarApi } from "./api.ts";
 import type { VerificarJwt } from "./auth.ts";
 import type { Cerebro } from "./cerebro/cerebro.ts";
+import { clienteFalso, depsFalsas } from "./cerebro/falsos.ts";
 import type { Dependencias } from "./cerebro/tipos.ts";
 import type { Config } from "./config.ts";
 import { criarLimites } from "./limite.ts";
 import { criarLog } from "./log.ts";
+import { criarRepositorioMemoria } from "./persistencia/memoria.ts";
 import type { Repositorio } from "./persistencia/repositorio.ts";
-import type { Salao } from "./salao.ts";
+import { criarSalao, type Salao } from "./salao.ts";
 
 const DONO = "organizador-1";
 const JWT = "jwt-do-dono-nao-pode-ir-para-o-log";
@@ -42,6 +45,7 @@ function montar(obter: Salao["obter"], verificarJwt = verificarPadrao) {
   const salao: Salao = {
     obter,
     aguardarFilas: async () => {},
+    pararRodada: async () => {},
     vivo: () => null,
     esquecer: () => {},
     trocarSegredo: () => {},
@@ -159,5 +163,70 @@ describe("JWT do organizador na API", () => {
     const r = await pedir("GET", "/jogos/K7M4Q/telao");
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ erro: "bancoIndisponivel" });
+  });
+});
+
+describe("apagar (S-11)", () => {
+  it("DELETE com rodada em andamento a deixa parada antes de apagar", async () => {
+    const repositorio = criarRepositorioMemoria();
+    await repositorio.criarJogo({
+      estado: criarJogo({ codigo: "K7M4Q", nome: "Natal" }),
+      organizadorId: DONO,
+      segredoTelao: "s1",
+      agora: 0,
+    });
+    // agendar de verdade: a fila e a espera dela andam sozinhas
+    const deps = depsFalsas({
+      agora: Date.now,
+      agendar: (fn, ms) => {
+        const t = setTimeout(fn, ms);
+        return () => clearTimeout(t);
+      },
+    });
+    const salao = criarSalao({ repositorio, deps, ociosoMs: 600_000 });
+    const obtido = await salao.obter("K7M4Q");
+    if (obtido === null) throw new Error("jogo não carregou");
+    const { cerebro } = obtido;
+    obtido.liberar();
+    const ids = ["ana", "bia"].map((nome) => {
+      const cliente = clienteFalso(nome, deps.relogio);
+      cerebro.entrar(cliente, { papel: "jogador", identidade: `id-${nome}`, organizador: false });
+      cerebro.receber(cliente, {
+        tipo: "pedirEntrada",
+        nome,
+        avatar: { estilo: "fun-emoji", semente: nome },
+      });
+      const atual = participacaoAtual(cerebro.estado(), `id-${nome}`);
+      if (atual === null) throw new Error("sem participação");
+      cerebro.daMesa({ tipo: "aceitar", participacaoId: atual.id });
+      return atual.id;
+    });
+    cerebro.daMesa({ tipo: "escalar", participacaoIds: ids });
+    cerebro.daMesa({ tipo: "jogar", rodadaId: "r1", sorteio: 0.5 });
+    expect(rodadaEmAndamento(cerebro.estado())).not.toBeNull();
+
+    const api = criarApi({
+      salao,
+      repositorio,
+      verificarJwt: verificarPadrao,
+      limites: criarLimites(Date.now),
+      config,
+      log: deps.log,
+      deps,
+    });
+    const r = await api.request(
+      "/jogos/K7M4Q",
+      {
+        method: "DELETE",
+        headers: { authorization: `Bearer ${JWT}`, "content-type": "application/json" },
+        body: JSON.stringify({ confirmacao: "K7M4Q" }),
+      },
+      AMBIENTE_NODE,
+    );
+    expect(r.status).toBe(204);
+    const gravado = await repositorio.carregarJogo("K7M4Q", Date.now());
+    expect(gravado?.apagado).toBe(true);
+    expect(gravado?.estado.rodadas.at(-1)?.estado).toBe("parada");
+    salao.parar();
   });
 });

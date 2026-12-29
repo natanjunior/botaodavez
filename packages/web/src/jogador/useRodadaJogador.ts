@@ -6,6 +6,7 @@ import {
 } from "@bdv/domain";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { abasDaPagina } from "../aparelho/abas.ts";
 import { lerSonda } from "../aparelho/sonda.ts";
 import type { Som } from "../aparelho/sons.ts";
 import type { EstadoBotao } from "../componentes/BotaoRodada.tsx";
@@ -21,6 +22,12 @@ export type RodadaDoJogador = {
   /** `instante` é o `timeStamp` do `pointerdown`, na base do `performance.now()`. */
   apertar(instante: number): void;
 };
+
+/**
+ * Quanto a página recém-aberta fora desta rodada espera as outras abas dizerem que estão
+ * jogando (T6): sem nenhuma ocupada, ela manda `naoApertou` e o resultado não espera por ela.
+ */
+export const ESPERA_OUTRAS_ABAS_MS = 300;
 
 type Timer = ReturnType<typeof setTimeout>;
 type Timers = {
@@ -177,6 +184,32 @@ export function useRodadaJogador(p: {
     return cancelar;
   }, [rodadaId, emAndamento, agendarAmarelo, ficarVerde, cancelar]);
 
+  // T6: a página recém-aberta fora desta rodada não segura o resultado. Se nenhuma outra aba
+  // deste navegador está jogando (D-65), manda `naoApertou` uma vez; a tela continua "fora desta".
+  // Guardada como resposta local: o reenvio da conexão nova e a recusa `respostaDuplicada` (de
+  // outra aba que mandou junto) seguem o caminho de sempre, sem aviso.
+  useEffect(() => {
+    const inicial = atual.current;
+    if (!inicial.foraDesta || !podeMandarForaDesta(inicial)) return;
+    let viva = true;
+    void abasDaPagina()
+      .perguntarOcupada(ESPERA_OUTRAS_ABAS_MS)
+      .then((ocupada) => {
+        const agora = atual.current;
+        if (!viva || ocupada || agora.rodada.id !== rodadaId || !podeMandarForaDesta(agora)) return;
+        const resposta: Resposta = { tipo: "naoApertou" };
+        const local: RespostaLocal = { resposta, confirmada: false, enviadaNaConexao: null };
+        memoriaDe(agora.codigo).respostas.set(rodadaId, local);
+        recusaVista.current = agora.ultimaRecusa?.n ?? 0;
+        if (agora.enviar({ tipo: "responder", rodadaId, resposta }))
+          local.enviadaNaConexao = agora.conexaoN;
+        setVersao((v) => v + 1);
+      });
+    return () => {
+      viva = false;
+    };
+  }, [rodadaId]);
+
   // O servidor vence (§6.6) e a confirmação da resposta local
   const { rodada, ultimaRecusa, conexaoN } = p;
   useEffect(() => {
@@ -278,6 +311,16 @@ const RECUSAS_QUE_CONFIRMAM: ReadonlySet<RecusaContada["codigo"]> = new Set([
   "semRodada",
   "naoEscalado",
 ]);
+
+/** A rodada ainda espera a minha resposta, e esta página não tem nenhuma guardada. */
+function podeMandarForaDesta(p: { codigo: string; rodada: RodadaVisivel; eu: string }): boolean {
+  return (
+    p.rodada.estado === "emAndamento" &&
+    p.rodada.respostas[p.eu] === undefined &&
+    !p.rodada.respondeu.includes(p.eu) &&
+    !memoriaDe(p.codigo).respostas.has(p.rodada.id)
+  );
+}
 
 function deveComecar(p: {
   codigo: string;

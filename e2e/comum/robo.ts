@@ -4,7 +4,11 @@
  */
 import type { MensagemServidor, Resposta, Retrato } from "../../packages/domain/src/index.ts"; // nunca "@bdv/domain" em e2e/
 import { novoSegredo } from "../../packages/server/src/aleatorio.ts";
-import { type ClienteTeste, conectar } from "../../packages/server/src/teste/cliente-ws.ts";
+import {
+  type ClienteTeste,
+  conectar,
+  esperaDoTempo,
+} from "../../packages/server/src/teste/cliente-ws.ts";
 import { ORIGEM_E2E, WS_E2E } from "./constantes.ts";
 
 const PRAZO_PADRAO_MS = 10_000;
@@ -166,6 +170,11 @@ export async function criarRobo(codigo: string, nomeInicial: string): Promise<Ro
         PRAZO_PADRAO_MS,
         "a resposta registrada",
       );
+      // o anti-trapaça (S-05): o tempo só sai depois de chegada + amarelo + ms
+      if (resposta.tipo === "tempo" && cliente !== null) {
+        const espera = esperaDoTempo(cliente, rodadaId, resposta.ms);
+        if (espera > 0) await new Promise((ok) => setTimeout(ok, espera));
+      }
       mandar({ tipo: "responder", rodadaId, resposta });
       await esperado;
     },

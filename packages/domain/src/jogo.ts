@@ -13,6 +13,7 @@ import {
   jogar,
   parar,
   pararRodada,
+  registrarEntrega,
   responder,
   tique,
 } from "./rodada.ts";
@@ -53,8 +54,11 @@ export function reduzir(estado: EstadoJogo, ator: Ator, comando: Comando, agora:
       return tirarDoJogo(estado, comando, agora);
     case "renomear":
       return renomear(estado, idDoJogador(ator), comando);
-    case "conectou":
-      return mudarPresenca(estado, idDoJogador(ator), "online", agora);
+    case "conectou": {
+      const id = idDoJogador(ator);
+      const saida = mudarPresenca(estado, id, "online", agora);
+      return saida.ok ? { ...saida, estado: registrarEntrega(saida.estado, id, agora) } : saida;
+    }
     case "desconectou":
       return mudarPresenca(estado, idDoJogador(ator), "offline", agora);
     case "escalar":

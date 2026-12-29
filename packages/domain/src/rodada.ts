@@ -2,6 +2,7 @@ import { duracaoAmarelo } from "./config.ts";
 import { comRodada, type DoTipo, recusa, rodadaEmAndamento, ultimaRodada } from "./consultas.ts";
 import { calcularResultado } from "./resultado.ts";
 import type {
+  Entrega,
   EstadoJogo,
   Evento,
   Recusa,
@@ -95,6 +96,10 @@ function iniciarRodada(
   // Id de rodada repetido é erro do servidor, que gera um id novo a cada mensagem; o toque
   // duplo (B-06) quem barra é o `rodadaEmAndamento` do `bloqueioJogar`.
   if (estado.rodadas.some((r) => r.id === nova.rodadaId)) return recusa("rodadaFechada");
+  const entregas: Record<string, Entrega> = {};
+  for (const id of nova.escalados)
+    if (estado.participacoes[id]?.presenca === "online")
+      entregas[id] = { primeira: agora, ultima: agora };
   const rodada: Rodada = {
     id: nova.rodadaId,
     numero: estado.rodadas.length + 1,
@@ -106,6 +111,7 @@ function iniciarRodada(
     fechadaEm: null,
     resultado: null,
     desempateDe: nova.desempateDe,
+    entregas,
   };
   return {
     ok: true,
@@ -220,6 +226,47 @@ function tempoValido(resposta: Resposta, limiteVerdeMs: number): boolean {
   return Number.isInteger(resposta.ms) && resposta.ms >= 0 && resposta.ms <= limiteVerdeMs;
 }
 
+/**
+ * Quanto antes do possível um tempo ainda passa (S-05): o relógio da página e o do servidor não
+ * andam juntos ao milissegundo.
+ */
+export const MARGEM_ANTITRAPACA_MS = 150;
+
+/**
+ * Um `tempo` só é possível depois do amarelo inteiro e dos `ms` medidos, contados da primeira
+ * entrega da rodada (S-05). Nunca da última: quem apertou, caiu e reenvia depois de voltar passa.
+ */
+function tempoPossivel(rodada: Rodada, participacaoId: string, resposta: Resposta, agora: number) {
+  if (resposta.tipo !== "tempo") return true;
+  const entrega = rodada.entregas?.[participacaoId];
+  if (entrega === undefined) return false;
+  return agora >= entrega.primeira + rodada.duracaoAmareloMs + resposta.ms - MARGEM_ANTITRAPACA_MS;
+}
+
+/**
+ * O `conectou` de um escalado sem resposta, com a rodada em andamento: a rodada chega a ele agora
+ * (talvez pela primeira vez). A `primeira` só nasce aqui; a `ultima` anda a cada volta (N15).
+ */
+export function registrarEntrega(
+  estado: EstadoJogo,
+  participacaoId: string,
+  agora: number,
+): EstadoJogo {
+  const rodada = rodadaEmAndamento(estado);
+  if (
+    rodada === null ||
+    !rodada.escalados.includes(participacaoId) ||
+    rodada.respostas[participacaoId] !== undefined
+  )
+    return estado;
+  const antes = rodada.entregas?.[participacaoId];
+  const entrega: Entrega = { primeira: antes?.primeira ?? agora, ultima: agora };
+  return comRodada(estado, {
+    ...rodada,
+    entregas: { ...rodada.entregas, [participacaoId]: entrega },
+  });
+}
+
 /** Vale em qualquer presença; a primeira resposta é a que vale (B-03). */
 export function responder(
   estado: EstadoJogo,
@@ -233,6 +280,8 @@ export function responder(
   if (!rodada.escalados.includes(participacaoId)) return recusa("naoEscalado");
   if (rodada.respostas[participacaoId] !== undefined) return recusa("respostaDuplicada");
   if (!tempoValido(comando.resposta, estado.config.limiteVerdeMs))
+    return recusa("respostaInvalida");
+  if (!tempoPossivel(rodada, participacaoId, comando.resposta, agora))
     return recusa("respostaInvalida");
   return { ok: true, ...registrar(estado, rodada, [[participacaoId, comando.resposta]], agora) };
 }
@@ -300,16 +349,21 @@ function prazoDaRodada(estado: EstadoJogo, rodada: Rodada): number {
 }
 
 /**
- * O prazo de cada escalado `online` sem resposta. Quem volta depois do prazo da rodada ganha a
- * folga a partir do `conectou`, para reenviar o que o celular mediu (CEN-37, CEN-39). Os
- * `offline` continuam sendo esperados (C-16b) e ficam de fora.
+ * O prazo de cada escalado `online` sem resposta (RN-20, N15): a janela inteira (amarelo, verde e
+ * folga) contada da última entrega da rodada, nunca antes da trava da rodada. Quem recebeu a
+ * rodada atrasado joga com o tempo todo, e quem caiu depois de recebê-la tem folga para reenviar
+ * o que mediu (CEN-37, CEN-39). Os `offline` continuam sendo esperados (C-16b) e ficam de fora.
  */
 function prazosOnline(estado: EstadoJogo, rodada: Rodada): [string, number][] {
   const prazo = prazoDaRodada(estado, rodada);
+  const { limiteVerdeMs, folgaRodadaMs } = estado.config;
   return rodada.escalados.flatMap((id): [string, number][] => {
     const p = estado.participacoes[id];
     if (rodada.respostas[id] !== undefined || p?.presenca !== "online") return [];
-    return [[id, Math.max(prazo, p.presencaDesde + estado.config.folgaRodadaMs)]];
+    const entrega = rodada.entregas?.[id];
+    if (entrega === undefined) return [[id, prazo]];
+    const janela = entrega.ultima + rodada.duracaoAmareloMs + limiteVerdeMs + folgaRodadaMs;
+    return [[id, Math.max(prazo, janela)]];
   });
 }
 

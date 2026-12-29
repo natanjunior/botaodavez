@@ -225,7 +225,8 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     await expect(ordem(mesa)).toHaveCount(3);
     await expect(tecla(mesa, "JOGAR OUTRA VEZ")).toBeVisible();
 
-    // 7. a Ana recarrega no meio de outra rodada e fica fora dela (CEN-41, D-65)
+    // 7. a Ana recarrega no meio de outra rodada e fica fora dela (CEN-41, D-65), e a página
+    // dela manda NÃO APERTOU sozinha (T6, D-111): o resultado sai assim que os outros tocam
     const amareloAna = noBotao(ana, "ESPERA");
     const toquesDosOutros = [pedro, vo].map((page) =>
       noBotao(page, "JÁ!", { tocar: true, prazoMs: 15_000 }),
@@ -238,30 +239,18 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     await expect(titulo(ana)).toHaveText(FORA_DESTA);
     await expect(ana.getByText("ONLINE", { exact: true })).toBeVisible();
     await Promise.all(toquesDosOutros);
-    await observador.esperar(
-      (r) =>
-        r.rodada?.respostas[idPedro]?.tipo === "tempo" &&
-        r.rodada?.respostas[idVo]?.tipo === "tempo",
-    );
-    // os outros já viram o verde: a Ana, de volta e online, segue sem botão e não manda nada
-    await expect(tecla(ana, "JÁ!")).toHaveCount(0);
-    expect(observador.retrato().rodada?.estado).toBe("emAndamento");
-    expect(observador.retrato().rodada?.respostas[idAna]).toBeUndefined();
-
-    // a rede da Ana cai antes da trava (14,5 s desde o JOGAR): só quem está offline tem FECHAR
-    // SEM, e a trava não corta quem está offline (C-16b), então quem fecha é a mesa (CEN-40)
-    await redeAna.cair();
-    await expect(tecla(mesa, "FECHAR SEM ANA")).toBeVisible({ timeout: PRAZO_PRESENCA_MS });
-    expect(observador.retrato().rodada?.respostas[idAna]).toBeUndefined();
-    await tecla(mesa, "FECHAR SEM ANA").click();
     const terceira = await observador.esperar(
       (r) => r.rodada?.estado === "fechada" && r.rodada.id !== segunda.rodada?.id,
       PRAZO_DA_TRAVA_MS,
     );
+    // a Ana, de volta e online, segue sem botão, e nenhuma tecla FECHAR SEM foi preciso
+    await expect(tecla(ana, "JÁ!")).toHaveCount(0);
     await expect(tecla(mesa, "FECHAR SEM ANA")).toHaveCount(0);
+    expect(terceira.rodada?.respostas[idPedro]?.tipo).toBe("tempo");
+    expect(terceira.rodada?.respostas[idVo]?.tipo).toBe("tempo");
     expect(terceira.rodada?.respostas[idAna]?.tipo).toBe("naoApertou");
     expect(terceira.rodada?.resultado?.vencedores).not.toContain(idAna);
-    // nenhum retrato desde a recarga trouxe uma resposta da Ana além do não apertou do servidor
+    // nenhum retrato desde a recarga trouxe uma resposta da Ana além do não apertou
     for (const r of observador.retratosDesde(marca)) {
       const resposta = r.rodada?.respostas[idAna];
       if (resposta !== undefined) expect(resposta.tipo).toBe("naoApertou");

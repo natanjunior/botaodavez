@@ -22,6 +22,12 @@ export type Abas = {
   assinar(f: () => void): () => void;
   /** Pede às outras abas o estado delas. */
   perguntar(): void;
+  /**
+   * Pergunta e espera: `true` na primeira outra aba que responde ocupada dentro do prazo, senão
+   * `false` (sem `BroadcastChannel`, `false` na hora). Nenhuma mensagem nova no canal: uma aba de
+   * versão antiga responde com o `estado` de sempre.
+   */
+  perguntarOcupada(prazoMs: number): Promise<boolean>;
   /** Avisa que esta aba saiu e solta o canal. */
   fechar(): void;
 };
@@ -52,6 +58,8 @@ export function criarAbas(p: { Canal?: typeof BroadcastChannel; id?: string } = 
   /** O último estado anunciado por cada outra aba. */
   const outras = new Map<string, boolean>();
   const ouvintes = new Set<() => void>();
+  /** Quem espera um `estado` ocupado de outra aba (o `perguntarOcupada`). */
+  const esperandoOcupada = new Set<(ocupada: boolean) => void>();
   let canal: BroadcastChannel | null = null;
   try {
     canal = typeof Canal === "function" ? new Canal(NOME_CANAL) : null;
@@ -86,7 +94,9 @@ export function criarAbas(p: { Canal?: typeof BroadcastChannel; id?: string } = 
         mandar({ tipo: "estado", aba: id, ocupada });
         return;
       case "estado":
-        if (m.aba !== id) mudar(() => outras.set(m.aba, m.ocupada));
+        if (m.aba === id) return;
+        mudar(() => outras.set(m.aba, m.ocupada));
+        if (m.ocupada) for (const f of [...esperandoOcupada]) f(true);
         return;
       case "saiu":
         mudar(() => outras.delete(m.aba));
@@ -119,6 +129,19 @@ export function criarAbas(p: { Canal?: typeof BroadcastChannel; id?: string } = 
     perguntar() {
       mandar({ tipo: "pergunta" });
     },
+    perguntarOcupada(prazoMs) {
+      if (canal === null) return Promise.resolve(false);
+      return new Promise<boolean>((resolver) => {
+        const responder = (ocupada: boolean) => {
+          clearTimeout(prazo);
+          esperandoOcupada.delete(responder);
+          resolver(ocupada);
+        };
+        const prazo = setTimeout(() => responder(false), prazoMs);
+        esperandoOcupada.add(responder);
+        mandar({ tipo: "pergunta" });
+      });
+    },
     fechar() {
       aoSair();
       window.removeEventListener("pagehide", aoSair);
@@ -128,6 +151,7 @@ export function criarAbas(p: { Canal?: typeof BroadcastChannel; id?: string } = 
       canal = null;
       outras.clear();
       ouvintes.clear();
+      for (const f of [...esperandoOcupada]) f(false);
     },
   };
 }

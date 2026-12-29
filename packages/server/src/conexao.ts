@@ -36,6 +36,10 @@ const ESTOUROS_PARA_FECHAR = 3;
 const MAX_PENDENTES = 50;
 /** Até quando o `encerrar` espera o `close` de cada socket derrubado. */
 const PRAZO_ENCERRAR_MS = 2000;
+/** Quanto o `encerrar` espera o aperto do `close(1012)` antes de derrubar o socket. */
+const PRAZO_FECHAR_LIMPO_MS = 500;
+/** Compressão só para quadros a partir de 1 KB (o retrato; S-04). */
+const LIMIAR_COMPRESSAO = 1024;
 
 type Verificacao = { vivo(): void; morto(): void; cancelar(): void };
 
@@ -60,10 +64,16 @@ export function instalarWebSocket(p: {
   const { salao, verificarJwt, limites, config, log, deps } = p;
   const prazoOlaMs = p.tempos?.prazoOlaMs ?? PRAZO_OLA_MS;
   const batidaMs = p.tempos?.batidaMs ?? BATIDA_MS;
-  const wss = new WebSocketServer({ noServer: true, maxPayload: TAMANHO_MAX_QUADRO });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: TAMANHO_MAX_QUADRO,
+    perMessageDeflate: { threshold: LIMIAR_COMPRESSAO },
+  });
   const sockets = new Map<WebSocket, Socket>();
   /** O `encerrar` esperando o último `close`. */
   let aoEsvaziar: (() => void) | null = null;
+  /** Desde o `encerrar`, todo upgrade novo é recusado com 503 antes do 101 (T5). */
+  let encerrando = false;
 
   /** Nenhum destes lança: um erro do socket dentro do `difundir` pularia o `enfileirar`. */
   function enviar(raw: WebSocket, m: MensagemServidor): void {
@@ -356,7 +366,7 @@ export function instalarWebSocket(p: {
         }
         cancelarPrazoOla = deps.agendar(() => {
           cancelarPrazoOla = null;
-          if (fase === "ola") fechar(raw, FECHAMENTO.semOla);
+          if (fase === "ola") fechar(raw, FECHAMENTO.olaAtrasado);
         }, prazoOlaMs);
       },
       onMessage(evt: { data: unknown }) {
@@ -420,6 +430,8 @@ export function instalarWebSocket(p: {
       app.get(
         "/ws/:codigo",
         async (c, next) => {
+          // O servidor está saindo: o cliente vê erro de conexão e tenta de novo até o novo subir.
+          if (encerrando) return c.body(null, 503);
           const origem = c.req.header("origin");
           if (origem === undefined || !config.origens.includes(origem)) return c.body(null, 403);
           await next();
@@ -439,15 +451,22 @@ export function instalarWebSocket(p: {
       );
     },
     /**
-     * Derruba todos os sockets e resolve quando o `close` de cada um já rodou (o `sair` do
-     * cérebro, que enfileira o `desconectou`), ou no prazo. O `close` do `terminate()` só chega
-     * numa volta seguinte do laço: sem esperar, as filas parariam antes de receber a saída.
+     * Marca o encerramento (upgrades novos recebem 503), fecha todos os sockets com
+     * `reiniciando` (1012, o cliente volta sozinho), derruba quem não fechou no prazo curto e
+     * resolve quando o `close` de cada um já rodou (o `sair` do cérebro, que enfileira o
+     * `desconectou`), ou no prazo. O `close` só chega numa volta seguinte do laço: sem esperar,
+     * as filas parariam antes de receber a saída.
      */
     encerrar() {
+      encerrando = true;
       cancelarBatida?.();
       cancelarBatida = null;
-      for (const raw of wss.clients) terminar(raw);
-      for (const s of sockets.values()) terminar(s.raw);
+      const abertos = new Set<WebSocket>([...wss.clients, ...sockets.keys()]);
+      for (const raw of abertos) fechar(raw, FECHAMENTO.reiniciando);
+      if (abertos.size > 0)
+        deps.agendar(() => {
+          for (const raw of abertos) if (raw.readyState !== raw.CLOSED) terminar(raw);
+        }, PRAZO_FECHAR_LIMPO_MS);
       if (sockets.size === 0) return Promise.resolve();
       return new Promise<void>((resolver) => {
         const cancelarPrazo = deps.agendar(() => {

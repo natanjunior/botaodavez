@@ -133,11 +133,11 @@ function statusDoUpgrade(urlWs: string, codigo: string, origin?: string): Promis
 }
 
 describe("aperto de mão", () => {
-  it("sem ola no prazo fecha 4400", async () => {
+  it("sem ola no prazo fecha 4408; ola malformado fecha 4400", async () => {
     const s = await subir({ tempos: { prazoOlaMs: 300, batidaMs: 2500 } });
     const { codigo } = await novoJogo();
     const inicio = Date.now();
-    expect(await abrir(s, codigo, null).fechou).toBe(4400);
+    expect(await abrir(s, codigo, null).fechou).toBe(4408);
     expect(Date.now() - inicio).toBeLessThan(2000);
     // ola fora do schema também
     expect(await abrir(s, codigo, { tipo: "ola", papel: "rei" }).fechou).toBe(4400);
