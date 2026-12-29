@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { SERVIDOR_E2E } from "./e2e/comum/constantes.ts";
+import {
+  ORIGEM_E2E,
+  PORTA_VITRINE_E2E,
+  PORTA_WEB_E2E,
+  SERVIDOR_E2E,
+  VITRINE_E2E,
+} from "./e2e/comum/constantes.ts";
 
 const noCI = Boolean(process.env.CI);
 
@@ -11,7 +17,7 @@ export default defineConfig({
   failOnFlakyTests: noCI,
   reporter: noCI ? [["github"], ["html", { open: "never" }]] : "list",
   // sem service worker no meio do Auth falso e do routeWebSocket; só o e2e/pwa.spec.ts usa "allow"
-  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure", serviceWorkers: "block" },
+  use: { baseURL: ORIGEM_E2E, trace: "retain-on-failure", serviceWorkers: "block" },
   projects: [
     // a mesa e o telão são de tela grande: o celular só roda os `organizador/celular-*`
     {
@@ -56,14 +62,14 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "pnpm --filter @bdv/web preview --port 4173 --strictPort",
-      url: "http://localhost:4173",
+      command: `pnpm --filter @bdv/web preview --port ${PORTA_WEB_E2E} --strictPort`,
+      url: ORIGEM_E2E,
       reuseExistingServer: !noCI,
       env: { BDV_PROXY: SERVIDOR_E2E },
     },
     {
-      command: "pnpm --filter @bdv/web preview:vitrine --port 4174 --strictPort",
-      url: "http://localhost:4174",
+      command: `pnpm --filter @bdv/web preview:vitrine --port ${PORTA_VITRINE_E2E} --strictPort`,
+      url: VITRINE_E2E,
       reuseExistingServer: !noCI,
     },
   ],
