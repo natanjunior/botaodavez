@@ -327,7 +327,11 @@ test.each([
       empate: null,
     },
   });
-  const { tocar, container } = montar({ eu, rodada: r, tela: { tipo: "parada", rodadaId: "r1" } });
+  const { tocar, container } = montar({
+    eu,
+    rodada: r,
+    tela: { tipo: "parada", rodadaId: "r1", escaladoParaProxima: false },
+  });
   expect(naPausa()).toBe(false);
   expect(titulo()).toBe("RODADA PARADA");
   expect(container.querySelector(".mensagem-parada")).not.toBeNull();
@@ -345,7 +349,11 @@ test("CEN-36 · parada: quem não estava escalado não tem botão", () => {
     escalados: ["ana"],
     resultado: { tipo: "parada", vencedores: [], ordem: [], empate: null },
   });
-  montar({ eu: "zeca", rodada: r, tela: { tipo: "parada", rodadaId: "r1" } });
+  montar({
+    eu: "zeca",
+    rodada: r,
+    tela: { tipo: "parada", rodadaId: "r1", escaladoParaProxima: false },
+  });
   expect(titulo()).toBe("RODADA PARADA");
   expect(botao()).toBeNull();
   expect(screen.queryByRole("img", { name: /MEU TEMPO/ })).toBeNull();

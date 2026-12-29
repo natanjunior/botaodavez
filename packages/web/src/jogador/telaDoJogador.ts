@@ -11,12 +11,12 @@ export type Tela =
   | { tipo: "rodada"; rodadaId: string; foraDesta: boolean }
   | { tipo: "espectador"; rodadaId: string }
   | { tipo: "resultado"; rodadaId: string; revelar: boolean; escaladoParaProxima: boolean }
-  | { tipo: "parada"; rodadaId: string }
+  | { tipo: "parada"; rodadaId: string; escaladoParaProxima: boolean }
   | { tipo: "escalado" }
   | { tipo: "sala" }
   | { tipo: "trocarNome" };
 
-type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
+export type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
 /** Qual módulo aparece no celular (spec §6.4). Só lê a memória da página. */
 export function telaDoJogador(e: {
@@ -73,12 +73,14 @@ function telaDoJogo(r: RetratoJogo, m: MemoriaJogo): Tela {
       mesmaEscalacao(escalacao, r.escalacao) &&
       (m.vistasEmAndamento.has(id) || joguei);
     if (vale) {
-      if (rodada.estado === "parada") return { tipo: "parada", rodadaId: id };
+      // D-67, J-14: escalado durante a rodada, no resultado e na parada
+      const escaladoParaProxima = m.escaladoDurante === id && escalado;
+      if (rodada.estado === "parada") return { tipo: "parada", rodadaId: id, escaladoParaProxima };
       return {
         tipo: "resultado",
         rodadaId: id,
         revelar: m.revelar.get(id) ?? false,
-        escaladoParaProxima: m.escaladoDurante === id && escalado,
+        escaladoParaProxima,
       };
     }
   }
