@@ -14,6 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
 import { type Som, type Tocador, trocarTocadorDaPagina } from "../aparelho/sons.ts";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
+import { enderecoVisivel } from "../conexao/endereco.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { TelaTelao } from "./TelaTelao.tsx";
@@ -287,11 +288,10 @@ test("CEN-51 · parado com QR, código, jogadores e o último vencedor", async (
   fazer(quem("pedro"), { tipo: "desconectou" });
   // a escalação mudou depois do resultado: o telão volta ao parado
   escalar(["ana"]);
-  const origem = window.location.origin;
-  expect(screen.getByText(`Entre em ${origem}/${CODIGO}`)).toBeDefined();
-  expect(
-    screen.getByRole("img", { name: `QR code para entrar em ${origem}/${CODIGO}` }),
-  ).toBeDefined();
+  const endereco = enderecoVisivel(`${window.location.origin}/${CODIGO}`);
+  expect(endereco).not.toContain("http");
+  expect(screen.getByText(`Entre em ${endereco}`)).toBeDefined();
+  expect(screen.getByRole("img", { name: `QR code para entrar em ${endereco}` })).toBeDefined();
   expect(screen.getByRole("img", { name: "Código do jogo: K 7 M 4 Q" })).toBeDefined();
   const jogadores = lista("JOGADORES");
   expect(jogadores.textContent).toContain("Ana");

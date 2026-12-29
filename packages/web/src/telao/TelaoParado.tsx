@@ -1,4 +1,5 @@
 import type { Retrato } from "@bdv/domain";
+import { enderecoVisivel } from "../conexao/endereco.ts";
 import { DisplayCodigo } from "../componentes/Display.tsx";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
 import { QrCode } from "../componentes/QrCode.tsx";
@@ -52,9 +53,9 @@ export function TelaoParado({
   return (
     <div className="telao-parado">
       <div className="telao-entrada">
-        <QrCode valor={link} rotulo={qrPara(origem, retrato.codigo)} tamanho={TAMANHO_QR} />
+        <QrCode valor={link} rotulo={qrPara(enderecoVisivel(link))} tamanho={TAMANHO_QR} />
         <DisplayCodigo codigo={retrato.codigo} />
-        <p className="telao-link">{entreEm(origem, retrato.codigo)}</p>
+        <p className="telao-link">{entreEm(enderecoVisivel(link))}</p>
       </div>
       <div className="telao-lado">
         <DisplayLista
