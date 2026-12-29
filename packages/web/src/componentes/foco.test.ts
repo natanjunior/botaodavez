@@ -62,9 +62,9 @@ test("letra comum não muda a modalidade", () => {
   desinstalar();
 });
 
-test("nenhum .focus( fora do foco.ts em jogador, componentes, aparelho e conexao", () => {
+test("nenhum .focus( fora do foco.ts em jogador, organizador, componentes, aparelho e conexao", () => {
   // o `cwd` dos testes é o pacote web (como no `ui.test.ts`); o `.focus(` do próprio `focar` fica
-  const arquivos = globSync("src/{jogador,componentes,aparelho,conexao}/**/*.{ts,tsx}")
+  const arquivos = globSync("src/{jogador,organizador,componentes,aparelho,conexao}/**/*.{ts,tsx}")
     .map((caminho) => caminho.replaceAll("\\", "/"))
     .filter((caminho) => !caminho.includes(".test.") && caminho !== "src/componentes/foco.ts");
   expect(arquivos.length).toBeGreaterThan(50);
