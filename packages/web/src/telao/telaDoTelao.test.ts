@@ -42,7 +42,9 @@ function ver(): Retrato {
 
 /** Aplica o comando no domínio; `olhando` = o telão recebe o retrato dessa mudança. */
 function fazer(ator: Ator, comando: Comando, olhando = true): void {
-  const saida = reduzir(estado, ator, comando, NOITE);
+  // a resposta chega depois do amarelo e do verde: qualquer tempo passa no anti-trapaça (S-05)
+  const agora = comando.tipo === "responder" ? NOITE + 12_400 : NOITE;
+  const saida = reduzir(estado, ator, comando, agora);
   if (!saida.ok) throw new Error(`Recusado: ${JSON.stringify(saida.recusa)}`);
   estado = saida.estado;
   if (olhando) ver();
