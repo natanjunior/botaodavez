@@ -169,10 +169,12 @@ export function CardRodada(p: {
   const [confetesDaRevelacao, setConfetesDaRevelacao] = useState(0);
 
   // Recarregou depois de apertar: o servidor já tem a minha resposta, então não é "fora desta"
-  // (o `ModuloRodada` de hoje só mostrava a mensagem sem resposta minha, §6.4 regra 1).
+  // (o `ModuloRodada` de hoje só mostrava a mensagem sem resposta minha, §6.4 regra 1). O
+  // `naoApertou` não conta: é o que a própria página recém-aberta manda (T6), e a tela continua
+  // "Você ficou fora desta rodada" (§6.4, §7.4, CEN-68).
   const eu = retrato.eu;
-  const respondida =
-    tela.tipo === "rodada" && eu !== null && retrato.rodada?.respostas[eu] !== undefined;
+  const minha = eu !== null ? retrato.rodada?.respostas[eu] : undefined;
+  const respondida = tela.tipo === "rodada" && minha !== undefined && minha.tipo !== "naoApertou";
   const telaDoCard: TelaDoCard =
     tela.tipo === "rodada" && tela.foraDesta && respondida ? { ...tela, foraDesta: false } : tela;
 

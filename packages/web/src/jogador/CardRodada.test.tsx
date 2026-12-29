@@ -397,3 +397,17 @@ test("recarregou depois de apertar não mostra fora desta rodada", () => {
   expect(screen.queryByText("Você ficou fora desta rodada")).toBeNull();
   expect(textoDoBotao()).toBe("APERTOU");
 });
+
+test("fora desta com o naoApertou da própria página no servidor continua fora desta rodada", () => {
+  // a página recém-aberta manda naoApertou (T6) e o servidor projeta de volta: a mensagem fica (CEN-68)
+  chegou();
+  montar(
+    { tipo: "rodada", rodadaId: "r1", foraDesta: true },
+    retrato({
+      escalacao: ["ana", "maria"],
+      rodada: rodada({ respondeu: ["ana"], respostas: { ana: { tipo: "naoApertou" } } }),
+    }),
+  );
+  expect(screen.getByText("Você ficou fora desta rodada")).toBeTruthy();
+  expect(textoDoBotao()).toBe("NÃO APERTOU");
+});
