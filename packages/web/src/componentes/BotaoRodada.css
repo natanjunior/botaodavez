@@ -89,10 +89,11 @@
   --brilho: var(--vermelho-brilho);
   --escuro: var(--vermelho-sombra);
 }
+/* VOCÊ GANHOU! no azul da vitória; as mensagens ("ANA VENCEU!") continuam douradas. */
 .botao-rodada-venceu {
-  --cor: var(--dourado);
-  --brilho: var(--dourado-brilho);
-  --escuro: var(--dourado-sombra);
+  --cor: var(--azul-vitoria);
+  --brilho: var(--azul-vitoria-brilho);
+  --escuro: var(--azul-vitoria-sombra);
 }
 /* Acesa: a tampa inteira brilha, e só a beira escurece um pouco. */
 .botao-rodada:is(

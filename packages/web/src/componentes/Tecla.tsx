@@ -1,7 +1,8 @@
 import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react";
 import "./Tecla.css";
 
-export type CorTecla = "laranja" | "preta" | "cinzaEscura" | "cinzaClara" | "branca";
+/** `perigo`: contorno e texto em `--erro`, sem preenchimento colorido (ENCERRAR JOGO). */
+export type CorTecla = "laranja" | "preta" | "cinzaEscura" | "cinzaClara" | "branca" | "perigo";
 /** 44, 56 e 72 px. */
 export type AlturaTecla = "p" | "m" | "g";
 
@@ -10,6 +11,8 @@ type Aparencia = {
   altura?: AlturaTecla;
   /** Só visual: quem usa define o atributo ARIA (aria-pressed, aria-checked…). */
   pressionada?: boolean;
+  /** Sem relevo e sem a cor da ação, em qualquer cor. A `Tecla` liga sozinha quando trava. */
+  travada?: boolean;
   className?: string;
 };
 
@@ -26,6 +29,7 @@ const CLASSE_COR: Record<CorTecla, string> = {
   cinzaEscura: "tecla-cinza-escura",
   cinzaClara: "tecla-cinza-clara",
   branca: "tecla-branca",
+  perigo: "tecla-perigo",
 };
 
 /**
@@ -36,6 +40,7 @@ export function classesTecla({
   cor = "preta",
   altura = "m",
   pressionada = false,
+  travada = false,
   className,
 }: Aparencia = {}): string {
   return [
@@ -43,6 +48,7 @@ export function classesTecla({
     CLASSE_COR[cor],
     `tecla-${altura}`,
     pressionada && "tecla-pressionada",
+    travada && "tecla-travada",
     className,
   ]
     .filter(Boolean)
@@ -64,6 +70,7 @@ export function Tecla({
   type = "button",
   onClick,
   children,
+  disabled,
   "aria-disabled": ariaDisabled,
   "aria-describedby": descricao,
   ...resto
@@ -91,7 +98,15 @@ export function Tecla({
       <button
         {...resto}
         type={type}
-        className={classesTecla({ cor, altura, pressionada, className })}
+        disabled={disabled}
+        className={classesTecla({
+          cor,
+          altura,
+          pressionada,
+          // Carregando também trava, mas fica com a cara dela (os três pontos).
+          travada: (travada || Boolean(disabled)) && !carregando,
+          className,
+        })}
         aria-disabled={travada || undefined}
         aria-busy={carregando || undefined}
         aria-describedby={[descricao, motivo && idMotivo].filter(Boolean).join(" ") || undefined}

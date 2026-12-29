@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { MANIFESTO } from "../../pwa.config.ts";
 import { cor } from "./corDoToken.ts";
@@ -36,6 +36,38 @@ test("theme-color, manifesto, config dos ícones e SVG do ícone só usam tokens
     // e nada de cor curta (#fff) ou de função (rgb(), hsl()) escapando do teste
     expect(texto.match(/#[0-9a-fA-F]{3,4}\b|\b(?:rgba?|hsla?)\(/g) ?? [], fonte).toEqual([]);
   }
+});
+
+/**
+ * The Rodada Rule: as cores da rodada só aparecem no botão e nos sinais. O confete da vitória
+ * também as usa, e o dourado fica nas mensagens do display ("ANA VENCEU!").
+ */
+const SO_BOTAO_E_SINAIS = ["src/componentes/BotaoRodada.css", "src/componentes/Sinal.css"];
+const E_O_CONFETE = [...SO_BOTAO_E_SINAIS, "src/jogador/Confete.tsx"];
+const CORES_DA_RODADA: readonly { familia: string; podem: readonly string[] }[] = [
+  { familia: "--amarelo", podem: E_O_CONFETE },
+  { familia: "--verde", podem: E_O_CONFETE },
+  { familia: "--vermelho", podem: E_O_CONFETE },
+  { familia: "--azul-vitoria", podem: SO_BOTAO_E_SINAIS },
+  { familia: "--dourado", podem: [...E_O_CONFETE, "src/componentes/DisplayMensagem.css"] },
+];
+
+test("cores da rodada, com o azul da vitória, só no botão e nos sinais", () => {
+  const arquivos = globSync("{src,vitrine}/**/*.{css,ts,tsx}")
+    .map((arquivo) => arquivo.replaceAll("\\", "/"))
+    .filter((arquivo) => !arquivo.includes(".test.") && arquivo !== "src/estilo/tokens.css");
+  expect(arquivos.length).toBeGreaterThan(50);
+  const fora = CORES_DA_RODADA.flatMap(({ familia, podem }) => {
+    const uso = new RegExp(`(?<![\\w-])${familia}(?:-brilho|-sombra)?(?![\\w-])`);
+    return arquivos
+      .filter((arquivo) => !podem.includes(arquivo))
+      .filter((arquivo) => uso.test(readFileSync(arquivo, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")))
+      .map((arquivo) => `${arquivo}: ${familia}`);
+  });
+  expect(fora).toEqual([]);
+  // O azul da vitória existe nos dois corpos e é usado pelo botão.
+  expect(cor("--azul-vitoria", "bege")).toBe(cor("--azul-vitoria", "chumbo"));
+  expect(readFileSync("src/componentes/BotaoRodada.css", "utf8")).toContain("var(--azul-vitoria)");
 });
 
 test("theme-color claro e escuro seguem o fundo", () => {

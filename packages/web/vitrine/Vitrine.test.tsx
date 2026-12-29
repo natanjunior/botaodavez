@@ -82,8 +82,8 @@ test("botão parado fica fora do Tab, mas não do leitor de tela", () => {
   const jogaveis = todos.filter((el) => el.closest("[data-jogavel]"));
   expect(jogaveis.map((el) => el.tabIndex)).toEqual([0]);
   const parados = todos.filter((el) => !jogaveis.includes(el));
-  // Os oito estados e os dois exemplos de encaixe.
-  expect(parados).toHaveLength(10);
+  // Os oito estados, os três apagados e os dois exemplos de encaixe.
+  expect(parados).toHaveLength(13);
   expect(new Set(parados.map((el) => el.tabIndex))).toEqual(new Set([-1]));
   expect(parados.filter((el) => el.closest("[hidden], [inert], [aria-hidden='true']"))).toEqual([]);
 });

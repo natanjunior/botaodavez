@@ -84,10 +84,21 @@
   --tecla-letra: var(--tecla-cinza-escura-tinta);
   --tecla-brilho: rgb(255 255 255 / 0.4);
 }
+/* No chumbo, um degrau abaixo e com menos brilho (DO-06). */
 .tecla-cinza-clara {
-  --tecla-cor: var(--tecla-cinza-clara);
-  --tecla-letra: var(--tecla-cinza-clara-tinta);
-  --tecla-brilho: rgb(255 255 255 / 0.85);
+  --tecla-cor: light-dark(var(--tecla-cinza-clara), var(--tecla-cinza-clara-fundo-chumbo));
+  --tecla-letra: light-dark(var(--tecla-cinza-clara-tinta), var(--tecla-cinza-clara-tinta-chumbo));
+  --tecla-brilho: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.45));
+}
+/* Perigo: a tampa é do plástico do corpo, com contorno e texto em --erro. Nunca cor da rodada. */
+.tecla-perigo {
+  --tecla-cor: var(--corpo);
+  --tecla-letra: var(--erro);
+  --tecla-brilho: var(--realce);
+}
+.tecla-perigo .tecla-tampa {
+  outline: 2px solid var(--erro);
+  outline-offset: -2px;
 }
 .tecla-branca {
   --tecla-cor: var(--tecla-branca);
@@ -108,19 +119,25 @@
     inset 2px 4px 5px rgb(0 0 0 / 0.3);
 }
 
-/* Travada: sem recorte nem relevo, para não parecer só uma tecla de outra cor. */
-.tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+/*
+ * Travada, em qualquer cor: sem recorte nem relevo e sem a cor da ação, num cinza sem brilho.
+ * O motivo continua escrito embaixo.
+ */
+.tecla:is(.tecla-travada, :disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
   background: color-mix(in srgb, var(--recorte) 30%, var(--corpo));
-  color: var(--tinta);
+  color: var(--tecla-travada-tinta);
   cursor: not-allowed;
 }
-.tecla:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .tecla-tampa {
+.tecla:is(.tecla-travada, :disabled, [aria-disabled="true"]):not([aria-busy="true"]) .tecla-tampa {
   transform: none;
-  background: color-mix(in srgb, var(--tecla-cor) 16%, var(--corpo));
+  background: var(--tecla-travada-fundo);
   box-shadow: none;
+  outline: none;
 }
-/* Escolhida e travada: continua afundada, só esmaecida. */
-.tecla.tecla-pressionada:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])
+/* Escolhida e travada: continua afundada, só sem cor. */
+.tecla.tecla-pressionada:is(.tecla-travada, :disabled, [aria-disabled="true"]):not(
+    [aria-busy="true"]
+  )
   .tecla-tampa {
   transform: translateY(var(--tecla-curso));
   box-shadow:

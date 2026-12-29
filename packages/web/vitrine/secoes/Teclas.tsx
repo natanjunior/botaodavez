@@ -94,6 +94,73 @@ function Trocar() {
   );
 }
 
+const CORPOS = [
+  { corpo: "bege", nome: "Bege" },
+  { corpo: "chumbo", nome: "Chumbo" },
+] as const;
+
+/** Uma tecla só, com o nome acessível fixo: o leitor diz "ESCALAR Ana, pressionado". */
+function Escalar({ nome, comeca }: { nome: string; comeca: boolean }) {
+  const [escalado, setEscalado] = useState(comeca);
+  return (
+    <Tecla
+      cor="cinzaClara"
+      pressionada={escalado}
+      aria-pressed={escalado}
+      aria-label={`ESCALAR ${nome}`}
+      onClick={() => setEscalado(!escalado)}
+    >
+      <span aria-hidden="true">{escalado ? "✓ ESCALADO" : "ESCALAR"}</span>
+    </Tecla>
+  );
+}
+
+function NosDoisCorpos() {
+  return (
+    <div className="vt-corpos">
+      {CORPOS.map(({ corpo, nome }) => (
+        <div key={corpo} className="vt-corpo" data-corpo={corpo}>
+          <p className="vt-nome">{nome}</p>
+          <div className="vt-estados">
+            <Estado nome="Travada, laranja">
+              <Tecla cor="laranja" motivo="Falta 1 jogador.">
+                COMEÇAR
+              </Tecla>
+            </Estado>
+            <Estado nome="Travada, preta">
+              <Tecla motivo="Dá para sair depois desta rodada">SAIR DO JOGO</Tecla>
+            </Estado>
+            <Estado nome="Travada, cinza clara">
+              <Tecla cor="cinzaClara" motivo="Dá para trocar depois desta rodada">
+                TROCAR NOME
+              </Tecla>
+            </Estado>
+            <Estado nome="Perigo: contorno e texto em vermelho de erro">
+              <Tecla cor="perigo">ENCERRAR JOGO</Tecla>
+            </Estado>
+            <Estado nome="Alternância solta">
+              <Escalar nome="Ana" comeca={false} />
+            </Estado>
+            <Estado nome="Alternância afundada">
+              <Escalar nome="Pedro" comeca />
+            </Estado>
+            <Estado nome="Cinza clara, ao lado da laranja">
+              <div className="vt-fileira">
+                <Tecla cor="cinzaClara" altura="p">
+                  RENOMEAR
+                </Tecla>
+                <Tecla cor="laranja" altura="p">
+                  ABRIR TELÃO
+                </Tecla>
+              </div>
+            </Estado>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Teclas() {
   return (
     <>
@@ -140,6 +207,10 @@ export function Teclas() {
             </Tecla>
           </Estado>
         </div>
+      </Bloco>
+
+      <Bloco titulo="Travada, perigo e alternância">
+        <NosDoisCorpos />
       </Bloco>
 
       <Bloco titulo="Teclas de ícone">

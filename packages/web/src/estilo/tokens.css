@@ -39,6 +39,7 @@
   --bege-tinta-suave: #423a2e;
   --bege-foco: #8f2b00;
   --bege-erro: #8f1108;
+  --bege-tecla-travada: #a8a59f;
 }
 :root {
   --chumbo-fundo: #2c2e32;
@@ -50,6 +51,7 @@
   --chumbo-tinta-suave: #c9cbce;
   --chumbo-foco: #ff8a4d;
   --chumbo-erro: #ffb0a8;
+  --chumbo-tecla-travada: #46484c;
 }
 
 /*
@@ -71,6 +73,11 @@
   /* Luz na quina de cima e sombra no chão: o relevo de toda peça de plástico. */
   --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
   --sombra: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
+  /* Tecla travada, em qualquer cor: cinza sem brilho e sem relevo, texto com 3:1 ou mais. */
+  --tecla-travada-fundo: light-dark(var(--bege-tecla-travada), var(--chumbo-tecla-travada));
+  --tecla-travada-tinta: var(--tinta-suave);
+  /* O raio do bloco; o shadcn tira dele os outros raios (o @theme abaixo). */
+  --radius: 0.875rem;
 }
 
 /* Iguais nos três corpos. */
@@ -83,6 +90,9 @@
   --tecla-cinza-escura-tinta: #ffffff;
   --tecla-cinza-clara: #c4c2bd;
   --tecla-cinza-clara-tinta: #1f1d1a;
+  /* No chumbo, um degrau abaixo: sem um brilho que grite ao lado da laranja (DO-06). */
+  --tecla-cinza-clara-fundo-chumbo: #9f9c96;
+  --tecla-cinza-clara-tinta-chumbo: #141311;
   --tecla-branca: #f4f1ea;
   --tecla-branca-tinta: #1f1d1a;
   --recorte: #0c0c0d;
@@ -117,8 +127,12 @@
   --vermelho-brilho: #f0483c;
   --vermelho-sombra: #ae1c12;
   --dourado: #f4c430;
+  /* O dourado saiu do botão: fica nas mensagens ("ANA VENCEU!") e no confete. */
   --dourado-brilho: #fde99f;
-  --dourado-sombra: #cb9716;
+  /* VOCÊ GANHOU!: um azul puxado para o anil, longe do --sinal-azul do empate. */
+  --azul-vitoria: #7a8cff;
+  --azul-vitoria-brilho: #c3cbff;
+  --azul-vitoria-sombra: #6072f0;
   --neutro: #6b6d71;
   --neutro-brilho: #7b7d81;
   --neutro-sombra: #5c5e62;
@@ -137,12 +151,34 @@
   --curva-saida: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* O mapa do shadcn: os componentes de base leem os nossos tokens de função, nos dois corpos. */
 @theme inline {
   --color-background: var(--fundo);
   --color-foreground: var(--tinta);
   --color-primary: var(--tecla-laranja);
   --color-primary-foreground: var(--tecla-laranja-tinta);
   --color-border: var(--linha);
-  --color-input: var(--linha);
+  --color-input: var(--rebaixo-borda);
   --color-ring: var(--foco);
+  --color-popover: var(--corpo);
+  --color-popover-foreground: var(--tinta);
+  --color-muted: var(--rebaixo);
+  --color-muted-foreground: var(--tinta-suave);
+  --color-accent: var(--rebaixo);
+  --color-accent-foreground: var(--tinta);
+  --color-destructive: var(--erro);
+  --color-sidebar: var(--corpo);
+  --color-sidebar-foreground: var(--tinta);
+  --color-sidebar-primary: var(--tecla-laranja);
+  --color-sidebar-primary-foreground: var(--tecla-laranja-tinta);
+  --color-sidebar-accent: var(--rebaixo);
+  --color-sidebar-accent-foreground: var(--tinta);
+  --color-sidebar-border: var(--linha);
+  --color-sidebar-ring: var(--foco);
+  /* No Tailwind 4, rounded-md/lg/xl leem estes, e não o --radius. */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--fonte-rotulo);
 }

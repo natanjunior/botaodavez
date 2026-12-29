@@ -15,9 +15,25 @@ export type EstadoBotao =
   | "queimou"
   | "venceu"
   | "perdeu"
-  | "naoApertou";
+  | "naoApertou"
+  // Apagados, fora da minha rodada: sem toque e fora do Tab.
+  | "aguarde"
+  | "assistindo"
+  | "parada";
 
-type NomeSimbolo = "pausa" | "bandeira" | "mao" | "seta" | "certo" | "x" | "estrela" | "relogio";
+type NomeSimbolo =
+  | "pausa"
+  | "bandeira"
+  | "mao"
+  | "seta"
+  | "certo"
+  | "x"
+  | "estrela"
+  | "relogio"
+  | "olho"
+  | "quadrado";
+
+const APAGADOS: ReadonlySet<EstadoBotao> = new Set(["aguarde", "assistindo", "parada"]);
 
 const ESTADOS: Record<EstadoBotao, { texto: string; simbolo: NomeSimbolo }> = {
   espera: { texto: "JÁ VAI COMEÇAR", simbolo: "pausa" },
@@ -28,6 +44,9 @@ const ESTADOS: Record<EstadoBotao, { texto: string; simbolo: NomeSimbolo }> = {
   venceu: { texto: "VOCÊ GANHOU!", simbolo: "estrela" },
   perdeu: { texto: "PERDEU", simbolo: "bandeira" },
   naoApertou: { texto: "NÃO APERTOU", simbolo: "relogio" },
+  aguarde: { texto: "AGUARDE", simbolo: "pausa" },
+  assistindo: { texto: "ASSISTINDO", simbolo: "olho" },
+  parada: { texto: "PARADA", simbolo: "quadrado" },
 };
 
 const TRACO: Record<NomeSimbolo, ReactNode> = {
@@ -63,6 +82,13 @@ const TRACO: Record<NomeSimbolo, ReactNode> = {
       <path d="M12 6.5V12l3.8 2.2" />
     </>
   ),
+  olho: (
+    <>
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+      <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
+    </>
+  ),
+  quadrado: <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" stroke="none" />,
 };
 
 function Simbolo({ nome }: { nome: NomeSimbolo }) {
@@ -120,7 +146,10 @@ export function BotaoRodada({
   estado: EstadoBotao;
   /** Troca o texto padrão do estado. */
   rotulo?: string;
-  /** -1 tira do Tab um botão que só está em exposição; o leitor de tela continua a achá-lo. */
+  /**
+   * -1 tira do Tab um botão que só está em exposição; o leitor de tela continua a achá-lo.
+   * Nos apagados (AGUARDE, ASSISTINDO, PARADA) o padrão já é -1.
+   */
   tabIndex?: number;
   /** Recebe o `timeStamp` do evento, na mesma base do `performance.now()`. */
   onApertar?: (instanteMs: number) => void;
@@ -153,7 +182,7 @@ export function BotaoRodada({
         type="button"
         className={`botao-rodada botao-rodada-${estado}`}
         aria-disabled={!responde}
-        tabIndex={tabIndex}
+        tabIndex={tabIndex ?? (APAGADOS.has(estado) ? -1 : undefined)}
         onPointerDown={aoPressionarPonteiro}
         onKeyDown={aoPressionarTecla}
         onContextMenu={(evento) => evento.preventDefault()}
