@@ -33,9 +33,14 @@ export type Papel = "mesa" | "telao" | "celular";
  * Uma pessoa num contexto novo do `browser` do projeto: o `use` do projeto (`baseURL`,
  * `serviceWorkers: "block"`, tela grande) e, para o celular, o aparelho por cima. A sonda já vem
  * no contexto (antes de qualquer `goto`), para valer também nas páginas que o app abrir; a
- * fixture `fecharContextos` fecha o contexto no fim do teste.
+ * fixture `fecharContextos` fecha o contexto no fim do teste. A pausa da revelação sai encurtada,
+ * a não ser que `sonda.pausaRevelacaoMs` diga outra (o CEN-43 usa a de verdade).
  */
-export async function pessoa(browser: Browser, papel: Papel): Promise<Page> {
+export async function pessoa(
+  browser: Browser,
+  papel: Papel,
+  sonda: { pausaRevelacaoMs?: number } = {},
+): Promise<Page> {
   const info = test.info();
   // `trace` e `defaultBrowserType` são do projeto (e do aparelho), não do contexto
   const { trace: _trace, defaultBrowserType: _tipo, ...uso } = info.project.use;
@@ -52,7 +57,7 @@ export async function pessoa(browser: Browser, papel: Papel): Promise<Page> {
     baseURL: ORIGEM_E2E,
   });
   registrarContexto(contexto);
-  await prepararSondaDoContexto(contexto);
+  await prepararSondaDoContexto(contexto, sonda);
   return contexto.newPage();
 }
 
