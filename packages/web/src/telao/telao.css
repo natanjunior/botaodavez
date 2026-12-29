@@ -350,7 +350,6 @@
   font-size: var(--heroi-tam);
   font-weight: 700;
   line-height: 1.05;
-  color: var(--dourado);
 }
 .telao-campeao-vitorias {
   display: block;
