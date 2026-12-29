@@ -106,6 +106,11 @@
   padding: calc(2.5 * var(--u)) calc(3 * var(--u));
   column-gap: calc(3 * var(--u));
 }
+/* O avatar do campeão no FIM. */
+.telao-campeao-item > .avatar {
+  min-width: calc(11 * var(--u));
+  min-height: calc(11 * var(--u));
+}
 /* O avatar do vencedor grande (DT-04); o tamanho dele vem em px, o mínimo passa por cima. */
 .telao-heroi .mensagem-figura > .avatar {
   min-width: calc(13 * var(--u));
@@ -267,10 +272,6 @@
   align-items: center;
   gap: calc(1.5 * var(--u));
   min-width: 0;
-}
-.telao-campeao-item > .avatar {
-  min-width: calc(11 * var(--u));
-  min-height: calc(11 * var(--u));
 }
 .telao-campeao-nome {
   display: block;

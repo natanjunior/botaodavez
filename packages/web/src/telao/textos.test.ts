@@ -14,6 +14,8 @@ test("naDisputa, jaApertaram e rodadaValendo", () => {
 });
 
 test("nenhum texto do telão tem CAMPEÃ, CAMPEÃO nem CAMPEÕES", () => {
-  const todos = Object.values(textos).map((t) => (typeof t === "function" ? (t as (...a: unknown[]) => string)(2, 3) : t));
+  const todos = Object.values(textos).map((t) =>
+    typeof t === "function" ? (t as (...a: unknown[]) => string)(2, 3) : t,
+  );
   for (const t of todos) expect(String(t)).not.toMatch(/CAMPE(Ã|ÃO|ÕES)/i);
 });
