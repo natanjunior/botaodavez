@@ -82,7 +82,10 @@ export function TeclaEscalar({
     >
       {/* O TextoFixo guarda a largura da mais longa: a tecla não muda de tamanho ao alternar. */}
       <span aria-hidden="true">
-        <TextoFixo opcoes={TEXTOS_ESCALAR} atual={escalado ? TEXTOS_ESCALAR[1] : TEXTOS_ESCALAR[0]} />
+        <TextoFixo
+          opcoes={TEXTOS_ESCALAR}
+          atual={escalado ? TEXTOS_ESCALAR[1] : TEXTOS_ESCALAR[0]}
+        />
       </span>
       <span className="sr-only">{`ESCALAR ${nome}`}</span>
     </Tecla>
