@@ -1,0 +1,10 @@
+/*
+ * Os utilitários do Tailwind da mesa, no CSS do pedaço preguiçoso (`rotasOrganizador-*.css`): as
+ * classes da mesa e dos componentes de base (sidebar, menu, dica). O tema e os tokens vêm por
+ * `@reference` (o `base.css` já os emite no `:root` do CSS inicial); ver o `tema.css`.
+ */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@reference "../estilo/tema.css";
+@reference "../estilo/tokens.css";
+@source ".";
+@source "../componentes/ui";

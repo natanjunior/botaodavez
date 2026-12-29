@@ -3,6 +3,7 @@ import { CREDITOS, ESTILOS_AVATAR, NOME_ESTILO } from "@/componentes/avatar/esti
 import { Tecla } from "@/componentes/Tecla";
 import { abrirRevisao, type Marca } from "./revisao";
 import { type IdSecao, SECOES, Secao } from "./Secao";
+import { Base } from "./secoes/Base";
 import { Botao } from "./secoes/Botao";
 import { Displays } from "./secoes/Displays";
 import { Encaixes } from "./secoes/Encaixes";
@@ -30,6 +31,7 @@ const CONTEUDO: Record<IdSecao, ComponentType> = {
   leitura: parada(Leitura),
   montagem: parada(Montagem),
   encaixes: parada(Encaixes),
+  base: parada(Base),
 };
 
 type Tema = "sistema" | "light" | "dark";

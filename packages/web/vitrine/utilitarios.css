@@ -1,0 +1,9 @@
+/*
+ * Os utilitários do Tailwind da vitrine (outra raiz no Vite, fora do `src`): as classes dela e as
+ * dos componentes de base, que o `base.css` deixa de fora.
+ */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@reference "../src/estilo/tema.css";
+@reference "../src/estilo/tokens.css";
+@source ".";
+@source "../src/componentes/ui";

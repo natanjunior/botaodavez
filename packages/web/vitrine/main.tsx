@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/estilo/base.css";
+import "./utilitarios.css";
 import { Vitrine } from "./Vitrine";
 
 const raiz = document.getElementById("root");

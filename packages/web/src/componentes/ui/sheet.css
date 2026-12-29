@@ -1,0 +1,67 @@
+/*
+ * Entrada e saída do `Sheet` pelos dois lados (painel do celular pela direita, sidebar da mesa
+ * abaixo de 64rem pela esquerda). Por `@keyframes`, nunca por `transition`: o `Presence` do Radix
+ * espera o `animationend` para desmontar, e uma `transition` não seguraria a saída. A duração é a
+ * da janela do `DESIGN.md` (180 ms), com a `--curva-saida`.
+ */
+[data-slot="sheet-overlay"] {
+  background: rgb(0 0 0 / 0.62);
+}
+[data-slot="sheet-overlay"][data-state="open"] {
+  animation: sheet-veu-entrar 180ms var(--curva-saida);
+}
+[data-slot="sheet-overlay"][data-state="closed"] {
+  animation: sheet-veu-sair 180ms var(--curva-saida) forwards;
+}
+
+[data-slot="sheet-content"][data-side="right"][data-state="open"] {
+  animation: sheet-entrar-direita 180ms var(--curva-saida);
+}
+[data-slot="sheet-content"][data-side="right"][data-state="closed"] {
+  animation: sheet-sair-direita 180ms var(--curva-saida) forwards;
+}
+[data-slot="sheet-content"][data-side="left"][data-state="open"] {
+  animation: sheet-entrar-esquerda 180ms var(--curva-saida);
+}
+[data-slot="sheet-content"][data-side="left"][data-state="closed"] {
+  animation: sheet-sair-esquerda 180ms var(--curva-saida) forwards;
+}
+
+@keyframes sheet-veu-entrar {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-veu-sair {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-entrar-direita {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-sair-direita {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sheet-entrar-esquerda {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sheet-sair-esquerda {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Sem animação, o `Presence` desmonta na hora: o painel some inteiro, sem deslizar. */
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-overlay"][data-state],
+  [data-slot="sheet-content"][data-side][data-state] {
+    animation: none;
+  }
+}

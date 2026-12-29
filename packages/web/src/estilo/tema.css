@@ -1,0 +1,29 @@
+/*
+ * O tema do Tailwind, sem utilitários nem `@source`: o `base.css` o importa (seguido do
+ * `tokens.css`), e os CSS dos pedaços preguiçosos (mesa, telão, vitrine, painel) fazem `@reference`
+ * aos dois. Não ao `base.css`: o `@reference` também traz os `@source` do arquivo, e o
+ * `@source not "../componentes/ui"` do inicial tiraria a sidebar do CSS da mesa (conferido no
+ * build), enquanto as fontes do celular entrariam de novo em cada pedaço.
+ *
+ * O tema vai inteiro para o `:root` do CSS inicial (`theme(static)`), usado ou não: os pedaços não
+ * reemitem o tema, então um `p-4` da mesa precisa do `--spacing` já lá (spec R1 §7.2).
+ */
+@import "tailwindcss/theme.css" layer(theme) theme(static);
+
+/*
+ * O que o projeto não usa sai do tema, porque com `theme(static)` tudo iria para o `:root`: a
+ * paleta inteira em oklch, sombras, desfoques e animações (as nossas são em CSS). As cores do
+ * shadcn vêm do mapa do `tokens.css`, que tem de vir **depois** deste arquivo: o `initial` apaga o
+ * que já estava no namespace.
+ */
+@theme {
+  --color-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --perspective-*: initial;
+  --aspect-*: initial;
+  --animate-*: initial;
+}

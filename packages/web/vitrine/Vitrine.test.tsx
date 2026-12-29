@@ -115,6 +115,33 @@ test("CEN-30 · tempo só para quem tem posição, sem sinal e sem repetir", () 
   expect(largo?.parentElement?.querySelector(".lista-valor")).not.toBeNull();
 });
 
+test("a seção base mostra cada componente de base nos dois corpos", () => {
+  render(<Vitrine />);
+  const base = document.getElementById("base");
+  if (!base) throw new Error("sem a seção base");
+  const corpos = [...base.querySelectorAll<HTMLElement>(".vt-corpo")];
+  expect(corpos.map((corpo) => corpo.dataset.corpo)).toEqual(["bege", "chumbo"]);
+  for (const corpo of corpos) {
+    const dentro = within(corpo);
+    expect(dentro.getByRole("button", { name: "ABRIR PELA DIREITA" })).toBeTruthy();
+    expect(dentro.getByRole("button", { name: "ABRIR PELA ESQUERDA" })).toBeTruthy();
+    const chaves = dentro.getAllByRole("switch");
+    expect(chaves.map((chave) => chave.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+    expect(dentro.getByRole("button", { name: "DICA" })).toBeTruthy();
+    expect(dentro.getByRole("button", { name: "MENU" })).toBeTruthy();
+    expect(corpo.querySelector('[data-slot="separator"]')).not.toBeNull();
+    expect(corpo.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
+    expect(dentro.getByLabelText("Nome do jogo")).toBeTruthy();
+    // a sidebar: cabeçalho, três jogos (um atual) e rodapé, e nenhum main a mais
+    const itens = corpo.querySelectorAll('[data-slot="sidebar-menu-button"]');
+    expect(itens).toHaveLength(3);
+    expect(corpo.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    expect(corpo.querySelector('[data-slot="sidebar-header"]')).not.toBeNull();
+    expect(corpo.querySelector('[data-slot="sidebar-footer"]')).not.toBeNull();
+  }
+  expect(document.querySelectorAll("main")).toHaveLength(1);
+});
+
 test("Pontos aparece uma vez, no topo da coluna, e o leitor de tela o ouve em cada linha", () => {
   render(<Vitrine />);
   const lista = document.querySelector('#montagem ul[aria-label="Pontos"]');

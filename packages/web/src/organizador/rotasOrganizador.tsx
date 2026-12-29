@@ -13,6 +13,8 @@ import { sessaoDaPagina } from "./sessaoDaPagina.ts";
 import { TelaJogos } from "./TelaJogos.tsx";
 import { TelaMesa } from "./TelaMesa.tsx";
 import { JOGO_NAO_EXISTE } from "./textos.ts";
+// os utilitários do Tailwind da mesa saem no CSS deste pedaço, não no inicial
+import "./utilitarios.css";
 
 const rotaMesa = getRouteApi("/mesa/$codigo");
 

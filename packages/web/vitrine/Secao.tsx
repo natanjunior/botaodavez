@@ -46,6 +46,11 @@ export const SECOES = [
     "As peças montadas: o display diz quem é, e as teclas no fim da linha agem sobre ele. Toque na lixeira e em Apagar jogo para ver as janelas.",
   ],
   ["encaixes", "Exemplos de encaixe", "Não são telas: mostram que as peças combinam."],
+  [
+    "base",
+    "Componentes de base",
+    "O comportamento vem do shadcn/ui (foco, teclado, leitor de tela) e o visual, dos nossos tokens. Abra o painel pelos dois lados, ligue a chave, pare na DICA e abra o MENU.",
+  ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
 

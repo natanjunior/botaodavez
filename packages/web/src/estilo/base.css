@@ -1,12 +1,27 @@
-@import "tailwindcss";
+/* O tema do Tailwind (com o corte, ver o `tema.css`) e, depois dele, os tokens e as variantes. */
+@import "./tema.css";
 @import "./tokens.css";
+@import "tailwindcss/preflight.css" layer(base);
 @import "@fontsource/barlow-semi-condensed/latin-400.css";
 @import "@fontsource/barlow-semi-condensed/latin-500.css";
 @import "@fontsource/barlow-semi-condensed/latin-600.css";
 @import "@fontsource/dseg7-classic/700.css";
 @import "@fontsource/dseg14-classic/700.css";
-/* A vitrine tem outra raiz no Vite: sem isto as classes de src/ não são geradas. */
-@source "..";
+
+/*
+ * Os utilitários do CSS inicial saem só das fontes do celular e das peças. Os componentes de base
+ * (`componentes/ui`, que têm a sidebar e o menu da mesa) e o painel do celular geram os deles no
+ * CSS do próprio pedaço preguiçoso.
+ */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../jogador";
+@source "../componentes";
+@source "../conexao";
+@source "../aparelho";
+@source "../App.tsx";
+@source "../rotas.tsx";
+@source not "../componentes/ui";
+@source not "../jogador/PainelJogador.tsx";
 
 html {
   /* Respeita o tamanho de letra escolhido no navegador. */

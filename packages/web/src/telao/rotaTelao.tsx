@@ -7,6 +7,8 @@ import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { TelaTelao } from "./TelaTelao.tsx";
+// os utilitários do Tailwind do telão saem no CSS deste pedaço, não no inicial
+import "./utilitarios.css";
 
 const rotaTelao = getRouteApi("/t/$codigo");
 

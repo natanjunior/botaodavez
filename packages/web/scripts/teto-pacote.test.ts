@@ -1,6 +1,10 @@
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { medirPacoteInicial, TETO_PACOTE_INICIAL_BYTES } from "./teto-pacote.ts";
+import {
+  conferirCssInicial,
+  medirPacoteInicial,
+  TETO_PACOTE_INICIAL_BYTES,
+} from "./teto-pacote.ts";
 
 /** Cada arquivo falso repete o próprio nome: o tamanho comprimido muda de um para outro. */
 const conteudo = (caminho: string) => Buffer.from(caminho.repeat(50));
@@ -36,5 +40,36 @@ describe("teto do pacote inicial", () => {
 
   it("o teto é 180000", () => {
     expect(TETO_PACOTE_INICIAL_BYTES).toBe(180_000);
+  });
+});
+
+/** Um `index-*.css` do celular de hoje, em miniatura: tema no `:root` e classes do jogador. */
+const CSS_DO_CELULAR =
+  ":root,:host{--spacing:.25rem;--radius-lg:var(--radius);--text-sm:.875rem}" +
+  ".flex{display:flex}.p-4{padding:calc(var(--spacing)*4)}.jogador{display:grid}";
+
+describe("conferirCssInicial", () => {
+  it("CSS sem --spacing no :root é problema", () => {
+    const semSpacing = CSS_DO_CELULAR.replace("--spacing:.25rem;", "");
+    expect(conferirCssInicial(semSpacing)).toHaveLength(1);
+    // no :root, não numa classe qualquer
+    expect(conferirCssInicial(`${semSpacing}.x{--spacing:1px}`)).toHaveLength(1);
+  });
+
+  it("CSS com --sidebar-width ou bg-sidebar é problema", () => {
+    expect(conferirCssInicial(`${CSS_DO_CELULAR}.a{--sidebar-width:16rem}`)).toHaveLength(1);
+    expect(conferirCssInicial(`${CSS_DO_CELULAR}.bg-sidebar{background:red}`)).toHaveLength(1);
+    expect(
+      conferirCssInicial(`${CSS_DO_CELULAR}.w-\\(--sidebar-width\\){width:var(--sidebar-width)}`),
+    ).toHaveLength(1);
+  });
+
+  it("CSS com .painel-jogador ou w-[80%] é problema", () => {
+    expect(conferirCssInicial(`${CSS_DO_CELULAR}.painel-jogador{display:flex}`)).toHaveLength(1);
+    expect(conferirCssInicial(`${CSS_DO_CELULAR}.w-\\[80\\%\\]{width:80%}`)).toHaveLength(1);
+  });
+
+  it("CSS do celular de hoje não tem problema", () => {
+    expect(conferirCssInicial(CSS_DO_CELULAR)).toEqual([]);
   });
 });

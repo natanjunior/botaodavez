@@ -1,0 +1,8 @@
+/*
+ * Os utilitários do Tailwind do telão, no CSS do pedaço preguiçoso (`rotaTelao-*.css`). Sem o
+ * `componentes/ui`: o telão não usa componente de base, e as classes da sidebar viriam junto.
+ */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@reference "../estilo/tema.css";
+@reference "../estilo/tokens.css";
+@source ".";
