@@ -15,7 +15,14 @@ import {
 import { PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
 import { controlarRede, type ModoRede, type Rede } from "../comum/rede.ts";
-import { esperarVerde, linhaDoCard, reconectando, tecla, titulo } from "../comum/seletores.ts";
+import {
+  esperarVerde,
+  linhaDoCard,
+  minhaLinha,
+  reconectando,
+  tecla,
+  titulo,
+} from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -166,12 +173,12 @@ test("CEN-41 · recarregar no meio é fora desta rodada e o celular só manda N�
   );
   await expect(tecla(ana, "JÁ!")).toHaveCount(0);
   expect((await lerSonda(ana)).respostas).toBe(0);
-  // sem outra aba jogando, a página recém-aberta manda NÃO APERTOU (T6): nenhum tempo
+  // sem outra aba jogando, a página recém-aberta manda NÃO APERTOU (T6): nenhum tempo. A rodada
+  // fecha quando o verde do Pedro acaba (ele não toca), e a Ana vê NÃO APERTOU na linha dela
   await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "naoApertou");
-  expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
-
-  await mesa.parar();
-  await expect(linhaDoCard(ana)).toHaveText("RODADA PARADA");
+  await mesa.esperar((r) => r.rodada?.estado === "fechada", 15_000);
+  await expect(minhaLinha(ana)).toContainText("NÃO APERTOU");
+  expect((await lerSonda(ana)).respostas).toBe(0);
   mesa.fechar();
 });
 
