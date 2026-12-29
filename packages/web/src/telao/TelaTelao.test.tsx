@@ -22,6 +22,7 @@ import { TelaTelao } from "./TelaTelao.tsx";
 const CODIGO = "K7M4Q";
 const SEGREDO = "abcdefghijklmnopqrstuv"; // 22 caracteres base64url
 const LINK_INVALIDO = "Esse link de telão não vale mais. Peça o link novo na mesa.";
+const TELAO_SEM_SOM = "O telão está sem som. Clique para ouvir o rufar e a vitória.";
 const PAUSA_MS = 1500;
 const NOITE = new Date(2026, 11, 24, 22, 0).getTime();
 
@@ -228,8 +229,8 @@ test("manda o ola do telão com o segredo", async () => {
   expect(WebSocketFalso.ultima().url).toContain(`/ws/${CODIGO}`);
 });
 
-test("4404, 4410 e 4400 mostram o link inválido", async () => {
-  for (const codigo of [FECHAMENTO.naoExiste, FECHAMENTO.apagado, FECHAMENTO.semOla]) {
+test("4404 e 4410 mostram o link inválido", async () => {
+  for (const codigo of [FECHAMENTO.naoExiste, FECHAMENTO.apagado]) {
     WebSocketFalso.instancias = [];
     esquecerMemorias();
     jogoCom(["ana", "pedro"]);
@@ -239,6 +240,15 @@ test("4404, 4410 e 4400 mostram o link inválido", async () => {
     expect(screen.queryByRole("heading", { level: 1, name: "Natal 2026" })).toBeNull();
     document.body.innerHTML = "";
   }
+});
+
+test("4400 mostra Algo deu errado com RECARREGAR", async () => {
+  jogoCom(["ana", "pedro"]);
+  await abrirTelao();
+  act(() => WebSocketFalso.ultima().fecharDoServidor(FECHAMENTO.semOla));
+  expect(await screen.findByText("Algo deu errado. Recarrega a página.")).toBeDefined();
+  expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
+  expect(screen.queryByText(LINK_INVALIDO)).toBeNull();
 });
 
 test("depois do link inválido, o link novo na mesma aba reabre a conexão com o segredo novo", async () => {
@@ -477,13 +487,50 @@ test("nada no empate pendente, no ninguém, na parada e no verde", async () => {
   expect(sonda.confetes).toBe(0);
 });
 
-test("LIGAR SOM até liberado, depois a tecla de mudo", async () => {
+test("DT-10 · sem som liberado, LIGAR SOM grande com o texto; some ao liberar", async () => {
   jogoCom(["ana", "pedro"]);
   const usuario = await abrirTelao();
   const ligar = screen.getByRole("button", { name: "LIGAR SOM" });
-  expect(ligar.className).toContain("tecla-cinza-clara");
+  expect(ligar.className).toContain("tecla-laranja");
+  expect(ligar.closest(".telao-ligar-som")).not.toBeNull();
+  expect(screen.getByText(TELAO_SEM_SOM)).toBeDefined();
   await usuario.click(ligar);
   expect(await screen.findByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
+  expect(screen.queryByText(TELAO_SEM_SOM)).toBeNull();
+  expect(document.querySelector(".telao-ligar-som")).toBeNull();
+});
+
+test("TELA CHEIA chama requestFullscreen e some em tela cheia", async () => {
+  const html = document.documentElement as unknown as { requestFullscreen?: unknown };
+  let cheia: Element | null = null;
+  Object.defineProperty(document, "fullscreenElement", { get: () => cheia, configurable: true });
+  const pedir = vi.fn(async () => {
+    cheia = document.documentElement;
+    document.dispatchEvent(new Event("fullscreenchange"));
+  });
+  html.requestFullscreen = pedir;
+  try {
+    jogoCom(["ana", "pedro"]);
+    const usuario = await abrirTelao();
+    await usuario.click(screen.getByRole("button", { name: "TELA CHEIA" }));
+    expect(pedir).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "TELA CHEIA" })).toBeNull());
+    act(() => {
+      cheia = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    expect(screen.getByRole("button", { name: "TELA CHEIA" })).toBeDefined();
+  } finally {
+    delete html.requestFullscreen;
+    delete (document as { fullscreenElement?: unknown }).fullscreenElement;
+  }
+});
+
+test("sem a Fullscreen API, TELA CHEIA não aparece", async () => {
+  expect(typeof document.documentElement.requestFullscreen).not.toBe("function");
+  jogoCom(["ana", "pedro"]);
+  await abrirTelao();
+  expect(screen.queryByRole("button", { name: "TELA CHEIA" })).toBeNull();
 });
 
 test("um gesto fora da tecla que libera o áudio também troca a tecla", async () => {

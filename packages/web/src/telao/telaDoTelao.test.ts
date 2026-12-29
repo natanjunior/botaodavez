@@ -112,11 +112,12 @@ describe("telaDoTelao", () => {
     expect(tela()).toEqual({ tipo: "parado" });
   });
 
-  it("4404, 4410 e 4400 são linkInvalido", () => {
+  it("O-12 · 4400 é erroPrograma; 4404 e 4410 são link inválido", () => {
     jogoCom(["ana", "pedro"]);
     abrirTelao();
-    for (const fechamento of [FECHAMENTO.naoExiste, FECHAMENTO.apagado, FECHAMENTO.semOla])
+    for (const fechamento of [FECHAMENTO.naoExiste, FECHAMENTO.apagado])
       expect(tela({ fechamento })).toEqual({ tipo: "linkInvalido" });
+    expect(tela({ fechamento: FECHAMENTO.semOla })).toEqual({ tipo: "erroPrograma" });
     // Os que reconectam mantêm o último retrato.
     expect(tela({ fechamento: FECHAMENTO.limite })).toEqual({ tipo: "parado" });
   });
