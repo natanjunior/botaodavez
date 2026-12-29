@@ -37,9 +37,13 @@ export function TelaoRodada({ retrato }: { retrato: RetratoJogo }) {
   return (
     <div className="telao-fase">
       <h2 className="telao-fase-titulo">{rodadaValendo(rodada.numero)}</h2>
-      <p className="telao-confronto telao-heroi">{confronto}</p>
-      <p className="telao-apoio">{jaApertaram(apertaram, rodada.escalados.length)}</p>
-      <ListaDoTelao rotulo={JOGADORES} itens={itens} vazio={SEM_JOGADORES} />
+      <div className="telao-linha">
+        <p className="telao-confronto telao-heroi">{confronto}</p>
+        <p className="telao-apoio">{jaApertaram(apertaram, rodada.escalados.length)}</p>
+      </div>
+      <div className="telao-apoio">
+        <ListaDoTelao rotulo={JOGADORES} itens={itens} vazio={SEM_JOGADORES} />
+      </div>
     </div>
   );
 }

@@ -22,21 +22,30 @@ export function TelaoFim({ retrato }: { retrato: Extract<Retrato, { tipo: "fim" 
   );
   const primeiro = campeoes[0];
   return (
-    <div className="telao-fase">
-      <h2 className="telao-fase-titulo">{FIM_MAIS_VITORIAS}</h2>
-      {primeiro !== undefined && (
-        <div className="telao-heroi telao-campeao">
-          <div className="telao-campeao-item">
-            {campeoes.map((c) => (
-              <Avatar key={c.participacaoId} dados={c.avatar} tamanho={AVATAR_CAMPEAO} />
-            ))}
-            <p>
-              <span className="telao-campeao-nome">{juntarNomes(campeoes.map((c) => c.nome))}</span>
-              <span className="telao-campeao-vitorias">{vitorias(primeiro.vitorias)}</span>
-            </p>
+    <div className="telao-fim">
+      <div className="telao-fim-lado">
+        <h2 className="telao-fase-titulo">{FIM_MAIS_VITORIAS}</h2>
+        {primeiro !== undefined && (
+          <div className="telao-heroi telao-campeao">
+            <div className="telao-campeao-item">
+              {campeoes.map((c) => (
+                <Avatar key={c.participacaoId} dados={c.avatar} tamanho={AVATAR_CAMPEAO} />
+              ))}
+              <p>
+                <span className="telao-campeao-nome">
+                  {juntarNomes(campeoes.map((c) => c.nome))}
+                </span>
+                <span className="telao-campeao-vitorias">{vitorias(primeiro.vitorias)}</span>
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        {melhor !== null && (
+          <p className="telao-melhor telao-apoio">
+            {`${MELHOR_DA_NOITE} · ${melhor.nome} · ${emSegundos(melhor.ms)}`}
+          </p>
+        )}
+      </div>
       <ListaDoTelao
         rotulo={PLACAR}
         itens={retrato.placar.map((l, i) => ({
@@ -48,11 +57,6 @@ export function TelaoFim({ retrato }: { retrato: Extract<Retrato, { tipo: "fim" 
         }))}
         vazio={SEM_PLACAR}
       />
-      {melhor !== null && (
-        <p className="telao-melhor telao-apoio">
-          {`${MELHOR_DA_NOITE} · ${melhor.nome} · ${emSegundos(melhor.ms)}`}
-        </p>
-      )}
     </div>
   );
 }

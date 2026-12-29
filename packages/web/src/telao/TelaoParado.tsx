@@ -20,10 +20,13 @@ export function faixaDaLista(n: number): FaixaLista {
   return "mais";
 }
 
-/** Nomes sempre (DT-07): acima de 12, 2 colunas; acima de 24, 3 (spec §7.6). */
+/**
+ * Nomes sempre (DT-07): até 6, uma coluna; até 16, duas; acima, três. No máximo 8 linhas por
+ * coluna até 24 jogadores: 12 linhas não cabem em 1280×720 com o último vencedor embaixo.
+ */
 export function colunasDaLista(n: number): 1 | 2 | 3 {
-  if (n > 24) return 3;
-  if (n > 12) return 2;
+  if (n > 16) return 3;
+  if (n > 6) return 2;
   return 1;
 }
 
