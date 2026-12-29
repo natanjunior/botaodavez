@@ -21,6 +21,7 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "../componentes/ui/sidebar.tsx";
 import { NOME_PRODUTO, SEM_CONEXAO_COMPUTADOR } from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos, type ErroApi, type JogoDaLista } from "./api.ts";
@@ -58,6 +59,8 @@ function emOrdem(jogos: readonly JogoDaLista[]): JogoDaLista[] {
 export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null; api?: ApiJogos }) {
   const apiJogos = useMemo(() => api ?? criarApiJogos({ sessao: sessaoDaPagina() }), [api]);
   const navegar = useNavigate();
+  // na janela estreita a sidebar é um painel: escolher ou criar um jogo o fecha
+  const { setOpenMobile } = useSidebar();
   const estado = useSessao();
   const online = useOnline();
   /** `null`: a lista ainda não chegou. */
@@ -134,6 +137,7 @@ export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null;
     setCriando(false);
     if (resposta.ok) {
       void ler();
+      setOpenMobile(false);
       void navegar({ to: "/mesa/$codigo", params: { codigo: resposta.valor.codigo } });
       return;
     }
@@ -210,6 +214,7 @@ export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null;
                         params={{ codigo: jogo.codigo }}
                         aria-current={atual ? "page" : undefined}
                         className="sidebar-jogo-link"
+                        onClick={() => setOpenMobile(false)}
                       >
                         <span className="sidebar-jogo-nome">{jogo.nome}</span>
                         <span className="sidebar-jogo-detalhe">
@@ -217,7 +222,8 @@ export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null;
                         </span>
                       </Link>
                     </SidebarMenuButton>
-                    <DropdownMenu>
+                    {/* sem `modal`: o modal esconde o `#root` do leitor de tela com o foco ainda nele */}
+                    <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
                         <SidebarMenuAction
                           className="sidebar-jogo-mais"

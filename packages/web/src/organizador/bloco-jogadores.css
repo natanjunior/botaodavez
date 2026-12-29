@@ -43,3 +43,12 @@
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
+/* O nome acessível da ESCALAR, fora da vista (o texto à vista é o aria-hidden ao lado). */
+.jogador-escalar-nome {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -111,13 +111,16 @@ export function BlocoJogadores({
                         className="jogador-escalar"
                         pressionada={linha.escalado}
                         aria-pressed={linha.escalado}
-                        aria-label={escalarNome(linha.nome)}
                         motivo={motivo}
                         onClick={() => escalar.mudar(linha.id, !linha.escalado)}
                       >
+                        {/* O nome fica ESCALAR <nome> nos dois estados (o estado é o aria-pressed),
+                            pelo conteúdo e não por aria-label: o texto à vista muda para ✓ ESCALADO
+                            e um aria-label diferente dele seria um nome que não está na tela */}
                         <span aria-hidden="true">
                           {linha.escalado ? ESCALADO_TECLA : TECLA_ESCALAR}
                         </span>
+                        <span className="jogador-escalar-nome">{escalarNome(linha.nome)}</span>
                       </Tecla>
                       <button
                         type="button"

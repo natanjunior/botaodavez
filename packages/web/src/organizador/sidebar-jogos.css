@@ -93,8 +93,16 @@
   color: var(--tinta-suave);
   font-size: 0.875rem;
 }
-.sidebar-jogo[data-encerrado] .sidebar-jogo-link {
-  opacity: 0.7;
+/* Encerrado em tinta suave, sem opacidade: sobre o rebaixo (hover, aberto) a tinta suave não tem
+   contraste, então ali tudo volta à tinta. */
+.sidebar-jogo[data-encerrado] .sidebar-jogo-nome {
+  color: var(--tinta-suave);
+}
+.sidebar-jogo-link:hover .sidebar-jogo-nome,
+.sidebar-jogo-link:hover .sidebar-jogo-detalhe,
+.sidebar-jogo-link[aria-current="page"] .sidebar-jogo-nome,
+.sidebar-jogo-link[aria-current="page"] .sidebar-jogo-detalhe {
+  color: var(--tinta);
 }
 .sidebar-jogo-mais {
   top: 0.25rem;

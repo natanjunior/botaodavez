@@ -242,11 +242,15 @@ test("ESCALAR é uma tecla só com aria-pressed e vira ✓ ESCALADO", async () =
   expect(
     within(linhaAna)
       .getAllByRole("button")
-      .map((b) => b.textContent),
+      .map((b) => b.querySelector("[aria-hidden='true']")?.textContent ?? b.textContent),
   ).toEqual(["ESCALAR", "TIRAR DO JOGO"]);
   expect(tecla("ESCALAR Ana").getAttribute("aria-pressed")).toBe("false");
   expect(tecla("ESCALAR Pedro").getAttribute("aria-pressed")).toBe("true");
-  expect(tecla("ESCALAR Pedro").textContent).toBe("✓ ESCALADO");
+  expect(tecla("ESCALAR Pedro").querySelector("[aria-hidden='true']")?.textContent).toBe(
+    "✓ ESCALADO",
+  );
+  // o nome vem do conteúdo, sem aria-label diferente do texto à vista
+  expect(tecla("ESCALAR Pedro").hasAttribute("aria-label")).toBe(false);
 });
 
 test("o nome acessível fica ESCALAR Ana nos dois estados e o texto à vista é aria-hidden", async () => {
