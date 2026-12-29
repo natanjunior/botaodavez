@@ -61,20 +61,36 @@ afterEach(() => {
 });
 
 describe("criarApiJogos", () => {
+  it("linkTelao e trocarLinkTelao devolvem link e linkJogadores", async () => {
+    const corpo = { link: "http://web.teste/t/K7M4Q#s", linkJogadores: "http://web.teste/K7M4Q" };
+    const { api } = montar([
+      { status: 200, corpo },
+      { status: 200, corpo },
+    ]);
+    expect(await api.linkTelao("K7M4Q")).toEqual({ ok: true, valor: corpo });
+    expect(await api.trocarLinkTelao("K7M4Q")).toEqual({ ok: true, valor: corpo });
+  });
+
+  it("resposta sem linkJogadores é erro outro", async () => {
+    const { api } = montar([{ status: 200, corpo: { link: "http://web.teste/t/K7M4Q#s" } }]);
+    expect(await api.linkTelao("K7M4Q")).toEqual({ ok: false, erro: "outro" });
+  });
+
   it("o JWT vai no cabeçalho Authorization e nunca na URL", async () => {
     const link = "http://web.teste/t/K7M4Q#segredo";
     const { api, chamadas } = montar([
       { status: 200, corpo: [] },
       { status: 201, corpo: { codigo: "K7M4Q", nome: "Ceia", linkTelao: link } },
       { status: 204 },
-      { status: 200, corpo: { link } },
-      { status: 200, corpo: { link } },
+      { status: 200, corpo: { link, linkJogadores: "http://web.teste/K7M4Q" } },
+      { status: 200, corpo: { link, linkJogadores: "http://web.teste/K7M4Q" } },
     ]);
     await api.listar();
     expect(await api.criar()).toEqual({ ok: true, valor: { codigo: "K7M4Q", nome: "Ceia" } });
     await api.apagar("K7M4Q", "Ceia");
-    expect(await api.linkTelao("K7M4Q")).toEqual({ ok: true, valor: link });
-    expect(await api.trocarLinkTelao("K7M4Q")).toEqual({ ok: true, valor: link });
+    const links = { link, linkJogadores: "http://web.teste/K7M4Q" };
+    expect(await api.linkTelao("K7M4Q")).toEqual({ ok: true, valor: links });
+    expect(await api.trocarLinkTelao("K7M4Q")).toEqual({ ok: true, valor: links });
 
     expect(chamadas.map((c) => [c.metodo, c.url])).toEqual([
       ["GET", `${BASE}/api/jogos`],

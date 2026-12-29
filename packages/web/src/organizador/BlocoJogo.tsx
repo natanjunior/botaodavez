@@ -189,7 +189,7 @@ function Telao({ codigo, api }: { codigo: string; api: ApiJogos }) {
 
   const ler = useCallback(async () => {
     const resposta = await api.linkTelao(codigo);
-    setLink(resposta.ok ? resposta.valor : null);
+    setLink(resposta.ok ? resposta.valor.link : null);
     setSemLink(resposta.ok ? null : textoDe(resposta.erro));
   }, [api, codigo, textoDe]);
 
@@ -204,7 +204,7 @@ function Telao({ codigo, api }: { codigo: string; api: ApiJogos }) {
     fecharCampo();
     const resposta = await api.trocarLinkTelao(codigo);
     if (resposta.ok) {
-      setLink(resposta.valor);
+      setLink(resposta.valor.link);
     } else {
       setFalhaNaTroca(textoDe(resposta.erro));
       // A resposta pode ter se perdido com a troca já feita: vale o que o servidor disser.

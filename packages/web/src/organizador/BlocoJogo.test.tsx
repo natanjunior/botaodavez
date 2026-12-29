@@ -29,8 +29,14 @@ function apiFalsa(parcial: Partial<ApiJogos> = {}): ApiJogos {
     listar: vi.fn(nunca),
     criar: vi.fn(nunca),
     apagar: vi.fn(nunca),
-    linkTelao: vi.fn(async () => ({ ok: true as const, valor: LINK })),
-    trocarLinkTelao: vi.fn(async () => ({ ok: true as const, valor: LINK_NOVO })),
+    linkTelao: vi.fn(async () => ({
+      ok: true as const,
+      valor: { link: LINK, linkJogadores: `${ORIGEM}/K7M4Q` },
+    })),
+    trocarLinkTelao: vi.fn(async () => ({
+      ok: true as const,
+      valor: { link: LINK_NOVO, linkJogadores: `${ORIGEM}/K7M4Q` },
+    })),
     ...parcial,
   };
 }
@@ -270,8 +276,8 @@ test("TROCAR que falha mostra o erro e relê o link que vale", async () => {
   const abrir = vi.spyOn(window, "open").mockReturnValue(null);
   const linkTelao = vi
     .fn<ApiJogos["linkTelao"]>()
-    .mockResolvedValueOnce({ ok: true, valor: LINK })
-    .mockResolvedValue({ ok: true, valor: LINK_NOVO });
+    .mockResolvedValueOnce({ ok: true, valor: { link: LINK, linkJogadores: `${ORIGEM}/K7M4Q` } })
+    .mockResolvedValue({ ok: true, valor: { link: LINK_NOVO, linkJogadores: `${ORIGEM}/K7M4Q` } });
   await montar({
     api: apiFalsa({
       linkTelao,

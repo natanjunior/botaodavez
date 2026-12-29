@@ -30,7 +30,11 @@ const AMBIENTE_NODE = { incoming: { socket: { remoteAddress: "10.0.0.1" } } };
 const verificarPadrao: VerificarJwt = async (jwt) =>
   jwt === JWT ? { ok: true, sub: DONO } : { ok: false, motivo: "invalido" };
 
-function montar(obter: Salao["obter"], verificarJwt = verificarPadrao) {
+function montar(
+  obter: Salao["obter"],
+  verificarJwt = verificarPadrao,
+  repositorio: Partial<Repositorio> = {},
+) {
   const linhas: string[] = [];
   const deps: Dependencias = {
     agora: Date.now,
@@ -50,7 +54,7 @@ function montar(obter: Salao["obter"], verificarJwt = verificarPadrao) {
   };
   const api = criarApi({
     salao,
-    repositorio: {} as Repositorio,
+    repositorio: repositorio as Repositorio,
     verificarJwt,
     limites: criarLimites(Date.now),
     config,
@@ -159,5 +163,28 @@ describe("JWT do organizador na API", () => {
     const r = await pedir("GET", "/jogos/K7M4Q/telao");
     expect(r.status).toBe(503);
     expect(await r.json()).toEqual({ erro: "bancoIndisponivel" });
+  });
+});
+
+describe("links do telão e dos jogadores", () => {
+  it("GET e POST do telão devolvem linkJogadores do URL_WEB", async () => {
+    const obter: Salao["obter"] = async () => ({
+      cerebro: { codigo: "K7M4Q" } as unknown as Cerebro,
+      organizadorId: DONO,
+      segredoTelao: "segredo-do-telao",
+      liberar: () => {},
+    });
+    const { pedir } = montar(obter, verificarPadrao, { trocarSegredoTelao: async () => {} });
+    const lido = await pedir("GET", "/jogos/K7M4Q/telao");
+    expect(lido.status).toBe(200);
+    expect(await lido.json()).toEqual({
+      link: "http://web.teste/t/K7M4Q#segredo-do-telao",
+      linkJogadores: "http://web.teste/K7M4Q",
+    });
+    const trocado = await pedir("POST", "/jogos/K7M4Q/telao");
+    expect(trocado.status).toBe(200);
+    const corpo = (await trocado.json()) as { link: string; linkJogadores: string };
+    expect(corpo.linkJogadores).toBe("http://web.teste/K7M4Q");
+    expect(corpo.link).toMatch(/^http:\/\/web\.teste\/t\/K7M4Q#/);
   });
 });
