@@ -168,7 +168,9 @@ test("a janela cabe em 320×640, com o campo e as duas teclas", async ({ page })
   await abrir(page);
   await page.locator("#montagem").getByRole("button", { name: "APAGAR JOGO" }).click();
   const janela = page.getByRole("alertdialog");
-  await expect(janela).toContainText("Isso apaga as 40 rodadas para sempre");
+  await expect(janela).toContainText(
+    "O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer",
+  );
   const medida = await janela.evaluate((el) => {
     const { left, right, top, bottom } = el.getBoundingClientRect();
     return { left, right, top, bottom, sobra: el.scrollWidth - el.clientWidth };

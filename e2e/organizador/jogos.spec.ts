@@ -126,7 +126,7 @@ test("CEN-55 · apagar pela lista com a confirmação digitada, e o telão abert
     .click();
   const janela = page.getByRole("alertdialog");
   await expect(
-    janela.getByText("Esse jogo ainda não tem rodadas. Ele some para sempre.", { exact: true }),
+    janela.getByText("Esse jogo ainda não tem rodadas. Ele sai da sua lista.", { exact: true }),
   ).toBeVisible();
   // travada até digitar o nome ou o código
   const apagar = janela.getByRole("button", { name: "APAGAR", exact: true });

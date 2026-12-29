@@ -151,9 +151,9 @@ test("texto errado deixa APAGAR travada", async () => {
 });
 
 test.each([
-  [40, "Isso apaga as 40 rodadas para sempre."],
-  [1, "Isso apaga a única rodada para sempre."],
-  [0, "Esse jogo ainda não tem rodadas. Ele some para sempre."],
+  [40, "O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer."],
+  [1, "O jogo e a única rodada saem da sua lista. Não dá para desfazer."],
+  [0, "Esse jogo ainda não tem rodadas. Ele sai da sua lista."],
 ])("D-76 · as três consequências pelo número de rodadas (%i)", async (rodadas, texto) => {
   const { usuario } = await comJogos(jogo({ rodadas }));
   await usuario.click(lixeira());

@@ -188,10 +188,10 @@ export function perguntaApagar(nome: string): string {
 
 /** A consequência pelo número de rodadas (D-76). */
 export function consequenciaDeApagar(rodadas: number): string {
-  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele some para sempre.";
+  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele sai da sua lista.";
   return rodadas === 1
-    ? "Isso apaga a única rodada para sempre."
-    : `Isso apaga as ${rodadas} rodadas para sempre.`;
+    ? "O jogo e a única rodada saem da sua lista. Não dá para desfazer."
+    : `O jogo e as ${rodadas} rodadas saem da sua lista. Não dá para desfazer.`;
 }
 
 // Mesa: bloco JOGO
@@ -226,3 +226,51 @@ export function consequenciaDeEncerrar(rodadaEmAndamento: boolean): string {
     "Os celulares e o telão mostram o FIM DE JOGO, e ninguém mais entra. Isso não dá para desfazer.";
   return rodadaEmAndamento ? `${base} A rodada em andamento para sem vencedor.` : base;
 }
+
+// R1 · L2: sidebar, coluna JOGO, RODADA e JOGADORES
+export const ESCOLHA_UM_JOGO = "Escolha um jogo ou crie um novo.";
+
+/** "aberto · 5 rodadas" · "aberto · 1 rodada" · "encerrado". */
+export function estadoDoJogo(j: { encerrado: boolean; rodadas: number }): string {
+  if (j.encerrado) return "encerrado";
+  return `aberto · ${j.rodadas === 1 ? "1 rodada" : `${j.rodadas} rodadas`}`;
+}
+
+/** O nome do ⋯ de cada jogo da sidebar. */
+export function maisOpcoesDe(nome: string): string {
+  return `Mais opções de ${nome}`;
+}
+
+export const SAIR_DA_CONTA = {
+  titulo: "Sair da conta neste aparelho?",
+  consequencia: "Os jogos continuam. Para voltar, entre com e-mail e senha.",
+  confirmar: "SAIR",
+} as const;
+
+export const COPIAR_CODIGO = "COPIAR CÓDIGO";
+export const BAIXAR_QR_CODE = "BAIXAR QR CODE";
+export const TENTAR_DE_NOVO = "TENTAR DE NOVO";
+
+export const TECLA_ESCALAR = "ESCALAR";
+export const ESCALADO_TECLA = "✓ ESCALADO";
+
+/** O nome acessível fixo da tecla de alternância: "ESCALAR Ana" (M15). */
+export function escalarNome(nome: string): string {
+  return `${TECLA_ESCALAR} ${nome}`;
+}
+
+export const TIRAR_DO_JOGO = "TIRAR DO JOGO";
+export const PROXIMA_RODADA_ROTULO = "PRÓXIMA RODADA";
+
+/** O apoio da RODADA quando sobram menos de 2 online na escalação (O-01). */
+export function escalacaoOffline(nomes: readonly string[]): string {
+  if (nomes.length === 1) {
+    return `${juntarNomes(nomes)} está offline. Espere a volta ou troque os jogadores.`;
+  }
+  return `${juntarNomes(nomes)} estão offline. Espere eles voltarem ou troque os jogadores.`;
+}
+
+export const DICA_ATALHO_ESPACO = "Atalho: barra de espaço";
+export const DICA_ATALHO_ESC = "Atalho: Esc";
+
+export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
