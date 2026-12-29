@@ -1,5 +1,4 @@
 import { type ReactNode, useState } from "react";
-import { AcaoEstado } from "@/componentes/AcaoEstado";
 import { AjusteNumero } from "@/componentes/AjusteNumero";
 import { EscolhaAvatar } from "@/componentes/avatar/EscolhaAvatar";
 import type { DadosAvatar } from "@/componentes/avatar/estilos";
@@ -8,6 +7,7 @@ import { CampoCodigo } from "@/componentes/CampoCodigo";
 import { CampoTexto } from "@/componentes/CampoTexto";
 import { Opcoes } from "@/componentes/Opcoes";
 import { Tecla } from "@/componentes/Tecla";
+import { Switch } from "@/componentes/ui/switch";
 
 const SEM_JOGO = "Não achamos esse jogo. Confere o código?";
 const nada = () => {};
@@ -51,19 +51,52 @@ function Estado({ nome, children }: { nome: string; children: ReactNode }) {
   );
 }
 
-export const ESCALAR = {
-  acoes: ["ESCALAR", "REMOVER"],
-  estados: ["NÃO ESCALADO", "ESCALADO"],
-} as const;
-const LIGAR = { acoes: ["LIGAR", "DESLIGAR"], estados: ["DESLIGADO", "LIGADO"] } as const;
+/**
+ * A tecla de alternância (D-98): o nome fica "ESCALAR <nome>" nos dois estados, pelo conteúdo, e o
+ * estado é o `aria-pressed`; afundada, a vista diz "✓ ESCALADO".
+ */
+export function TeclaEscalar({
+  nome,
+  escalado,
+  onMudar,
+  disabled,
+  motivo,
+}: {
+  nome: string;
+  escalado: boolean;
+  onMudar: (escalado: boolean) => void;
+  disabled?: boolean | undefined;
+  motivo?: string | undefined;
+}) {
+  return (
+    <Tecla
+      cor="cinzaClara"
+      pressionada={escalado}
+      aria-pressed={escalado}
+      disabled={disabled}
+      motivo={motivo}
+      onClick={() => onMudar(!escalado)}
+    >
+      <span aria-hidden="true">{escalado ? "✓ ESCALADO" : "ESCALAR"}</span>
+      <span className="sr-only">{`ESCALAR ${nome}`}</span>
+    </Tecla>
+  );
+}
 
 function Escalar() {
   const [escalado, setEscalado] = useState(false);
-  return <AcaoEstado {...ESCALAR} contexto="Ana" ligado={escalado} onMudar={setEscalado} />;
+  return <TeclaEscalar nome="Ana" escalado={escalado} onMudar={setEscalado} />;
 }
+
+/** A chave liga/desliga, com o rótulo ao lado (o som do celular e do telão). */
 function LigarSom() {
   const [som, setSom] = useState(true);
-  return <AcaoEstado {...LIGAR} contexto="som" ligado={som} onMudar={setSom} />;
+  return (
+    <div className="vt-linha">
+      <label htmlFor="vt-chave-som">Som</label>
+      <Switch id="vt-chave-som" checked={som} onCheckedChange={setSom} />
+    </div>
+  );
 }
 
 /** Os quatro modos da RN-32. */
@@ -150,29 +183,28 @@ export function Entradas() {
         </div>
       </Bloco>
 
-      <Bloco titulo="Ação e estado">
+      <Bloco titulo="Alternância">
         <div className="vt-estados vt-largos">
-          <Estado nome="Desligada: aperte para ligar">
+          <Estado nome="Tecla de alternância: aperte para escalar">
             <div data-amostra="acao">
               <Escalar />
             </div>
           </Estado>
-          <Estado nome="Ligada: a tecla fica pressionada">
+          <Estado nome="Chave liga/desliga">
             <div data-amostra="acao">
               <LigarSom />
             </div>
           </Estado>
           <Estado nome="Travada, com o motivo">
-            <AcaoEstado
-              {...ESCALAR}
-              contexto="Pedro"
-              ligado={false}
+            <TeclaEscalar
+              nome="Pedro"
+              escalado={false}
               onMudar={nada}
               motivo="Pedro está offline"
             />
           </Estado>
-          <Estado nome="Ligada e travada">
-            <AcaoEstado {...ESCALAR} contexto="Vó Maria" ligado onMudar={nada} disabled />
+          <Estado nome="Afundada e travada">
+            <TeclaEscalar nome="Vó Maria" escalado onMudar={nada} disabled />
           </Estado>
         </div>
       </Bloco>

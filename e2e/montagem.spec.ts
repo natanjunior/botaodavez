@@ -201,7 +201,7 @@ test("letra do sistema em 200%: nada vaza do vidro nem da linha", async ({ page 
   await page.addStyleTag({ content: "html { font-size: 32px }" });
   const cortadas = await page
     .locator("#montagem")
-    .locator(".linha-acao, .display-vidro, .linha-teclas, .tecla, .acao-estado, .acao-etiqueta")
+    .locator(".linha-acao, .display-vidro, .linha-teclas, .tecla")
     .evaluateAll((els) =>
       els
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -255,7 +255,7 @@ test("CEN-19 · tirar do jogo some com a linha, e o foco continua na lista", asy
   await page.getByRole("alertdialog").getByRole("button", { name: "TIRAR" }).click();
   await expect(lista.getByRole("listitem")).toHaveCount(antes - 1);
   // A primeira tecla da lista que sobrou.
-  await expect(lista.getByRole("button", { name: "REMOVER Pedro", exact: true })).toBeFocused();
+  await expect(lista.getByRole("button", { name: "ESCALAR Pedro", exact: true })).toBeFocused();
 });
 
 test("sem erro de acessibilidade com a janela aberta", async ({ page }) => {

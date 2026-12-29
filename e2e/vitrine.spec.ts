@@ -159,7 +159,7 @@ for (const width of [390, 320])
     const cortados = await page
       .locator(
         ".tecla, .tecla-tampa, .campo-entrada, .codigo, .codigo-casa, .ajuste, select, textarea, " +
-          ".acao-estado, .acao-etiqueta, .campo-rotulo, .display-rotulo, .divisao-rotulo, .bloco-titulo, " +
+          ".campo-rotulo, .display-rotulo, .divisao-rotulo, .bloco-titulo, " +
           ".linha-rotulo, .sinal, .luz, .aviso, .mensagem, .bloco",
       )
       .evaluateAll((els) =>

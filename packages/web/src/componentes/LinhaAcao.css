@@ -77,10 +77,6 @@
 .linha-teclas > .tecla:not(.tecla-quadrada) {
   flex: 1 1 auto;
 }
-/* Estreito demais para o par em linha: a etiqueta desce, e a tecla seguinte continua ao lado. */
-.linha-teclas > .acao-estado {
-  flex: 1 1 9rem;
-}
 
 .acoes-colunas {
   margin-bottom: 0.375rem;
@@ -142,9 +138,6 @@
     display: flex;
     flex-wrap: nowrap;
     margin-left: 1rem;
-  }
-  .linha-teclas > .acao-estado {
-    flex: none;
   }
   .linha-teclas:has(> .tecla-motivo) {
     flex-wrap: wrap;
