@@ -318,7 +318,8 @@ export function BlocoJogo({
     setLendo(true);
     const resposta = await api.linkTelao(codigo);
     setLendo(false);
-    if (resposta.ok) {
+    // Servidor antigo, sem `linkJogadores` (deploy fora de ordem): falha, não "Carregando…" eterno.
+    if (resposta.ok && typeof resposta.valor.linkJogadores === "string") {
       setLinks(resposta.valor);
       setSemLink(null);
     } else {
@@ -335,7 +336,7 @@ export function BlocoJogo({
     setFalhaNaTroca(null);
     setTrocando(true);
     const resposta = await api.trocarLinkTelao(codigo);
-    if (resposta.ok) {
+    if (resposta.ok && typeof resposta.valor.linkJogadores === "string") {
       setLinks(resposta.valor);
     } else {
       setFalhaNaTroca(textoDe(resposta.erro));

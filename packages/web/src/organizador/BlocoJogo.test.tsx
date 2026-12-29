@@ -152,6 +152,13 @@ test("TENTAR DE NOVO relê e mostra o QR", async () => {
   expect(linkTelao).toHaveBeenCalledTimes(2);
 });
 
+test("servidor antigo, sem linkJogadores: mostra a falha com TENTAR DE NOVO, não Carregando…", async () => {
+  const linkTelao = vi.fn(async () => ({ ok: true as const, valor: { link: LINK } }));
+  await montar({ api: apiFalsa({ linkTelao: linkTelao as unknown as ApiJogos["linkTelao"] }) });
+  expect(screen.queryByText("Carregando…")).toBeNull();
+  expect(tecla("TENTAR DE NOVO")).toBeDefined();
+});
+
 test("ENCERRAR JOGO tem a cor perigo e fica depois da divisão", async () => {
   const { container } = await montar();
   const encerrar = tecla("ENCERRAR JOGO");
