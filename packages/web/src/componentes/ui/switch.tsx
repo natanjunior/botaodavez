@@ -23,7 +23,7 @@ function Switch({
       data-slot="switch"
       data-size={size}
       className={cn(
-        "peer group/switch relative inline-flex h-11 shrink-0 items-center px-px outline-none before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:rounded-full before:transition-all focus-visible:before:ring-[3px] focus-visible:before:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:w-8 data-[size=default]:before:h-[1.15rem] data-[size=sm]:w-6 data-[size=sm]:before:h-[0.875rem] data-[state=checked]:before:bg-primary data-[state=unchecked]:before:bg-input before:border before:border-transparent forced-colors:data-[state=checked]:before:bg-[Highlight]",
+        "peer group/switch relative inline-flex h-11 shrink-0 items-center px-px outline-none before:absolute before:inset-x-0 before:top-1/2 before:-translate-y-1/2 before:rounded-full before:transition-all focus-visible:before:ring-[3px] focus-visible:before:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:w-8 data-[size=default]:before:h-[1.15rem] data-[size=sm]:w-6 data-[size=sm]:before:h-[0.875rem] data-[state=checked]:before:bg-primary data-[state=unchecked]:before:bg-input before:border before:border-transparent forced-colors:data-[state=checked]:before:bg-[Highlight] forced-colors:data-[state=checked]:before:forced-color-adjust-none",
         className,
       )}
       {...props}
