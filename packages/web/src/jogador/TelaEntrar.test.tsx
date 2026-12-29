@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
+import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { ErroContado, RecusaContada } from "../conexao/useJogo.ts";
 import { ModuloAguardando } from "./ModuloAguardando.tsx";
 import { TelaEntrar } from "./TelaEntrar.tsx";
@@ -156,14 +157,16 @@ test("ENTRAR manda pedirEntrada e guarda o perfil", async () => {
   expect(enviar).toHaveBeenCalledTimes(1);
 });
 
-test("sem resposta, ENTRAR destrava sozinho depois de um tempo", () => {
+test("J-22 · ENTRAR carregando volta a ficar livre em 5 s sem resposta", () => {
   vi.useFakeTimers();
   try {
     guardarPerfil({ nome: "Ana", avatar: { estilo: "fun-emoji", semente: "Cocada" } });
     montar();
     act(() => teclaEntrar().click());
     expect(travada()).toBe(true);
-    act(() => vi.advanceTimersByTime(5000));
+    act(() => vi.advanceTimersByTime(ESPERA_DA_RESPOSTA_MS - 1));
+    expect(travada()).toBe(true);
+    act(() => vi.advanceTimersByTime(1));
     expect(travada()).toBe(false);
   } finally {
     vi.useRealTimers();
