@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import * as foco from "../componentes/foco.ts";
 import { TeclaInstalar } from "./TeclaInstalar.tsx";
 
 const IPHONE =
@@ -96,23 +97,43 @@ function NaTela() {
   );
 }
 
-test("no iPhone, depois do FECHAR o foco vai ao título da tela, não ao body", async () => {
+test("no iPhone, depois do FECHAR o foco vai ao título da tela pelo focar, não ao body", async () => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+  const focar = vi.spyOn(foco, "focar");
   const usuario = userEvent.setup();
   render(<NaTela />);
   await usuario.click(screen.getByRole("button", { name: "INSTALAR O APP" }));
   await usuario.click(screen.getByRole("button", { name: "FECHAR" }));
   expect(tecla()).toBeNull();
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "SALA" }));
+  const titulo = screen.getByRole("heading", { name: "SALA" });
+  expect(focar).toHaveBeenLastCalledWith(titulo);
+  expect(document.activeElement).toBe(titulo);
 });
 
-test("no Android, a tecla que some depois do prompt leva o foco ao título da tela", async () => {
+test("no Android, a tecla que some depois do prompt leva o foco ao título da tela pelo focar", async () => {
+  const focar = vi.spyOn(foco, "focar");
   const usuario = userEvent.setup();
   render(<NaTela />);
   oferecer("dismissed");
   await usuario.click(screen.getByRole("button", { name: "INSTALAR O APP" }));
   expect(tecla()).toBeNull();
-  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "SALA" }));
+  const titulo = screen.getByRole("heading", { name: "SALA" });
+  expect(focar).toHaveBeenLastCalledWith(titulo);
+  expect(document.activeElement).toBe(titulo);
+});
+
+test("dentro do painel, a tecla que some leva o foco ao título do painel", async () => {
+  const usuario = userEvent.setup();
+  render(
+    <div role="dialog">
+      <h2 data-slot="sheet-title">Ana</h2>
+      <TeclaInstalar />
+    </div>,
+  );
+  oferecer("dismissed");
+  await usuario.click(screen.getByRole("button", { name: "INSTALAR O APP" }));
+  expect(tecla()).toBeNull();
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Ana" }));
 });
 
 test("no iPhone, tocar de novo em INSTALAR O APP fecha os passos (aria-expanded)", async () => {

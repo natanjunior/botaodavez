@@ -4,6 +4,7 @@ import { EscolhaAvatar } from "../componentes/avatar/EscolhaAvatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
+import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
@@ -17,6 +18,7 @@ import {
   SALVAR,
   TROCAR_DEPOIS,
   TROCAR_NOME,
+  VOLTAR,
 } from "./textos.ts";
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
 
@@ -36,11 +38,14 @@ export function TrocarNome({
   jogo,
   aoPedir,
   aoFechar,
+  dentroDoPainel = false,
 }: {
   atual: { nome: string; avatar: DadosAvatar };
   jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
   aoPedir(pedido: PedidoRenomear): void;
   aoFechar(): void;
+  /** No painel do avatar (spec R1 §7.4): VOLTAR para o menu no lugar de CANCELAR. */
+  dentroDoPainel?: boolean;
 }) {
   const [nome, setNome] = useState(atual.nome);
   const [avatar, setAvatar] = useState<DadosAvatar>(atual.avatar);
@@ -50,9 +55,9 @@ export function TrocarNome({
   const { marcarEnvio, limpar, recusa } = useRecusaDoComando(jogo.ultimaRecusa, jogo.ultimoErro);
   const campo = useRef<HTMLDivElement>(null);
 
-  // A tecla TROCAR NOME some com o bloco aberto: o foco vai para o campo.
+  // A tecla TROCAR NOME some com o bloco aberto: o foco vai para o campo, sem rolar a página.
   useEffect(() => {
-    campo.current?.querySelector("input")?.focus();
+    focar(campo.current?.querySelector("input"));
   }, []);
 
   // A conexão pode cair sem resposta: a tecla não pode ficar esperando para sempre.
@@ -131,7 +136,7 @@ export function TrocarNome({
         />
         <div className="jogador-teclas">
           <Tecla cor="cinzaClara" onClick={aoFechar}>
-            {CANCELAR}
+            {dentroDoPainel ? VOLTAR : CANCELAR}
           </Tecla>
           <Tecla type="submit" cor="laranja" motivo={motivo} carregando={carregando}>
             {SALVAR}
