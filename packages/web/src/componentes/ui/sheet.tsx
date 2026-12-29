@@ -61,6 +61,9 @@ function SheetContent({
           className,
         )}
         {...props}
+        // depois do `{...props}`: a sidebar põe o `data-slot` dela no conteúdo, e o `sheet.css`
+        // precisa de um atributo que o consumidor não sobrescreva para animar a entrada e a saída
+        data-sheet="conteudo"
       >
         {children}
         {showCloseButton && (

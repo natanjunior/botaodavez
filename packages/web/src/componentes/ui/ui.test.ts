@@ -1,6 +1,9 @@
 import { globSync, readFileSync } from "node:fs";
-import { renderHook } from "@testing-library/react";
+import { render, renderHook, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createElement } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import { Sidebar, SidebarProvider, SidebarTrigger } from "./sidebar.tsx";
 import { useIsMobile } from "./use-mobile.ts";
 
 /**
@@ -156,6 +159,46 @@ function larguraDaJanela(largura: number) {
     }),
   );
 }
+
+test("a sidebar abaixo de 64rem casa os seletores de animação do sheet.css", async () => {
+  larguraDaJanela(400);
+  const css = ler(`${PASTA}/sheet.css`);
+  /** Os seletores das regras de um estado do conteúdo do lado esquerdo, fora dos `@keyframes`. */
+  const seletores = (estado: string) =>
+    [...css.matchAll(/([^{}]+)\{[^{}]*\banimation\s*:[^{}]*\}/g)]
+      .map(([, seletor]) => (seletor ?? "").replace(/\/\*[\s\S]*?\*\//g, "").trim())
+      .filter((seletor) => seletor.includes('[data-side="left"]') && seletor.includes(estado));
+
+  const usuario = userEvent.setup();
+  render(
+    createElement(
+      SidebarProvider,
+      null,
+      createElement(Sidebar, null, "lista"),
+      createElement(SidebarTrigger),
+    ),
+  );
+  await usuario.click(screen.getByRole("button", { name: /MEUS JOGOS/ }));
+  const conteudo = await screen.findByRole("dialog");
+
+  // a sidebar põe o `data-slot` dela; o atributo do sheet.css continua lá
+  expect(conteudo.getAttribute("data-slot")).toBe("sidebar");
+  const abertas = seletores('[data-state="open"]');
+  expect(abertas).toHaveLength(1);
+  for (const seletor of abertas) expect(conteudo.matches(seletor), seletor).toBe(true);
+
+  // a saída: o mesmo conteúdo, fechado, casa a regra de sair
+  const fechadas = seletores('[data-state="closed"]');
+  expect(fechadas).toHaveLength(1);
+  conteudo.setAttribute("data-state", "closed");
+  for (const seletor of fechadas) expect(conteudo.matches(seletor), seletor).toBe(true);
+
+  // e o "reduzir movimento" desliga a mesma coisa
+  const reduzir = /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\{/.exec(css)?.[1];
+  expect(reduzir).toBeDefined();
+  const seletoresReduzir = (reduzir ?? "").split(",").map((seletor) => seletor.trim());
+  expect(seletoresReduzir.some((seletor) => conteudo.matches(seletor))).toBe(true);
+});
 
 test("useIsMobile segue (max-width: 64rem)", () => {
   larguraDaJanela(1023);

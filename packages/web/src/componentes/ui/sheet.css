@@ -14,16 +14,20 @@
   animation: sheet-veu-sair 180ms var(--curva-saida) forwards;
 }
 
-[data-slot="sheet-content"][data-side="right"][data-state="open"] {
+/*
+ * O conteúdo casa pelo `data-sheet`, e não pelo `data-slot`: a sidebar abaixo de 64rem troca o
+ * `data-slot` do conteúdo pelo dela (`sidebar`), e o `data-sheet` vem depois das props.
+ */
+[data-sheet="conteudo"][data-side="right"][data-state="open"] {
   animation: sheet-entrar-direita 180ms var(--curva-saida);
 }
-[data-slot="sheet-content"][data-side="right"][data-state="closed"] {
+[data-sheet="conteudo"][data-side="right"][data-state="closed"] {
   animation: sheet-sair-direita 180ms var(--curva-saida) forwards;
 }
-[data-slot="sheet-content"][data-side="left"][data-state="open"] {
+[data-sheet="conteudo"][data-side="left"][data-state="open"] {
   animation: sheet-entrar-esquerda 180ms var(--curva-saida);
 }
-[data-slot="sheet-content"][data-side="left"][data-state="closed"] {
+[data-sheet="conteudo"][data-side="left"][data-state="closed"] {
   animation: sheet-sair-esquerda 180ms var(--curva-saida) forwards;
 }
 
@@ -61,7 +65,7 @@
 /* Sem animação, o `Presence` desmonta na hora: o painel some inteiro, sem deslizar. */
 @media (prefers-reduced-motion: reduce) {
   [data-slot="sheet-overlay"][data-state],
-  [data-slot="sheet-content"][data-side][data-state] {
+  [data-sheet="conteudo"][data-side][data-state] {
     animation: none;
   }
 }
