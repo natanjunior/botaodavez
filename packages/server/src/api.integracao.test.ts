@@ -280,6 +280,52 @@ describe("renomear, encerrar e apagar", () => {
     });
     expect(peloCodigo.status).toBe(204);
   });
+
+  it("CEN-55 · apagar marca jogos.apagado_em, tira o jogo do listarJogos e o carregar devolve apagado", async () => {
+    const s = await subir();
+    const { codigo } = await criar(s);
+    const mesa = abrir(s, codigo, olaMesa());
+    await retrato(mesa, "jogo");
+    const ids: string[] = [];
+    const jogadores: ClienteTeste[] = [];
+    for (const nome of ["Ana", "Pedro"]) {
+      const p = await jogadorPendente(s, codigo, mesa, nome);
+      mesa.mandar({ tipo: "aceitar", participacaoId: p.id });
+      await retrato(p.jogador, "jogo", (r) => r.eu === p.id);
+      ids.push(p.id);
+      jogadores.push(p.jogador);
+    }
+    mesa.mandar({ tipo: "escalar", participacaoIds: ids });
+    await retrato(mesa, "jogo", (r) => r.escalacao.length === 2);
+    mesa.mandar({ tipo: "jogar" });
+    const emAndamento = await retrato(mesa, "jogo", (r) => r.rodada?.estado === "emAndamento");
+    const rodadaId = emAndamento.rodada?.id ?? "";
+    // os dois queimam: a rodada fecha na hora
+    for (const j of jogadores) {
+      j.mandar({ tipo: "responder", rodadaId, resposta: { tipo: "queimou" } });
+    }
+    await retrato(mesa, "jogo", (r) => r.rodada?.estado === "fechada");
+
+    // a gravação vai pela fila: espera a rodada e as respostas chegarem ao banco
+    const contar = async () => {
+      const [r] = await sql<{ rodadas: number; respostas: number }[]>`
+        select (select count(*) from rodadas where jogo = ${codigo})::int as rodadas,
+          (select count(*) from respostas x join rodadas d on d.id = x.rodada
+            where d.jogo = ${codigo})::int as respostas`;
+      return r;
+    };
+    await expect.poll(contar).toEqual({ rodadas: 1, respostas: 2 });
+
+    const r = await chamar(s, "DELETE", `/jogos/${codigo}`, { corpo: { confirmacao: codigo } });
+    expect(r.status).toBe(204);
+    const [jogo] = await sql<{ apagado_em: Date | null }[]>`
+      select apagado_em from jogos where codigo = ${codigo}`;
+    expect(jogo?.apagado_em).toBeInstanceOf(Date);
+    expect((await repo.listarJogos(dono.id)).map((j) => j.codigo)).not.toContain(codigo);
+    expect((await repo.carregarJogo(codigo, Date.now()))?.apagado).toBe(true);
+    // só o jogo é marcado: as rodadas e as respostas ficam no banco, inacessíveis pelo jogo
+    expect(await contar()).toEqual({ rodadas: 1, respostas: 2 });
+  });
 });
 
 /** O nome guardado do jogo, pela lista. */
