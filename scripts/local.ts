@@ -147,13 +147,57 @@ export function linhaSemSegredo(linha: string): string | null {
   return SEGREDO.test(linha) ? null : linha;
 }
 
+/** Erros do `listen` num host que não existe nesta máquina (sem IPv6, p.ex.): ninguém escuta ali. */
+const HOST_INEXISTENTE = new Set(["EADDRNOTAVAIL", "EAFNOSUPPORT"]);
+
+/**
+ * O resultado de cada `listen` de teste (null = passou; senão o `code` do erro), sem host, em
+ * 127.0.0.1 e em ::1. No Windows o `listen` sem host passa mesmo com outro programa escutando só
+ * em um dos dois: a porta só está livre se nenhum deu erro de ocupada.
+ */
+export function portaLivrePelosCodigos(codigos: readonly (string | null)[]): boolean {
+  return codigos.every((codigo) => codigo === null || HOST_INEXISTENTE.has(codigo));
+}
+
+/**
+ * O PID de `.local/processos.json` ainda é o processo que o `pnpm local` subiu? Só se ele começou
+ * pouco antes do `iniciadoEm` (gravado logo depois do spawn). Um PID reusado depois de a janela
+ * fechar ou de um reboot começou depois; sem a hora de início (processo morto), não é.
+ */
+export function mesmoProcesso(inicio: Date | null, iniciadoEm: string): boolean {
+  const registrado = Date.parse(iniciadoEm);
+  if (inicio === null || Number.isNaN(inicio.getTime()) || Number.isNaN(registrado)) return false;
+  const diferenca = inicio.getTime() - registrado;
+  return diferenca >= -60_000 && diferenca <= 5_000;
+}
+
+/**
+ * O ambiente dos processos filhos sem as `VITE_*`: uma que já esteja no terminal (a chave falsa
+ * do e2e, p.ex.) ganharia do `packages/web/.env.local` gerado, no dev e no build.
+ */
+export function ambienteSemVite(ambiente: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(Object.entries(ambiente).filter(([nome]) => !nome.startsWith("VITE_")));
+}
+
+/** A senha da conta local: a do ambiente (`BDV_SENHA_LOCAL`), a do arquivo ou uma gerada agora. */
+export function senhaDaConta(
+  doAmbiente: string | undefined,
+  doArquivo: string | undefined,
+  gerar: () => string,
+): { senha: string; gerada: boolean } {
+  if (doAmbiente) return { senha: doAmbiente, gerada: false };
+  if (doArquivo) return { senha: doArquivo, gerada: false };
+  return { senha: gerar(), gerada: true };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Daqui para baixo, só o `main`: efeitos (processos, arquivos, rede).
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const NO_WINDOWS = process.platform === "win32";
 const CAMINHO_PROCESSOS = join(RAIZ, ".local", "processos.json");
-const CAMINHO_CONTA = join(RAIZ, ".env.conta-local");
+const NOME_CONTA = ".env.conta-local";
+const CAMINHO_CONTA = join(RAIZ, NOME_CONTA);
 const EMAIL_PADRAO = "organizador@local.test";
 /**
  * O app só usa banco e Auth (pelo gateway): o resto fica desligado. Os nomes são os que o
@@ -273,14 +317,15 @@ function lerConta(): Map<string, string> {
 async function garantirConta(s: StatusSupabase): Promise<void> {
   const guardada = lerConta();
   const email = process.env.BDV_EMAIL_LOCAL || guardada.get("BDV_EMAIL_LOCAL") || EMAIL_PADRAO;
-  const senha =
-    process.env.BDV_SENHA_LOCAL ||
-    guardada.get("BDV_SENHA_LOCAL") ||
-    randomBytes(18).toString("base64url");
-  const novaSenha = guardada.get("BDV_SENHA_LOCAL") !== senha;
-  if (guardada.get("BDV_EMAIL_LOCAL") !== email || novaSenha)
-    writeFileSync(
-      CAMINHO_CONTA,
+  const { senha, gerada } = senhaDaConta(
+    process.env.BDV_SENHA_LOCAL,
+    guardada.get("BDV_SENHA_LOCAL"),
+    () => randomBytes(18).toString("base64url"),
+  );
+  // um .env.conta-local escrito à mão (sem o cabeçalho) vira .bak antes de ser reescrito
+  if (guardada.get("BDV_EMAIL_LOCAL") !== email || guardada.get("BDV_SENHA_LOCAL") !== senha)
+    escreverEnv(
+      NOME_CONTA,
       `${CABECALHO_GERADO}\nBDV_EMAIL_LOCAL=${email}\nBDV_SENHA_LOCAL=${senha}\n`,
     );
 
@@ -305,18 +350,30 @@ async function garantirConta(s: StatusSupabase): Promise<void> {
     passo(
       6,
       `Conta: ${email} já existe; senha em .env.conta-local` +
-        (novaSenha ? " (gerada agora: se não entrar, apague a conta no Supabase local)." : "."),
+        (gerada ? " (gerada agora: se não entrar, apague a conta no Supabase local)." : "."),
     );
   else passo(6, `Conta: não consegui criar ${email} (HTTP ${resposta.status}).`);
 }
 
-function portaLivre(porta: number): Promise<boolean> {
+/** Um `listen` de teste: null se passou, senão o `code` do erro. */
+function tentarEscutar(porta: number, host: string | undefined): Promise<string | null> {
   return new Promise((resolver) => {
     const servidor = createServer();
-    servidor.once("error", () => resolver(false));
-    servidor.once("listening", () => servidor.close(() => resolver(true)));
-    servidor.listen(porta);
+    servidor.once("error", (erro: NodeJS.ErrnoException) => resolver(erro.code ?? "ERRO"));
+    servidor.once("listening", () => servidor.close(() => resolver(null)));
+    if (host === undefined) servidor.listen(porta);
+    else servidor.listen(porta, host);
   });
+}
+
+/** Sem host, em 127.0.0.1 e em ::1, um de cada vez (ver `portaLivrePelosCodigos`). */
+async function portaLivre(porta: number): Promise<boolean> {
+  const codigos: (string | null)[] = [];
+  for (const host of [undefined, "127.0.0.1", "::1"]) {
+    codigos.push(await tentarEscutar(porta, host));
+    if (!portaLivrePelosCodigos(codigos)) return false;
+  }
+  return true;
 }
 
 function lerProcessos(): Processos | null {
@@ -372,6 +429,7 @@ function subir(comando: string, prefixo: string): ChildProcess {
   const filho = spawn(comando, {
     cwd: RAIZ,
     shell: true,
+    env: ambienteSemVite(process.env),
     stdio: ["ignore", "pipe", "pipe"],
     // fora do Windows, um grupo de processos próprio, para derrubar a árvore com kill(-pid)
     detached: !NO_WINDOWS,
@@ -409,6 +467,7 @@ async function principal(construir: boolean): Promise<void> {
     const r = spawnSync("pnpm --filter @bdv/web build", {
       cwd: RAIZ,
       shell: true,
+      env: ambienteSemVite(process.env),
       stdio: "inherit",
     });
     if (r.status !== 0) falhar("O build do web falhou: veja a mensagem acima.");
@@ -470,12 +529,42 @@ async function principal(construir: boolean): Promise<void> {
     });
 }
 
+/** A hora de início do processo, pelo sistema; null se ele não existe (ou não deu para ler). */
+function inicioDoProcesso(pid: number): Date | null {
+  const r = NO_WINDOWS
+    ? spawnSync(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          `(Get-Process -Id ${pid} -ErrorAction Stop).StartTime.ToUniversalTime().ToString('o')`,
+        ],
+        { encoding: "utf8" },
+      )
+    : spawnSync("ps", ["-o", "lstart=", "-p", String(pid)], {
+        encoding: "utf8",
+        env: { ...process.env, LC_ALL: "C" },
+      });
+  if (r.status !== 0 || typeof r.stdout !== "string" || r.stdout.trim() === "") return null;
+  const data = new Date(r.stdout.trim());
+  return Number.isNaN(data.getTime()) ? null : data;
+}
+
 async function parar(): Promise<void> {
   const processos = lerProcessos();
   if (processos !== null) {
-    derrubar(processos.servidor);
-    derrubar(processos.web);
-    console.log("Servidor e web: derrubados.");
+    for (const [nome, pid] of [
+      ["servidor", processos.servidor],
+      ["web", processos.web],
+    ] as const) {
+      if (!vivo(pid)) console.log(`${nome}: já tinha saído.`);
+      else if (!mesmoProcesso(inicioDoProcesso(pid), processos.iniciadoEm))
+        console.log(`${nome}: o PID ${pid} agora é de outro programa; não derrubei.`);
+      else {
+        derrubar(pid);
+        console.log(`${nome}: derrubado.`);
+      }
+    }
   } else console.log("Servidor e web: nada registrado em .local/processos.json.");
   rmSync(CAMINHO_PROCESSOS, { force: true });
   if ((await executarFiltrado("supabase stop")) !== 0) falhar("O `supabase stop` falhou.");

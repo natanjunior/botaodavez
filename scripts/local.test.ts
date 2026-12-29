@@ -2,17 +2,21 @@ import assert from "node:assert/strict";
 import type { NetworkInterfaceInfo } from "node:os";
 import { test } from "node:test";
 import {
+  ambienteSemVite,
   CABECALHO_GERADO,
   escolherIp,
   foiGerado,
   lerStatus,
   linhaSemSegredo,
+  mesmoProcesso,
   montarEnvServidor,
   montarEnvWeb,
   nomesDasVariaveis,
+  portaLivrePelosCodigos,
   regraDoFirewall,
   resultadoCriarConta,
   type StatusSupabase,
+  senhaDaConta,
 } from "./local.ts";
 
 // valores falsos, no formato do `supabase status -o env` de hoje
@@ -191,4 +195,51 @@ test("linhaSemSegredo descarta anon key, service_role key, JWT, sb_secret_ e pos
     "Applying migration 20260101000000_inicio.sql...",
   ];
   for (const linha of passam) assert.equal(linhaSemSegredo(linha), linha);
+});
+
+test("portaLivrePelosCodigos: ocupada em 127.0.0.1 ou ::1 é ocupada; host inexistente é livre", () => {
+  assert.equal(portaLivrePelosCodigos([null, null, null]), true);
+  assert.equal(portaLivrePelosCodigos([null, null, "EADDRNOTAVAIL"]), true);
+  assert.equal(portaLivrePelosCodigos([null, null, "EAFNOSUPPORT"]), true);
+  assert.equal(portaLivrePelosCodigos(["EADDRINUSE"]), false);
+  assert.equal(portaLivrePelosCodigos([null, "EADDRINUSE"]), false);
+  assert.equal(portaLivrePelosCodigos([null, null, "EADDRINUSE"]), false);
+  assert.equal(portaLivrePelosCodigos([null, "EACCES"]), false);
+});
+
+test("mesmoProcesso: só o que começou pouco antes do iniciadoEm", () => {
+  const iniciadoEm = "2026-12-28T10:00:00.000Z";
+  assert.equal(mesmoProcesso(new Date("2026-12-28T09:59:59.500Z"), iniciadoEm), true);
+  assert.equal(mesmoProcesso(new Date("2026-12-28T10:00:01.000Z"), iniciadoEm), true);
+  // PID reusado: o processo novo começou bem depois (janela fechada, reboot)
+  assert.equal(mesmoProcesso(new Date("2026-12-28T10:05:00.000Z"), iniciadoEm), false);
+  assert.equal(mesmoProcesso(new Date("2026-12-29T08:00:00.000Z"), iniciadoEm), false);
+  assert.equal(mesmoProcesso(new Date("2026-12-27T10:00:00.000Z"), iniciadoEm), false);
+  assert.equal(mesmoProcesso(null, iniciadoEm), false);
+  assert.equal(mesmoProcesso(new Date("2026-12-28T10:00:00.000Z"), "lixo"), false);
+});
+
+test("ambienteSemVite tira as VITE_* e deixa o resto", () => {
+  const ambiente = {
+    PATH: "/bin",
+    VITE_CHAVE_PUBLICA_SUPABASE: "chave-falsa-do-e2e",
+    VITE_URL_SERVIDOR: "http://outro",
+    BDV_IP: "10.0.0.2",
+  };
+  assert.deepEqual(ambienteSemVite(ambiente), { PATH: "/bin", BDV_IP: "10.0.0.2" });
+  assert.equal(ambiente.VITE_URL_SERVIDOR, "http://outro");
+});
+
+test("senhaDaConta: só a gerada agora é marcada como gerada", () => {
+  const gerar = () => "gerada";
+  assert.deepEqual(senhaDaConta("do-ambiente", "do-arquivo", gerar), {
+    senha: "do-ambiente",
+    gerada: false,
+  });
+  assert.deepEqual(senhaDaConta(undefined, "do-arquivo", gerar), {
+    senha: "do-arquivo",
+    gerada: false,
+  });
+  assert.deepEqual(senhaDaConta("", "", gerar), { senha: "gerada", gerada: true });
+  assert.deepEqual(senhaDaConta(undefined, undefined, gerar), { senha: "gerada", gerada: true });
 });
