@@ -1,0 +1,45 @@
+/*
+ * O card da rodada do celular (spec R1 §7.4): título → botão → display, com 12 px entre eles.
+ * Nada acima do botão muda de altura: o título fica em uma linha e o display mora embaixo.
+ */
+.card-rodada {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.card-rodada-titulo {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+/* Recebe o foco devolvido (D-95): o aro só com teclado (ver foco.css). */
+.card-rodada-titulo:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+/* 50svh, entre o 60svh de hoje e o 46svh da R1 (spec R1 §7.4) */
+.card-rodada .botao-rodada-caixa {
+  width: min(100%, 50svh, 420px);
+}
+.card-rodada-display {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+/* A linha compacta do resultado: "FER VENCEU! 0,254", "RODADA PARADA" */
+.card-rodada-linha {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--fonte-rotulo);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
