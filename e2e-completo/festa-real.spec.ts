@@ -166,11 +166,14 @@ test("CEN-01 · CEN-02 · CEN-06 · CEN-61 · CEN-28 · CEN-43 · CEN-50 · CEN-
     await mesa.goto("/mesa");
     await expect(mesa.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
     await linhaDoJogo(mesa, codigo)
-      .getByRole("button", { name: `Apagar ${nomeDoJogo}`, exact: true })
+      .getByRole("button", { name: `Mais opções de ${nomeDoJogo}`, exact: true })
       .click();
+    await mesa.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
     const janela = mesa.getByRole("alertdialog");
     await expect(
-      janela.getByText("Isso apaga a única rodada para sempre.", { exact: true }),
+      janela.getByText("O jogo e a única rodada saem da sua lista. Não dá para desfazer.", {
+        exact: true,
+      }),
     ).toBeVisible();
     await janela.getByRole("textbox", { name: "Nome ou código do jogo" }).fill(codigo);
     await janela.getByRole("button", { name: "APAGAR", exact: true }).click();

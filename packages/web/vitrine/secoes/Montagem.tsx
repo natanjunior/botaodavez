@@ -139,7 +139,7 @@ function ApagarJogo() {
         aberta={aberta}
         onFechar={() => setAberta(false)}
         titulo="Apagar o Natal 2026?"
-        consequencia="Isso apaga as 40 rodadas para sempre."
+        consequencia="O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer."
         textoConfirmar="APAGAR"
         onConfirmar={nada}
         digitar={{ rotulo: "Nome ou código do jogo", aceitos: ["Natal 2026", "K7M4Q"] }}
