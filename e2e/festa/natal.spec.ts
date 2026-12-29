@@ -122,7 +122,9 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
   await tecla(mesa, "ABRIR TELÃO").click();
   const telao = await novaAba;
   await telao.waitForLoadState();
-  const qr = telao.getByRole("img", { name: `QR code para entrar em ${ORIGEM_E2E}/${codigo}` });
+  // o endereço sem http (DT-13)
+  const endereco = `${ORIGEM_E2E.replace(/^https?:\/\//, "")}/${codigo}`;
+  const qr = telao.getByRole("img", { name: `QR code para entrar em ${endereco}` });
   await expect(qr).toBeVisible();
   await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
   await expect(
@@ -320,8 +322,10 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     const [primeiroNome, segundoNome] =
       melhor(idAna) <= melhor(idPedro) ? ["Ana", "Pedro"] : ["Pedro", "Ana"];
     const posicaoDoSegundo = melhor(idAna) === melhor(idPedro) ? "1º" : "2º";
+    // no telão, o título neutro do FIM (DT-08)
+    await expect(telao.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
     for (const page of [mesa, telao, ana, pedro, vo]) {
-      await expect(titulo(page)).toHaveText("FIM DE JOGO!");
+      if (page !== telao) await expect(titulo(page)).toHaveText("FIM DE JOGO!");
       await expect(itens(page, "PLACAR")).toHaveCount(3);
       await expect(linha(page, "PLACAR", primeiroNome)).toContainText("1º");
       await expect(linha(page, "PLACAR", segundoNome)).toContainText(posicaoDoSegundo);

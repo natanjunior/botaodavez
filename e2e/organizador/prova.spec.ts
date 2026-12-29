@@ -83,7 +83,7 @@ test("o telão abre pelo link da API e registra sons na sonda", async ({ context
 
   const telao = await abrirTelao(context, link);
   await expect(telao.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
-  await expect(telao.getByText(`Entre em http://localhost:4173/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em localhost:4173/${codigo}`)).toBeVisible();
   const sonda = await lerSonda(telao);
   expect(Array.isArray(sonda.sons)).toBe(true);
 });

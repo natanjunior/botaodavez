@@ -1,4 +1,4 @@
-// Confere que cada um dos 66 cenários tem teste na camada do tipo dele (spec E6 §6.1).
+// Confere que cada cenário da lista tem teste na camada do tipo dele (spec E6 §6.1).
 // Lê só os títulos (`vitest list` e `playwright test --list`): nenhum teste roda.
 // Os testes do `packages/web` não são listados: componentes em jsdom não contam como U.
 import { execFileSync } from "node:child_process";

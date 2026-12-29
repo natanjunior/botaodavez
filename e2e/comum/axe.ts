@@ -9,10 +9,17 @@ const FUNDO = { light: "rgb(191, 170, 136)", dark: "rgb(44, 46, 50)" } as const;
 
 export type Esquema = keyof typeof FUNDO;
 
-/** Troca o esquema do sistema e espera o corpo do aparelho mudar de cor. */
-export async function esquema(page: Page, colorScheme: Esquema): Promise<void> {
+/**
+ * Troca o esquema do sistema e espera o corpo do aparelho mudar de cor. `corpo` é o tom de uma
+ * tela que não segue o sistema (o telão é chumbo sempre, DT-17).
+ */
+export async function esquema(
+  page: Page,
+  colorScheme: Esquema,
+  corpo: Esquema = colorScheme,
+): Promise<void> {
   await page.emulateMedia({ colorScheme });
-  await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[colorScheme]);
+  await expect(page.locator("body")).toHaveCSS("background-color", FUNDO[corpo]);
 }
 
 /**
@@ -40,12 +47,15 @@ export async function analisar(
 export async function errosDoAxe(
   page: Page,
   tela: string,
-  { contrasteForcado = false }: { contrasteForcado?: boolean } = {},
+  {
+    contrasteForcado = false,
+    corpo,
+  }: { contrasteForcado?: boolean /** O tom fixo da tela (o telão). */; corpo?: Esquema } = {},
 ): Promise<string[]> {
   const forcar = contrasteForcado && page.context().browser()?.browserType().name() === "chromium";
   const erros: string[] = [];
   for (const colorScheme of ["light", "dark"] as const) {
-    await esquema(page, colorScheme);
+    await esquema(page, colorScheme, corpo ?? colorScheme);
     erros.push(...(await analisar(page, `${tela} ${colorScheme}`)));
     if (forcar) {
       // em alto contraste as cores são as do sistema: nem o fundo nem o contraste se conferem

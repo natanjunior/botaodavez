@@ -185,7 +185,7 @@ test("CEN-44 · o resultado fica na mesa e no telão até a mesa escalar alguém
   await expect(tecla(page, "JOGAR")).toBeVisible();
   await expect(tecla(page, "JOGAR OUTRA VEZ")).toHaveCount(0);
   await expect(titulo(telao)).toHaveCount(0);
-  await expect(telao.getByText(`Entre em http://localhost:4173/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em localhost:4173/${codigo}`)).toBeVisible();
 });
 
 test("CEN-49 · JOGAR OUTRA VEZ pela tecla e pelo espaço, e TROCAR JOGADORES limpa a escalação", async ({
