@@ -10,6 +10,7 @@ import {
   tocarBotao,
 } from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e } from "../comum/mesa.ts";
+import { abrirMenu, noMenu, tecla } from "../comum/seletores.ts";
 
 const AGUARDANDO = "Aguardando o organizador aceitar…";
 const INEXISTENTE = "Não achamos esse jogo. Confere o código?";
@@ -57,8 +58,9 @@ test("CEN-07 · link do jogo abre a tela de entrar com o código e o perfil guar
   const segundo = await criarJogoE2e();
   await page.goto(`/${segundo}`);
 
+  // o código no título do card (spec R1 §7.4, DJ-09: sem o display do código em cima do ENTRAR)
   await expect(
-    page.getByRole("img", { name: `Código do jogo: ${[...segundo].join(" ")}` }),
+    page.getByRole("heading", { name: `ENTRAR NO JOGO · ${segundo}`, exact: true }),
   ).toBeVisible();
   await expect(campoNome(page)).toHaveValue("Vó Maria");
   await expect(page.getByRole("radio", { name: "Avatar 3" })).toBeChecked();
@@ -133,7 +135,7 @@ test("CEN-14 · fechar e reabrir o link volta direto para o jogo", async ({ page
   await reaberta.goto(`/${codigo}`);
 
   await expect(online(reaberta)).toBeVisible();
-  await expect(reaberta.locator(".jogador-eu-nome")).toHaveText("Pedro");
+  await expect(tecla(reaberta, "Menu de Pedro")).toBeVisible();
   await expect(campoNome(reaberta)).toHaveCount(0);
   await mesa.esperar((r) =>
     r.jogadores.some((j) => j.participacaoId === id && j.presenca === "online"),
@@ -177,7 +179,8 @@ test("CEN-16 · sair do jogo volta para a tela de entrar; entrar como outra pess
   const page = await jogadorNaSala(browser, mesa, codigo, "Pedro");
   const tokenDoPedro = await lerToken(page);
 
-  await page.getByRole("button", { name: "SAIR DO JOGO" }).click();
+  await abrirMenu(page);
+  await noMenu(page, "SAIR DO JOGO").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "SAIR", exact: true }).click();
 
   await expect(campoNome(page)).toHaveValue("Pedro");

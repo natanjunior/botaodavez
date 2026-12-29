@@ -16,10 +16,9 @@ import { PRAZO_PRESENCA_MS, PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
 import { criarJogoE2e, type RetratoJogo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
 import { controlarRede, type Rede } from "../comum/rede.ts";
-import { tecla, titulo } from "../comum/seletores.ts";
+import { linhaDoCard, reconectando, tecla, titulo } from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
-const RECONECTANDO = "Reconectando…";
 const FORA_DESTA = "Você ficou fora desta rodada";
 /**
  * A trava do servidor fecha a rodada com quem está online sem resposta: 1,5 s de amarelo, 10 s
@@ -63,14 +62,35 @@ function fechadaComTempos(observador: Observador, ids: readonly string[]): Promi
   );
 }
 
-/** "Reconectando…" à vista (a prova de que o `toHaveCount(0)` depois não é à toa) e some. */
+/**
+ * O resultado no celular de `eu` (spec R1 §7.4): quem ganhou vê VOCÊ GANHOU! sem a linha do
+ * vencedor (N14); quem perdeu, a linha compacta com o tempo do vencedor; no empate, a linha do
+ * empate.
+ */
+async function verResultadoNoCelular(page: Page, retrato: RetratoJogo, eu: string): Promise<void> {
+  const resultado = retrato.rodada?.resultado;
+  if (resultado?.tipo !== "vencedor") {
+    await expect(linhaDoCard(page)).toHaveText("EMPATE! O organizador vai decidir");
+  } else if (resultado.vencedores.includes(eu)) {
+    await expect(tecla(page, "VOCÊ GANHOU!")).toBeVisible();
+    await expect(linhaDoCard(page)).toHaveCount(0);
+  } else {
+    await expect(linhaDoCard(page)).toHaveText(
+      new RegExp(`^${tituloDoResultado(retrato)} \\d,\\d{3}$`),
+    );
+  }
+}
+
+/**
+ * A luz RECONECTANDO do card do jogo à vista (a prova de que o `toBeHidden` depois não é à toa) e
+ * a volta para ONLINE.
+ */
 async function reconecta(page: Page, rede: Rede): Promise<void> {
-  await expect(page.getByText(RECONECTANDO, { exact: true }).first()).toBeVisible();
+  await expect(reconectando(page)).toBeVisible();
   await rede.voltar();
   // a meta de 10 (D-93): reconecta em menos de 5 s, com a folga do CI
-  await expect(page.getByText(RECONECTANDO, { exact: true })).toHaveCount(0, {
-    timeout: PRAZO_RECONEXAO_MS,
-  });
+  await expect(reconectando(page)).toBeHidden({ timeout: PRAZO_RECONEXAO_MS });
+  await expect(page.getByText("ONLINE", { exact: true })).toBeVisible();
 }
 
 test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-42 · CEN-65 · quedas na sala e na rodada com todas as telas", async ({
@@ -190,8 +210,12 @@ test("CEN-18 · CEN-22 · CEN-37 · CEN-38 · CEN-39 · CEN-40 · CEN-41 · CEN-
     await Promise.all(toques);
     const segunda = await fechadaComTempos(observador, [idAna, idPedro, idVo]);
     expect(segunda.rodada?.id).not.toBe(primeira.rodada?.id);
-    for (const page of celulares) {
-      await expect(titulo(page)).toHaveText(tituloDoResultado(segunda));
+    for (const [page, id] of [
+      [ana, idAna],
+      [pedro, idPedro],
+      [vo, idVo],
+    ] as const) {
+      await verResultadoNoCelular(page, segunda, id);
     }
     // ao reabrir numa aba nova do mesmo navegador, a mesa mostra o estado atual
     mesa = await contextoDaMesa.newPage();

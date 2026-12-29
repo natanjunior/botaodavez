@@ -12,7 +12,7 @@ import {
   test,
 } from "@playwright/test";
 import { noBotao } from "../e2e/comum/apoio-jogo.ts";
-import { encerrarPelaMesa, meuTempo, tecla, titulo } from "../e2e/comum/seletores.ts";
+import { encerrarPelaMesa, minhaLinha, tecla, titulo } from "../e2e/comum/seletores.ts";
 import { ALFABETO_CODIGO } from "../packages/domain/src/index.ts"; // nunca "@bdv/domain" fora dos pacotes
 import { conectarBanco } from "../packages/server/src/persistencia/postgres.ts";
 import { envSupabase } from "../packages/server/src/teste/supabase.ts";
@@ -23,12 +23,16 @@ const AGUARDANDO = "Aguardando o organizador aceitar…";
 /** A gravação passa pela fila assíncrona (`persistencia/fila.ts`): o banco chega um pouco depois. */
 const PRAZO_DO_BANCO_MS = 10_000;
 
-/** `"MEU TEMPO: 0,287"` → `287`. */
-const msDoRotulo = (rotulo: string | null): number => {
-  const texto = /MEU TEMPO: (\d+,\d{3})$/.exec(rotulo ?? "")?.[1];
-  if (texto === undefined) throw new Error(`Sem tempo no rótulo ${rotulo}`);
+/**
+ * O meu tempo em ms, lido da minha linha da ORDEM DE CHEGADA quando a rodada fecha (`"0,287"` →
+ * `287`; o MEU TEMPO saiu, spec R1 §7.4).
+ */
+async function msDaMinhaLinha(page: Page): Promise<number> {
+  await expect(minhaLinha(page)).toContainText(/\d,\d{3}/);
+  const texto = await minhaLinha(page).locator(".lista-valor .sr-only").textContent();
+  if (texto === null || !/^\d+,\d{3}$/.test(texto)) throw new Error(`Sem tempo na linha ${texto}`);
   return Math.round(Number(texto.replace(",", ".")) * 1000);
-};
+}
 
 const linhaDaLista = (page: Page, lista: string, nome: string) =>
   page
@@ -104,18 +108,17 @@ test("CEN-01 · CEN-02 · CEN-06 · CEN-61 · CEN-28 · CEN-43 · CEN-50 · CEN-
       await expect(titulo(page)).toHaveText("VOCÊ FOI ESCALADO!");
     }
 
-    // 3. JOGAR: os dois tocam no verde e veem o próprio tempo (CEN-28); a mesa mostra o
-    // resultado (CEN-43). O Pedro toca depois de a Ana ver o tempo dela
+    // 3. JOGAR: os dois tocam no verde e veem o próprio tempo na minha linha da ordem (CEN-28); a
+    // mesa mostra o resultado (CEN-43). O Pedro toca depois de o toque da Ana responder
     const anaToca = noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
     const jogar = tecla(mesa, "JOGAR");
     await expect(jogar).not.toHaveAttribute("aria-disabled", "true");
     await jogar.click();
     await anaToca;
-    await expect(meuTempo(ana)).toBeVisible();
+    await expect(tecla(ana, "APERTOU")).toBeVisible();
     await noBotao(pedro, "JÁ!", { tocar: true });
-    await expect(meuTempo(pedro)).toBeVisible();
-    const msAna = msDoRotulo(await meuTempo(ana).getAttribute("aria-label"));
-    const msPedro = msDoRotulo(await meuTempo(pedro).getAttribute("aria-label"));
+    const msAna = await msDaMinhaLinha(ana);
+    const msPedro = await msDaMinhaLinha(pedro);
 
     const ordem = mesa.getByRole("list", { name: "ORDEM DE CHEGADA", exact: true });
     await expect(ordem.getByRole("listitem")).toHaveCount(2);

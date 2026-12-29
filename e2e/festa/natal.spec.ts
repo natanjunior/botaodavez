@@ -11,7 +11,7 @@ import { ORIGEM_E2E } from "../comum/constantes.ts";
 import type { RetratoJogo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
 import { lerQr } from "../comum/qr.ts";
-import { encerrarPelaMesa, meuTempo, tecla, titulo } from "../comum/seletores.ts";
+import { encerrarPelaMesa, linhaDoCard, minhaLinha, tecla, titulo } from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
@@ -81,6 +81,23 @@ function comTempos(observador: Observador, ids: readonly string[]): Promise<Retr
   return observador.esperar((r) => ids.every((id) => r.rodada?.respostas[id]?.tipo === "tempo"));
 }
 
+/**
+ * O vencedor em cada tela: o título na mesa e no telão; no celular de quem perdeu, a linha
+ * compacta com o tempo do vencedor; no de quem ganhou, VOCÊ GANHOU! sem essa linha (N14).
+ */
+async function verVencedor(
+  { telas, ganhou, perderam }: { telas: Page[]; ganhou: Page; perderam: Page[] },
+  nome: string,
+  ms: number,
+): Promise<void> {
+  for (const page of telas) await expect(titulo(page)).toHaveText(`${nome} VENCEU!`);
+  for (const page of perderam) {
+    await expect(linhaDoCard(page)).toHaveText(`${nome} VENCEU! ${emSegundos(ms)}`);
+  }
+  await expect(tecla(ganhou, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(linhaDoCard(ganhou)).toHaveCount(0);
+}
+
 test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-21 · CEN-25 · CEN-27 · CEN-28 · CEN-30 · CEN-43 · CEN-44 · CEN-49 · CEN-51 · CEN-52 · CEN-53 · CEN-54 · Noite de Natal com a mesa, o telão e três celulares", async ({
   browser,
 }, testInfo) => {
@@ -131,7 +148,10 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
   try {
     const vo = await pessoa(browser, "celular");
     await vo.goto(link);
-    await expect(vo.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
+    // no celular, o código mora no título do card (spec R1 §7.4, DJ-09)
+    await expect(
+      vo.getByRole("heading", { name: `ENTRAR NO JOGO · ${codigo}`, exact: true }),
+    ).toBeVisible();
     await pedirEntrada(vo, "Vó Maria");
     const ana = await pessoa(browser, "celular");
     await entrarPeloCodigo(ana, codigo, "Ana");
@@ -179,13 +199,12 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     for (const { page } of celulares) await expect(page.getByText(/^[321]$/)).toHaveCount(0);
     await anaToca;
     const soAna = await comTempos(observador, [idAna]);
-    // a Ana vê o próprio tempo na hora, com o Pedro e a Vó ainda sem tocar (CEN-28)
-    await expect(meuTempo(ana)).toHaveAttribute(
-      "aria-label",
-      `MEU TEMPO: ${emSegundos(msDe(soAna, idAna))}`,
-    );
+    // o toque da Ana responde na hora, com o Pedro e a Vó ainda sem tocar (CEN-28); o tempo dela
+    // sai na minha linha da ordem, no resultado (o MEU TEMPO saiu, spec R1 §7.4)
+    await expect(tecla(ana, "APERTOU")).toBeVisible();
 
-    // o telão e os outros celulares veem "já apertou", sem tempo (CEN-30, CEN-52)
+    // o telão vê "já apertou", sem tempo (CEN-30, CEN-52); os outros celulares, o confronto,
+    // também sem tempo (o "já respondeu" é de quem assiste, DJ-15)
     await expect(
       linha(telao, "JOGADORES", "Ana").getByText("Já apertou", { exact: true }),
     ).toBeVisible();
@@ -202,39 +221,36 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
           [vo, idVo],
         ] as const
       ).map(async ([outro, id]) => {
-        const rival = itens(outro, "RIVAIS").filter({ hasText: "Ana" });
-        await expect(rival).toContainText("Já apertou");
-        await expect(rival).not.toContainText(TEMPO);
+        await expect(outro.locator(".card-rodada")).toContainText("Ana");
+        await expect(outro.locator(".card-rodada")).not.toContainText(TEMPO);
         await tocarDepoisDoVencedor(outro, msAna);
         await observador.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
       }),
     );
 
-    // cada celular vê o próprio tempo na hora (CEN-28), o mesmo que o servidor guardou
     const primeira = await comTempos(observador, [idAna, idPedro, idVo]);
     expect(msDe(soAna, idAna)).toBe(msDe(primeira, idAna));
     expect(msDe(primeira, idAna)).toBeLessThan(msDe(primeira, idPedro));
     expect(msDe(primeira, idAna)).toBeLessThan(msDe(primeira, idVo));
-    for (const [page, id] of [
-      [ana, idAna],
-      [pedro, idPedro],
-      [vo, idVo],
-    ] as const) {
-      await expect(meuTempo(page)).toHaveAttribute(
-        "aria-label",
-        `MEU TEMPO: ${emSegundos(msDe(primeira, id))}`,
-      );
-    }
 
     // 6. a revelação: rufar e vitória no telão (CEN-43, CEN-53), a Ana ganha
     await observador.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
     expect(observador.retrato().rodada?.resultado?.vencedores).toEqual([idAna]);
     await expect.poll(async () => (await lerSonda(telao)).sons).toEqual(["rufar", "vitoria"]);
     if (liberaAudio) expect((await lerSonda(telao)).audio).toEqual(["liberado", "liberado"]);
-    for (const page of [mesa, telao, ana, pedro, vo]) {
-      await expect(titulo(page)).toHaveText("ANA VENCEU!");
+    await verVencedor(
+      { telas: [mesa, telao], ganhou: ana, perderam: [pedro, vo] },
+      "ANA",
+      msDe(primeira, idAna),
+    );
+    // cada celular vê o próprio tempo na minha linha (CEN-28), o mesmo que o servidor guardou
+    for (const [page, id] of [
+      [ana, idAna],
+      [pedro, idPedro],
+      [vo, idVo],
+    ] as const) {
+      await expect(minhaLinha(page)).toContainText(emSegundos(msDe(primeira, id)));
     }
-    await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
     // o Pedro vê só o tempo dele e o da vencedora (D-26)
     await expect(linha(pedro, "ORDEM DE CHEGADA", "Ana").locator(".lista-valor")).toContainText(
       emSegundos(msDe(primeira, idAna)),
@@ -264,10 +280,11 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     for (const page of [telao, ana, pedro, vo]) {
       await expect(nomeDoJogo(page, "Natal 2026!")).toBeVisible();
     }
-    for (const page of [mesa, telao, ana, pedro, vo]) {
-      await expect(titulo(page)).toHaveText("ANA VENCEU!");
-    }
-    await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
+    await verVencedor(
+      { telas: [mesa, telao], ganhou: ana, perderam: [pedro, vo] },
+      "ANA",
+      msDe(primeira, idAna),
+    );
 
     // 8. JOGAR OUTRA VEZ (CEN-49): o Pedro toca no verde, a Ana e a Vó Maria depois
     const amarelos2 = celulares.map(({ page }) => noBotao(page, "ESPERA"));
@@ -275,7 +292,7 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     await tecla(mesa, "JOGAR OUTRA VEZ").click();
     await Promise.all(amarelos2);
     for (const { page } of celulares) {
-      await expect(page.locator(".bloco-titulo", { hasText: "RODADA 2" })).toBeVisible();
+      await expect(page.locator(".card-rodada-titulo", { hasText: "RODADA 2" })).toBeVisible();
       await expect(page.getByRole("list", { name: "ORDEM DE CHEGADA" })).toHaveCount(0);
     }
     await pedroToca;
@@ -287,10 +304,11 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     expect(segunda.rodada?.id).not.toBe(primeira.rodada?.id);
     await observador.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
     expect(observador.retrato().rodada?.resultado?.vencedores).toEqual([idPedro]);
-    for (const page of [mesa, telao, ana, pedro, vo]) {
-      await expect(titulo(page)).toHaveText("PEDRO VENCEU!");
-    }
-    await expect(tecla(pedro, "VOCÊ GANHOU!")).toBeVisible();
+    await verVencedor(
+      { telas: [mesa, telao], ganhou: pedro, perderam: [ana, vo] },
+      "PEDRO",
+      msDe(segunda, idPedro),
+    );
     await expect
       .poll(async () => (await lerSonda(telao)).sons)
       .toEqual(["rufar", "vitoria", "rufar", "vitoria"]);

@@ -478,7 +478,7 @@ test.describe("INSTALAR", () => {
     await expect(tecla(page, INSTALAR_O_APP)).toBeVisible();
     await fingirStandalone(page);
     await page.reload();
-    await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "CÓDIGO DO JOGO", exact: true })).toBeVisible();
     expect(await page.evaluate(() => matchMedia("(display-mode: standalone)").matches)).toBe(true);
     await expect(tecla(page, INSTALAR_O_APP)).toHaveCount(0);
   });

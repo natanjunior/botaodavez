@@ -19,7 +19,7 @@ import {
 } from "../comum/apoio-jogo.ts";
 import { type Esquema, errosDoAxe, esquema, TAGS_DO_AXE } from "../comum/axe.ts";
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
-import { apoio, esperarVerde, tecla, titulo } from "../comum/seletores.ts";
+import { abrirMenu, esperarVerde, linhaDoCard, noMenu, tecla, titulo } from "../comum/seletores.ts";
 
 test.beforeEach(({ browserName }) => {
   test.slow(browserName === "webkit", "WebKit, axe e o relógio da rodada");
@@ -118,7 +118,7 @@ test("CEN-58, 59 · entrar vazio, com erro, com nome guardado e sem internet", a
   test.slow();
   const erros: string[] = [];
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "ENTRAR NO JOGO" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "CÓDIGO DO JOGO", exact: true })).toBeVisible();
   erros.push(...(await axe(page, "entrar vazio")));
 
   await page.getByRole("textbox", { name: "Código do jogo" }).fill("ZZZZZ");
@@ -171,13 +171,15 @@ test("CEN-58, 59 · aguardando, recusado, sala, escalado e espectador", async ({
   // espectador: a rodada é do Pedro e da Bia, que caem logo depois do JOGAR (a trava do servidor
   // só corta quem está online: a rodada fica em andamento)
   await mesa.escalar(["Pedro", "Bia"]);
-  await expect(ana.getByRole("heading", { name: "SALA", exact: true })).toBeVisible();
+  await expect(titulo(ana)).toHaveText("Pedro × Bia vão disputar");
   await mesa.jogar();
   pedro.fechar();
   bia.fechar();
   await expect(ana.getByRole("heading", { name: "RODADA 1", exact: true })).toBeVisible();
-  await expect(ana.getByRole("list", { name: "RIVAIS" }).getByRole("listitem")).toHaveCount(2);
-  await expect(ana.locator(".botao-rodada")).toHaveCount(0);
+  await expect(
+    ana.getByRole("list", { name: "Pedro × Bia", exact: true }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await expect(tecla(ana, "ASSISTINDO")).toHaveAttribute("aria-disabled", "true");
   erros.push(...(await axe(ana, "espectador")));
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
 
@@ -213,7 +215,7 @@ test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) 
     const verde = rotulo.replace("espera", "verde");
     erros.push(...(await errosNoBotao(ana, "JÁ!", verde, { semContraste: forcado })));
     await tocarBotao(ana);
-    await expect(titulo(ana)).toHaveText("ANA VENCEU!");
+    await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
   }
   await ana.emulateMedia({ forcedColors: null });
 
@@ -225,7 +227,7 @@ test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) 
   erros.push(...(await axe(ana, "queimou")));
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
   pedro.responder(idDaRodada(mesa), { tipo: "tempo", ms: 500 });
-  await expect(titulo(ana)).toHaveText("PEDRO VENCEU!");
+  await expect(linhaDoCard(ana)).toHaveText("PEDRO VENCEU! 0,500");
 
   expect(erros).toEqual([]);
   pedro.fechar();
@@ -243,7 +245,7 @@ test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", 
   await mesa.jogar();
   pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
   await noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
-  await expect(titulo(ana)).toHaveText("ANA VENCEU!");
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
   await expect(ana.getByRole("list", { name: "ORDEM DE CHEGADA" })).toBeVisible();
   erros.push(...(await axe(ana, "resultado com vencedor")));
 
@@ -257,18 +259,17 @@ test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", 
   const resposta = comAna.rodada?.respostas[idAna];
   pedro.responder(rodadaId, { tipo: "tempo", ms: resposta?.tipo === "tempo" ? resposta.ms : 0 });
   await mesa.esperar((r) => r.empate !== null);
-  await expect(titulo(ana)).toHaveText("EMPATE!");
-  await expect(apoio(ana)).toContainText("O organizador vai decidir");
+  await expect(linhaDoCard(ana)).toHaveText("EMPATE! O organizador vai decidir");
   erros.push(...(await axe(ana, "empate pendente")));
 
   // ninguém: os dois queimam
   await mesa.dividir();
-  await expect(titulo(ana)).toHaveText("OS DOIS GANHAM!");
+  await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
   const queimar = noBotao(ana, "ESPERA", { tocar: true });
   await mesa.jogar();
   await queimar;
   pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
-  await expect(titulo(ana)).toHaveText("NINGUÉM VENCEU");
+  await expect(linhaDoCard(ana)).toHaveText("NINGUÉM VENCEU");
   erros.push(...(await axe(ana, "ninguém venceu")));
 
   await mesa.encerrar();
@@ -277,6 +278,26 @@ test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", 
 
   expect(erros).toEqual([]);
   pedro.fechar();
+  mesa.fechar();
+});
+
+test("CEN-58, 59 · painel do avatar aberto sem erro do axe em claro e escuro", async ({
+  browser,
+}) => {
+  const codigo = await criarJogoE2e();
+  const mesa = await abrirMesa(codigo);
+  const ana = await jogadorNaSala(browser, mesa, codigo, "Ana");
+
+  const painel = await abrirMenu(ana);
+  await expect(painel.getByRole("heading", { name: "Ana", exact: true })).toBeVisible();
+  await expect(painel.getByRole("switch", { name: "Som" })).toBeVisible();
+  await expect(noMenu(ana, "TROCAR NOME")).toBeVisible();
+  await expect(noMenu(ana, "SAIR DO JOGO")).toBeVisible();
+  // o painel inteiro à vista: a análise não pega a animação de entrada pela metade
+  await expect(painel).toHaveAttribute("data-state", "open");
+  await painel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+
+  expect(await errosDoAxe(ana, "painel do avatar")).toEqual([]);
   mesa.fechar();
 });
 
@@ -342,7 +363,7 @@ test("CEN-60 · a trava de tela fica ativa durante a rodada e solta na sala", as
 
   // a mesa escala outros: a Ana volta para a sala e a trava solta
   await mesa.escalar(["Zeca", "Bia"]);
-  await expect(ana.getByRole("heading", { name: "SALA", exact: true })).toBeVisible();
+  await expect(titulo(ana)).toHaveText("Zeca × Bia vão disputar");
   await expect.poll(trava).toBe("solta");
   if (!real) {
     const contagem = await ana.evaluate(

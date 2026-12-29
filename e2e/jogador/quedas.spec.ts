@@ -15,7 +15,7 @@ import {
 import { PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
 import { controlarRede, type ModoRede, type Rede } from "../comum/rede.ts";
-import { esperarVerde, tecla, titulo } from "../comum/seletores.ts";
+import { esperarVerde, linhaDoCard, reconectando, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -74,14 +74,13 @@ test("CEN-37 · caiu no amarelo, apertou no verde e, ao voltar, a mesa recebe o 
   await mesa.esperar((r) => r.rodada?.respondeu.length === 1);
   expect(mesa.retrato().rodada?.respostas[id]).toBeUndefined();
 
-  // o texto do aviso e o da região viva: a prova de que o `toHaveCount(0)` abaixo não é à toa
-  await expect(ana.getByText("Reconectando…", { exact: true }).first()).toBeVisible();
+  // a luz RECONECTANDO do card do jogo: a prova de que o `toBeHidden` abaixo não é à toa
+  await expect(reconectando(ana)).toBeVisible();
   await rede.voltar();
 
   // a meta de 10 (D-93): reconecta em menos de 5 s, com a folga do CI
-  await expect(ana.getByText("Reconectando…", { exact: true })).toHaveCount(0, {
-    timeout: PRAZO_RECONEXAO_MS,
-  });
+  await expect(reconectando(ana)).toBeHidden({ timeout: PRAZO_RECONEXAO_MS });
+  await expect(ana.getByText("ONLINE", { exact: true })).toBeVisible();
   const retrato = await mesa.esperar(
     (r) => r.rodada?.respostas[id]?.tipo === "tempo",
     PRAZO_DA_VOLTA_MS,
@@ -118,13 +117,14 @@ test("CEN-39 · CEN-40 · offline no meio e a mesa fecha sem ele: ele vê NÃO A
   const fechado = mesa.retrato();
   expect(fechado.rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
   expect(fechado.rodada?.resultado?.vencedores).toEqual([mesa.idDe("Ana")]);
-  await expect(titulo(ana)).toHaveText("ANA VENCEU!");
+  // quem ganhou não vê a linha ANA VENCEU! (N14)
   await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(linhaDoCard(ana)).toHaveCount(0);
 
   await rede.voltar();
 
   await expect(tecla(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
-  await expect(titulo(pedro)).toHaveText("ANA VENCEU!");
+  await expect(linhaDoCard(pedro)).toHaveText(/^ANA VENCEU! \d,\d{3}$/);
   // o que o celular dele mediu sem rede não muda o fechamento
   expect(mesa.retrato().rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
   mesa.fechar();
@@ -170,7 +170,7 @@ test("CEN-41 · recarregar no meio é fora desta rodada e o celular não manda n
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
 
   await mesa.parar();
-  await expect(titulo(ana)).toHaveText("RODADA PARADA");
+  await expect(linhaDoCard(ana)).toHaveText("RODADA PARADA");
   mesa.fechar();
 });
 
@@ -190,9 +190,12 @@ test("CEN-42 · a mesa fecha o socket no meio e os celulares terminam a rodada",
     await esperarVerde(page);
     await tocarBotao(page);
   }
-  // o resultado sai nos celulares sem a mesa
+  // o resultado sai nos celulares sem a mesa: quem ganhou vê VOCÊ GANHOU! (sem a linha, N14), o
+  // outro a linha do vencedor
   for (const page of [ana, pedro]) {
-    await expect(titulo(page)).toHaveText(/VENCEU!$/);
+    await expect(
+      tecla(page, "VOCÊ GANHOU!").or(linhaDoCard(page).filter({ hasText: /VENCEU! \d,\d{3}$/ })),
+    ).toBeVisible();
   }
 
   // ao reabrir, a mesa vê o estado atual

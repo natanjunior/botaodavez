@@ -15,7 +15,7 @@ import {
 } from "../comum/apoio-mesa.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
-import { escalados, tecla, titulo } from "../comum/seletores.ts";
+import { abrirMenu, escalados, linhaDoCard, noMenu, tecla, titulo } from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 const AGUARDANDO = "Aguardando o organizador aceitar…";
@@ -46,6 +46,22 @@ const linha = (page: Page, lista: string, nome: string) =>
 async function foraDaSala(page: Page, nome: string): Promise<void> {
   await expect(page.getByRole("list", { name: "JOGADORES", exact: true })).toBeVisible();
   await expect(linha(page, "JOGADORES", nome)).toHaveCount(0);
+}
+
+/**
+ * O vencedor em cada tela: o título na mesa e no telão; no celular de quem perdeu, a linha
+ * compacta "FULANO VENCEU! 0,254"; no de quem ganhou, VOCÊ GANHOU! sem essa linha (N14).
+ */
+async function verVencedor(
+  { telas, ganhou, perderam }: { telas: Page[]; ganhou: Page; perderam: Page[] },
+  nome: string,
+): Promise<void> {
+  for (const page of telas) await expect(titulo(page)).toHaveText(`${nome} VENCEU!`);
+  for (const page of perderam) {
+    await expect(linhaDoCard(page)).toHaveText(new RegExp(`^${nome} VENCEU! \\d,\\d{3}$`));
+  }
+  await expect(tecla(ganhou, "VOCÊ GANHOU!")).toBeVisible();
+  await expect(linhaDoCard(ganhou)).toHaveCount(0);
 }
 
 /** O `participacaoId` atual de quem tem esse nome, pelo observador. */
@@ -158,7 +174,7 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
     pedro = await celularDoPedro.newPage();
     await pedro.goto(`/${codigo}`);
     await expect(online(pedro)).toBeVisible();
-    await expect(pedro.locator(".jogador-eu-nome")).toHaveText("Pedro");
+    await expect(tecla(pedro, "Menu de Pedro")).toBeVisible();
     await expect(campoNome(pedro)).toHaveCount(0);
     await observador.esperar((r) =>
       r.jogadores.some((j) => j.participacaoId === pedroAntigo && j.presenca === "online"),
@@ -175,8 +191,7 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
       { page: pedro, id: pedroAntigo },
       { page: ana, id: idAna },
     );
-    for (const page of [mesa, telao, ana, pedro])
-      await expect(titulo(page)).toHaveText("PEDRO VENCEU!");
+    await verVencedor({ telas: [mesa, telao], ganhou: pedro, perderam: [ana] }, "PEDRO");
     await expect(linha(mesa, "PLACAR", "Pedro")).toContainText("1 vitória");
 
     // 2. a bateria do Pedro acaba (CEN-15): o celular some, e pelo celular de outra pessoa o nome
@@ -225,8 +240,7 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
       { page: zeca, id: zecaAntigo },
       { page: ana, id: idAna },
     );
-    for (const page of [mesa, telao, ana, zeca])
-      await expect(titulo(page)).toHaveText("ZECA VENCEU!");
+    await verVencedor({ telas: [mesa, telao], ganhou: zeca, perderam: [ana] }, "ZECA");
     await expect(linha(mesa, "PLACAR", "Zeca")).toContainText("1 vitória");
 
     await tirarPelaMesa(mesa, "Zeca");
@@ -244,7 +258,8 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
     // 4. celular emprestado (CEN-16): o Zeca sai do jogo e a Bia entra no celular dele como pessoa
     // nova
     const tokenDoZeca = await lerToken(zeca);
-    await tecla(zeca, "SAIR DO JOGO").click();
+    await abrirMenu(zeca);
+    await noMenu(zeca, "SAIR DO JOGO").click();
     await zeca.getByRole("alertdialog").getByRole("button", { name: "SAIR", exact: true }).click();
     await expect(campoNome(zeca)).toHaveValue("Zeca");
     await expect(linhaDoJogador(mesa, "Zeca")).toHaveCount(0);
@@ -269,14 +284,19 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
 
     // 5. a Ana vira "Aninha" pelo TROCAR NOME: o mesmo jogador, com o nome novo na mesa, no telão
     // e nos outros celulares (CEN-64)
-    await tecla(ana, "TROCAR NOME").click();
+    const painel = await abrirMenu(ana);
+    await noMenu(ana, "TROCAR NOME").click();
     await campoNome(ana).fill("Aninha");
-    await tecla(ana, "SALVAR").click();
+    await noMenu(ana, "SALVAR").click();
     await observador.esperar((r) =>
       r.jogadores.some((j) => j.participacaoId === idAna && j.nome === "Aninha"),
     );
-    await expect(ana.locator(".jogador-eu-nome")).toHaveText("Aninha");
+    // o painel volta ao menu com o nome novo; fechado, a tecla do avatar também o diz
+    await expect(painel.getByRole("heading", { name: "Aninha", exact: true })).toBeVisible();
     await expect(campoNome(ana)).toHaveCount(0);
+    await ana.keyboard.press("Escape");
+    await expect(painel).toHaveCount(0);
+    await expect(tecla(ana, "Menu de Aninha")).toBeVisible();
     await expect(linhaDoJogador(mesa, "Aninha")).toBeVisible();
     await expect(linhaDoJogador(mesa, "Ana")).toHaveCount(0);
     await expect(linha(mesa, "PLACAR", "Aninha")).toContainText("0 vitórias");
@@ -315,8 +335,7 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
     await expect(escalados(mesa).getByRole("listitem")).toHaveCount(2);
     await natan.bringToFront();
     await rodadaGanhaPor(mesa, observador, { page: natan, id: idNatan }, { page: ana, id: idAna });
-    await expect(tecla(natan, "VOCÊ GANHOU!")).toBeVisible();
-    for (const page of [mesa, telao, ana]) await expect(titulo(page)).toHaveText("NATAN VENCEU!");
+    await verVencedor({ telas: [mesa, telao], ganhou: natan, perderam: [ana] }, "NATAN");
     await expect(linha(mesa, "PLACAR", "Natan")).toContainText("1 vitória");
   } finally {
     observador.fechar();

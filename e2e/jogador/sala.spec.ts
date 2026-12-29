@@ -11,7 +11,7 @@ import {
 } from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
 import { controlarRede } from "../comum/rede.ts";
-import { titulo } from "../comum/seletores.ts";
+import { abrirMenu, noMenu, reconectando, tecla, titulo } from "../comum/seletores.ts";
 
 /** A volta da rede espera a próxima tentativa do cliente (até 8 s de espera crescente). */
 const PRAZO_DA_VOLTA_MS = 15_000;
@@ -42,8 +42,8 @@ test("CEN-18 · a luz de quem cai vira OFFLINE no outro celular e volta sozinha"
   await rede.cair();
 
   await expect(linha(ana, "Bia").getByText("Offline", { exact: true })).toBeVisible();
-  await expect(bia.getByText("OFFLINE", { exact: true })).toBeVisible();
-  await expect(bia.locator(".aviso-texto", { hasText: "Reconectando…" })).toBeVisible();
+  // no celular dela, a luz do card do jogo apaga e diz RECONECTANDO (spec R1 §7.4)
+  await expect(reconectando(bia)).toBeVisible();
 
   await rede.voltar();
 
@@ -60,16 +60,21 @@ test("CEN-64 · trocar o nome fora da rodada; a mesa vê Aninha", async ({ brows
   const page = await jogadorNaSala(browser, mesa, codigo, "Ana");
   const id = mesa.idDe("Ana");
 
-  await page.getByRole("button", { name: "TROCAR NOME" }).click();
-  await page.getByRole("textbox", { name: "NOME" }).fill("Aninha");
-  await page.getByRole("button", { name: "SALVAR" }).click();
+  const painel = await abrirMenu(page);
+  await noMenu(page, "TROCAR NOME").click();
+  await painel.getByRole("textbox", { name: "NOME" }).fill("Aninha");
+  await noMenu(page, "SALVAR").click();
 
   await mesa.esperar((r) =>
     r.jogadores.some((j) => j.participacaoId === id && j.nome === "Aninha"),
   );
-  await expect(page.locator(".jogador-eu-nome")).toHaveText("Aninha");
+  // o painel volta ao menu, com o nome novo no topo e na tecla do avatar
+  await expect(painel.getByRole("heading", { name: "Aninha", exact: true })).toBeVisible();
+  await expect(painel.getByRole("textbox", { name: "NOME" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(painel).toHaveCount(0);
+  await expect(tecla(page, "Menu de Aninha")).toBeVisible();
   await expect(linha(page, "Aninha")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "NOME" })).toHaveCount(0);
   mesa.fechar();
 });
 
@@ -107,9 +112,13 @@ test("CEN-17 · aceito no meio da rodada vira espectador", async ({ browser }) =
   await mesa.aceitar("Zeca");
 
   await expect(zeca.getByRole("heading", { name: "RODADA 1", exact: true })).toBeVisible();
-  await expect(zeca.getByText("Ana × Bia", { exact: true })).toBeVisible();
-  await expect(zeca.getByRole("list", { name: "RIVAIS" }).getByRole("listitem")).toHaveCount(2);
-  await expect(zeca.locator(".botao-rodada")).toHaveCount(0);
+  // quem assiste: o confronto com uma linha por jogador e o botão apagado em ASSISTINDO, sem
+  // toque (spec R1 §7.4; os RIVAIS saíram, DJ-15)
+  await expect(
+    zeca.getByRole("list", { name: "Ana × Bia", exact: true }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await expect(tecla(zeca, "ASSISTINDO")).toHaveAttribute("aria-disabled", "true");
+  await expect(tecla(zeca, "JÁ!")).toHaveCount(0);
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
   expect(mesa.retrato().rodada?.escalados).not.toContain(mesa.idDe("Zeca"));
 
