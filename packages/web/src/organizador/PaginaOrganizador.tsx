@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import {
   createContext,
   type ReactNode,
@@ -10,11 +9,19 @@ import {
   useState,
 } from "react";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
-import { Tecla } from "../componentes/Tecla.tsx";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
+} from "../componentes/ui/sidebar.tsx";
 import { NOME_PRODUTO } from "../jogador/textos.ts";
+import type { ApiJogos } from "./api.ts";
+import { JogoAbertoProvider } from "./jogoAberto.tsx";
+import { SidebarJogos } from "./SidebarJogos.tsx";
 import { sessaoDaPagina, useSessao } from "./sessaoDaPagina.ts";
 import { TelaLogin } from "./TelaLogin.tsx";
-import { MESA, SAIR, VOLTAR_AOS_JOGOS } from "./textos.ts";
+import { MESA } from "./textos.ts";
 import "./organizador.css";
 
 type ContextoPagina = {
@@ -40,50 +47,70 @@ export function useMainDaPagina(): RefObject<HTMLElement | null> {
   return useContext(Contexto)?.main ?? solto;
 }
 
+/** O gatilho do painel da sidebar, só abaixo de 64rem (o modo da própria sidebar). */
+function GatilhoDaSidebar() {
+  const { isMobile } = useSidebar();
+  return isMobile ? <SidebarTrigger className="organizador-gatilho" /> : null;
+}
+
 /**
- * A página do organizador (`/mesa` e `/mesa/<codigo>`): o cabeçalho e o portão da sessão. Sem
+ * A página do organizador (`/mesa` e `/mesa/<codigo>`), montada uma vez pela rota de layout: o
+ * portão da sessão e, com ela, a sidebar MEUS JOGOS e o conteúdo da rota ao lado (R1 §7.5). Sem
  * sessão, o login fica no lugar do conteúdo e a URL não muda: entrar mostra a mesma tela (D-78).
+ * O `main` é um só e recebe o foco que ficou solto.
  */
-export function PaginaOrganizador({ voltar, children }: { voltar: boolean; children: ReactNode }) {
+export function PaginaOrganizador({
+  codigoAtual,
+  apiJogos,
+  children,
+}: {
+  codigoAtual: string | null;
+  /** Os testes passam uma falsa para a sidebar nunca fazer `fetch` de verdade. */
+  apiJogos?: ApiJogos;
+  children: ReactNode;
+}) {
   const estado = useSessao();
-  const navegar = useNavigate();
   const main = useRef<HTMLElement | null>(null);
   const [titulo, setTitulo] = useState<string | null>(null);
   const contexto = useMemo<ContextoPagina>(() => ({ definirTitulo: setTitulo, main }), []);
-  const comSessao = estado.tipo === "com";
+  const cabecalho = (gatilho: boolean) => (
+    <header className="organizador-cabecalho">
+      {gatilho && <GatilhoDaSidebar />}
+      <h1 className="organizador-titulo">{titulo ?? NOME_PRODUTO}</h1>
+    </header>
+  );
 
   return (
     <main ref={main} tabIndex={-1} className="organizador">
-      <header className="organizador-cabecalho">
-        <h1 className="organizador-titulo">{titulo ?? NOME_PRODUTO}</h1>
-        {comSessao && (
-          <div className="organizador-teclas">
-            {voltar && (
-              <Tecla cor="cinzaClara" altura="p" onClick={() => void navegar({ to: "/mesa" })}>
-                {VOLTAR_AOS_JOGOS}
-              </Tecla>
-            )}
-            <Tecla
-              cor="cinzaClara"
-              altura="p"
-              onClick={() => {
-                // Sem confirmação: entrar de novo devolve tudo. Só a sessão deste aparelho (D-78).
-                sessaoDaPagina()
-                  .sair()
-                  .catch(() => {});
-              }}
-            >
-              {SAIR}
-            </Tecla>
-          </div>
-        )}
-      </header>
       <Contexto.Provider value={contexto}>
         {estado.tipo === "carregando" && (
-          <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />
+          <div className="organizador-conteudo">
+            {cabecalho(false)}
+            <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />
+          </div>
         )}
-        {estado.tipo === "sem" && <TelaLogin sessao={sessaoDaPagina()} />}
-        {comSessao && children}
+        {estado.tipo === "sem" && (
+          <div className="organizador-conteudo">
+            {cabecalho(false)}
+            <TelaLogin sessao={sessaoDaPagina()} />
+          </div>
+        )}
+        {estado.tipo === "com" && (
+          <JogoAbertoProvider>
+            <SidebarProvider>
+              <SidebarJogos
+                codigoAtual={codigoAtual}
+                {...(apiJogos === undefined ? {} : { api: apiJogos })}
+              />
+              <SidebarInset>
+                <div className="organizador-conteudo">
+                  {cabecalho(true)}
+                  {children}
+                </div>
+              </SidebarInset>
+            </SidebarProvider>
+          </JogoAbertoProvider>
+        )}
       </Contexto.Provider>
     </main>
   );

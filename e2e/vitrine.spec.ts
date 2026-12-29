@@ -37,7 +37,7 @@ test("não chama outro site", async ({ page }) => {
   await page.getByRole("button", { name: "SORTEAR OUTRO" }).first().click();
   await page.waitForLoadState("networkidle");
   expect(enderecos).toContain(VITRINE);
-  const deFora = enderecos.filter((url) => !/^(http:\/\/localhost:4174\/|data:|blob:)/.test(url));
+  const deFora = enderecos.filter((url) => !url.startsWith(VITRINE) && !/^(data:|blob:)/.test(url));
   expect(deFora).toEqual([]);
 });
 

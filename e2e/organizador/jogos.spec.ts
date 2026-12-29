@@ -27,7 +27,7 @@ const nomePadraoDeHoje = () =>
     timeZone: "America/Sao_Paulo",
   }).format(Date.now())}`;
 
-/** A linha do jogo em Meus jogos, achada pelo código no detalhe dela. */
+/** A linha do jogo em MEUS JOGOS, na sidebar, achada pelo código no detalhe dela. */
 const linhaDoJogo = (page: Page, codigo: string) =>
   page
     .getByRole("list", { name: "MEUS JOGOS", exact: true })
@@ -64,24 +64,23 @@ test("CEN-04 · dois jogos na lista, cada um com o seu código, e os dois abrem"
   page,
 }) => {
   await entrarComoOrganizador(page);
-  const voltar = page.getByRole("button", { name: "VOLTAR AOS JOGOS", exact: true });
 
+  // a sidebar fica à vista na mesa: o NOVO JOGO dela cria o segundo sem voltar a lugar nenhum
   const primeiro = await novoJogo(page);
-  await voltar.click();
   const segundo = await novoJogo(page);
-  await voltar.click();
 
   expect(segundo).not.toBe(primeiro);
   await expect(linhaDoJogo(page, primeiro)).toHaveCount(1);
   await expect(linhaDoJogo(page, segundo)).toHaveCount(1);
 
   for (const codigo of [primeiro, segundo]) {
-    await linhaDoJogo(page, codigo)
-      .getByRole("button", { name: /^ABRIR / })
-      .click();
+    await linhaDoJogo(page, codigo).getByRole("link").click();
     await expect(page).toHaveURL(new RegExp(`/mesa/${codigo}$`));
     await expect(page.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
-    await voltar.click();
+    await expect(linhaDoJogo(page, codigo).getByRole("link")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
   }
 });
 
@@ -122,11 +121,12 @@ test("CEN-55 · apagar pela lista com a confirmação digitada, e o telão abert
   await entrarComoOrganizador(page);
 
   await linhaDoJogo(page, codigo)
-    .getByRole("button", { name: /^Apagar Jogo de / })
+    .getByRole("button", { name: /^Mais opções de Jogo de / })
     .click();
+  await page.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
   const janela = page.getByRole("alertdialog");
   await expect(
-    janela.getByText("Esse jogo ainda não tem rodadas. Ele some para sempre.", { exact: true }),
+    janela.getByText("Esse jogo ainda não tem rodadas. Ele sai da sua lista.", { exact: true }),
   ).toBeVisible();
   // travada até digitar o nome ou o código
   const apagar = janela.getByRole("button", { name: "APAGAR", exact: true });

@@ -13,20 +13,27 @@ import { type MemoriaJogo, resultadoValendo } from "../jogador/memoriaDaPagina.t
 import { EMPATE, NINGUEM_VENCEU, RODADA_PARADA, rodadaN, venceu } from "../jogador/textos.ts";
 import { juntarNomes, vistoPorUltimo } from "./formato.ts";
 import {
+  aguardandoOffline,
   CONSEQUENCIA_EMPATE,
   continuamEmpatados,
+  DESEMPATAR,
   DESEMPATE,
   DIVIDIR_DOIS,
   dividirN,
   ESCALE_DOIS,
+  escalacaoOffline,
   estaoOffline,
   fecharSem,
+  JOGAR,
+  JOGAR_OUTRA_VEZ,
   jogarSem,
+  PARAR,
   RECUSA_GENERICA,
   SAIU_ALGUEM,
   SEM_CONEXAO,
   SEM_VENCEDOR,
   saiuDoJogo,
+  TROCAR_JOGADORES,
   venceram,
 } from "./textos.ts";
 
@@ -56,6 +63,35 @@ export type EscaladoNaRodada = {
   sinal: SinalEscalado;
 };
 export type Trava = { pode: boolean; motivo: string | null };
+export type AcaoFileira =
+  | "jogar"
+  | "jogarSem"
+  | "parar"
+  | "fecharSem"
+  | "jogarOutraVez"
+  | "trocarJogadores"
+  | "desempatar"
+  | "dividir";
+export type TeclaDaFileira = {
+  acao: AcaoFileira;
+  texto: string;
+  cor: "laranja" | "preta" | "cinzaClara";
+  trava: Trava;
+  /** O atalho que vale agora para esta tecla (D-75, O-05); null sem atalho. */
+  atalho: "espaco" | "esc" | null;
+  /** JOGAR SEM: a escalação nova; FECHAR SEM: quem fica de fora. */
+  ids?: string[];
+};
+/**
+ * A fileira da RODADA (R1 §7.5): duas casas iguais. A ação principal do momento fica na casa 1;
+ * na rodada em andamento, PARAR fica fixo na casa 2 com a casa 1 vazia e reservada. O resto
+ * desce para a segunda linha da mesma grade.
+ */
+export type Fileira = {
+  casa1: TeclaDaFileira | null;
+  casa2: TeclaDaFileira | null;
+  segunda: TeclaDaFileira[];
+};
 export type VistaMesa = {
   fase: FaseMesa;
   /** Motivo comum de toda tecla de comando sem conexão ("Sem conexão com o servidor"), ou null. */
@@ -108,6 +144,9 @@ export type VistaMesa = {
     voltouAPendente: string | null;
   } | null;
   placar: ItemPlacar[];
+  fileira: Fileira;
+  /** O motivo da trava, embaixo da fileira (em `--erro`, com o ícone de alerta); null sem trava. */
+  apoio: string | null;
 };
 
 const LIVRE: Trava = { pode: true, motivo: null };
@@ -159,7 +198,7 @@ export function mesaDoOrganizador(e: {
     },
   );
 
-  return {
+  const vista: Omit<VistaMesa, "fileira" | "apoio"> = {
     fase,
     semConexao,
     titulo: rodada === null || fase === "livre" ? "RODADA" : tituloDa(rodada),
@@ -201,6 +240,115 @@ export function mesaDoOrganizador(e: {
           })(),
     placar: retrato.placar,
   };
+  const fileira = fileiraDa(vista);
+  return { ...vista, fileira, apoio: apoioDa(vista, retrato, nomesDe) };
+}
+
+/** A tabela da spec §7.5: que tecla vai em cada casa em cada momento. */
+function fileiraDa(v: Omit<VistaMesa, "fileira" | "apoio">): Fileira {
+  const { fase, jogar, parar, empate } = v;
+  const semConexaoTrava: Trava =
+    v.semConexao === null ? LIVRE : { pode: false, motivo: v.semConexao };
+  if (fase === "emAndamento") {
+    const [primeiro, ...outros] = v.aguardando;
+    const fechar = (a: { id: string; tecla: string }): TeclaDaFileira => ({
+      acao: "fecharSem",
+      texto: a.tecla,
+      cor: "laranja",
+      trava: semConexaoTrava,
+      atalho: null,
+      ids: [a.id],
+    });
+    return {
+      casa1: primeiro === undefined ? null : fechar(primeiro),
+      casa2: {
+        acao: "parar",
+        texto: PARAR,
+        cor: "preta",
+        trava: { pode: parar.pode, motivo: parar.motivo },
+        atalho: parar.pode ? "esc" : null,
+      },
+      segunda: outros.map((a) => ({ ...fechar(a), cor: "preta" })),
+    };
+  }
+  const travaJogar: Trava = { pode: jogar.pode, motivo: jogar.motivo };
+  const teclaJogar = (cor: TeclaDaFileira["cor"], atalho: boolean): TeclaDaFileira => ({
+    acao: jogar.outraVez ? "jogarOutraVez" : "jogar",
+    texto: jogar.outraVez ? JOGAR_OUTRA_VEZ : JOGAR,
+    cor,
+    trava: travaJogar,
+    atalho: atalho && jogar.atalho ? "espaco" : null,
+  });
+  const trocar: TeclaDaFileira | null = jogar.outraVez
+    ? {
+        acao: "trocarJogadores",
+        texto: TROCAR_JOGADORES,
+        cor: "cinzaClara",
+        trava: semConexaoTrava,
+        atalho: null,
+      }
+    : null;
+  if (empate !== null) {
+    return {
+      casa1: {
+        acao: "desempatar",
+        texto: DESEMPATAR,
+        cor: "laranja",
+        trava: empate.desempatar,
+        atalho: null,
+      },
+      casa2: {
+        acao: "dividir",
+        texto: empate.dividir,
+        cor: "preta",
+        trava: semConexaoTrava,
+        atalho: null,
+      },
+      segunda: [teclaJogar("preta", false), ...(trocar === null ? [] : [trocar])],
+    };
+  }
+  if (jogar.semQuem !== null && !jogar.pode) {
+    return {
+      casa1: {
+        acao: "jogarSem",
+        texto: jogar.semQuem.tecla,
+        cor: "laranja",
+        trava: semConexaoTrava,
+        atalho: null,
+        ids: jogar.semQuem.ids,
+      },
+      casa2: teclaJogar("preta", false),
+      segunda: trocar === null ? [] : [trocar],
+    };
+  }
+  return { casa1: teclaJogar("laranja", true), casa2: trocar, segunda: [] };
+}
+
+/**
+ * O apoio embaixo da fileira: o motivo de a tecla principal estar travada. Com menos de 2 online
+ * na escalação, quem está offline e o que fazer (O-01); sem conexão, o motivo de todas.
+ */
+function apoioDa(
+  v: Omit<VistaMesa, "fileira" | "apoio">,
+  retrato: RetratoJogo,
+  nomesDe: (ids: readonly string[]) => string[],
+): string | null {
+  if (v.semConexao !== null) return v.semConexao;
+  if (v.fase === "emAndamento") {
+    const [primeiro] = v.aguardando;
+    return primeiro === undefined ? null : aguardandoOffline(primeiro.nome);
+  }
+  if (v.empate !== null && !v.empate.desempatar.pode) return v.empate.desempatar.motivo;
+  if (v.jogar.pode) return null;
+  const bloqueio = retrato.bloqueioJogar;
+  if (bloqueio?.codigo === "escaladoIndisponivel" && v.jogar.semQuem === null) {
+    const ids = bloqueio.ids ?? [];
+    const ativos = ids.filter((id) => retrato.jogadores.some((j) => j.participacaoId === id));
+    const nomes = nomesDe(ativos);
+    // Quem saiu do jogo não volta: aí vale o motivo de sempre ("Pedro saiu do jogo").
+    if (ativos.length === ids.length && nomes.length > 0) return escalacaoOffline(nomes);
+  }
+  return v.jogar.motivo;
 }
 
 function faseDa(retrato: RetratoJogo, memoria: MemoriaJogo): FaseMesa {

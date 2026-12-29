@@ -20,6 +20,7 @@ import {
 import { act, render, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
+import { mesaLarga } from "../teste/larguraDaMesa.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { ApiJogos } from "./api.ts";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
@@ -49,6 +50,9 @@ function apiFalsa(): ApiJogos {
     trocarLinkTelao: vi.fn(nunca),
   };
 }
+
+/** A da sidebar: a mesma a cada render (uma nova faria a lista reler). */
+const API_DA_SIDEBAR = apiFalsa();
 
 export function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
   const r = projetar(criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" }), { tipo: "organizador" });
@@ -91,9 +95,11 @@ export function desfazerMesa() {
 
 /** Monta a mesa, abre a conexão e espera o `ola`. */
 export async function montarMesa() {
+  // a mesa no modo largo (a sidebar ao lado, os avisos na coluna JOGO)
+  mesaLarga();
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador voltar>
+      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
         <TelaMesa
           codigo="K7M4Q"
           sessao={SESSAO}

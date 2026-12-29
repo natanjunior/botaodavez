@@ -1,0 +1,6 @@
+/* PLACAR e FIM DE JOGO da mesa: os respiros entre a mensagem e as listas (DO-21). */
+.fim-mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}

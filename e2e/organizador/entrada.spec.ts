@@ -46,7 +46,10 @@ test("CEN-01 · senha errada mostra E-mail ou senha não conferem.", async ({ pa
 test("D-78 · SAIR volta ao login e só manda logout local", async ({ page }) => {
   const falso = await entrarComoOrganizador(page);
 
+  // o SAIR do pé da sidebar pergunta antes (N11)
   await page.getByRole("button", { name: "SAIR", exact: true }).click();
+  const janela = page.getByRole("alertdialog", { name: "Sair da conta neste aparelho?" });
+  await janela.getByRole("button", { name: "SAIR", exact: true }).click();
 
   await expect(telaDeLogin(page)).toBeVisible();
   // a sessão saiu do aparelho: recarregar continua no login

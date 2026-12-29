@@ -321,12 +321,14 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
       melhor(idAna) <= melhor(idPedro) ? ["Ana", "Pedro"] : ["Pedro", "Ana"];
     const posicaoDoSegundo = melhor(idAna) === melhor(idPedro) ? "1º" : "2º";
     for (const page of [mesa, telao, ana, pedro, vo]) {
+      // na mesa o placar do FIM tem o rótulo VITÓRIAS · MELHOR TEMPO (R1 §7.5)
+      const placar = page === mesa ? "VITÓRIAS · MELHOR TEMPO" : "PLACAR";
       await expect(titulo(page)).toHaveText("FIM DE JOGO!");
-      await expect(itens(page, "PLACAR")).toHaveCount(3);
-      await expect(linha(page, "PLACAR", primeiroNome)).toContainText("1º");
-      await expect(linha(page, "PLACAR", segundoNome)).toContainText(posicaoDoSegundo);
-      await expect(linha(page, "PLACAR", "Vó Maria")).toContainText("3º");
-      await expect(linha(page, "PLACAR", "Vó Maria")).toContainText("0 vitórias");
+      await expect(itens(page, placar)).toHaveCount(3);
+      await expect(linha(page, placar, primeiroNome)).toContainText("1º");
+      await expect(linha(page, placar, segundoNome)).toContainText(posicaoDoSegundo);
+      await expect(linha(page, placar, "Vó Maria")).toContainText("3º");
+      await expect(linha(page, placar, "Vó Maria")).toContainText("0 vitórias");
     }
   } finally {
     observador.fechar();

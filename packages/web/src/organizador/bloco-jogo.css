@@ -1,0 +1,78 @@
+/*
+ * A coluna JOGO (R1 §7.5): o nome com RENOMEAR, o código centralizado, o QR com as três teclas de
+ * mesma largura ao lado (embaixo, se não couber), o endereço, o TELÃO e ENCERRAR depois da divisão.
+ */
+.jogo-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.jogo-nome-texto {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.jogo-codigo {
+  display: flex;
+  justify-content: center;
+}
+.jogo-entrada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.jogo-copiar {
+  display: grid;
+  flex: 1 1 9rem;
+  gap: 0.5rem;
+  max-width: 14rem;
+}
+.jogo-tecla-larga {
+  width: 100%;
+}
+/* O lugar do QR enquanto ele não chega ou quando a leitura falhou: o mesmo tamanho do QR. */
+.jogo-qr-espera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 160px;
+  min-height: 160px;
+  padding: 0.5rem;
+  border: 1px solid var(--rebaixo-borda);
+  border-radius: 2px;
+  background: var(--rebaixo);
+  text-align: center;
+}
+.jogo-link {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.jogo-teclas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.jogo-telao {
+  gap: 0.5rem;
+}
+.jogo-sem-link {
+  margin: 0;
+}
+.jogo-divisao {
+  width: 100%;
+  margin: 0.5rem 0;
+  border: 0;
+  border-top: 1px solid var(--linha);
+}

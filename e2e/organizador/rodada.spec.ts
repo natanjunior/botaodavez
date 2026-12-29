@@ -15,6 +15,7 @@ import {
   mesaNova,
   test,
 } from "../comum/apoio-mesa.ts";
+import { ORIGEM_E2E } from "../comum/constantes.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { apoio, escalados, tecla, titulo } from "../comum/seletores.ts";
 
@@ -99,7 +100,7 @@ test("CEN-38, 40 · robô cai no meio, Aguardando <nome> (offline), FECHAR SEM <
 
   // pela peça: o `Aviso` repete o texto na região viva logo depois, e o `getByText` acharia os dois
   await expect(
-    page.locator(".aviso-texto", { hasText: "Aguardando Pedro (offline)" }),
+    page.locator(".rodada-apoio", { hasText: "Aguardando Pedro (offline)" }),
   ).toBeVisible();
   // a rodada espera: o resultado ainda não saiu
   await expect(titulo(page)).toHaveCount(0);
@@ -185,12 +186,10 @@ test("CEN-44 · o resultado fica na mesa e no telão até a mesa escalar alguém
   await expect(tecla(page, "JOGAR")).toBeVisible();
   await expect(tecla(page, "JOGAR OUTRA VEZ")).toHaveCount(0);
   await expect(titulo(telao)).toHaveCount(0);
-  await expect(telao.getByText(`Entre em http://localhost:4173/${codigo}`)).toBeVisible();
+  await expect(telao.getByText(`Entre em ${ORIGEM_E2E}/${codigo}`)).toBeVisible();
 });
 
-test("CEN-49 · JOGAR OUTRA VEZ pela tecla e pelo espaço, e TROCAR JOGADORES limpa a escalação", async ({
-  page,
-}) => {
+test("CEN-49 · N10 · TROCAR JOGADORES tira o resultado e mantém a escalação", async ({ page }) => {
   const codigo = await mesaNova(page);
   const ana = await entrarPelaMesa(page, codigo, "Ana");
   const bia = await entrarPelaMesa(page, codigo, "Bia");
@@ -221,12 +220,17 @@ test("CEN-49 · JOGAR OUTRA VEZ pela tecla e pelo espaço, e TROCAR JOGADORES li
   await page.keyboard.press("Space");
   await rodadaComOsMesmos(3);
 
+  // N10: TROCAR JOGADORES tira o resultado da mesa e deixa a escalação como está, para mexer nela
   await fecharRodada();
   await tecla(page, "TROCAR JOGADORES").click();
 
-  await expect(page.getByText("Escale quem vai disputar", { exact: true })).toBeVisible();
-  await expect(tecla(page, "JOGAR")).toHaveAttribute("aria-disabled", "true");
-  for (const nome of ["Ana", "Bia"]) await expect(tecla(page, `ESCALAR ${nome}`)).toBeVisible();
+  await expect(titulo(page)).toHaveCount(0);
+  await expect(tecla(page, "JOGAR OUTRA VEZ")).toHaveCount(0);
+  await expect(tecla(page, "JOGAR")).not.toHaveAttribute("aria-disabled", "true");
+  for (const nome of ["Ana", "Bia"])
+    await expect(tecla(page, `ESCALAR ${nome}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(tecla(page, "ESCALAR Caio")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByRole("heading", { level: 2, name: /^JOGADORES/ })).toBeFocused();
 });
 
 test("clicou ESCALAR com o mouse e apertou espaço: a rodada começa", async ({ page }) => {
@@ -237,7 +241,7 @@ test("clicou ESCALAR com o mouse e apertou espaço: a rodada começa", async ({ 
   await tecla(page, "ESCALAR Bia").click();
   await expect(tecla(page, "JOGAR")).not.toHaveAttribute("aria-disabled", "true");
 
-  // o clique soltou o foco da tecla: o espaço é o atalho, não um segundo clique no REMOVER
+  // o clique soltou o foco da tecla: o espaço é o atalho, não um segundo clique na ESCALAR
   await page.keyboard.press("Space");
 
   await expect(tecla(page, "PARAR")).toBeVisible();

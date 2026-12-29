@@ -578,3 +578,105 @@ describe("mesaDoOrganizador · jogadores, placar e conexão", () => {
     expect(v.jogar).toMatchObject({ pode: false, motivo: RECUSA_GENERICA });
   });
 });
+
+describe("mesaDoOrganizador · fileira de duas casas (R1 §7.5)", () => {
+  const resumo = (tecla: { acao: string; cor: string; trava: { pode: boolean } } | null) =>
+    tecla === null ? null : { acao: tecla.acao, cor: tecla.cor, pode: tecla.trava.pode };
+
+  it("livre: JOGAR laranja na casa 1", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    const { fileira, apoio } = vista();
+    expect(resumo(fileira.casa1)).toEqual({ acao: "jogar", cor: "laranja", pode: true });
+    expect(fileira.casa1?.atalho).toBe("espaco");
+    expect(fileira.casa2).toBeNull();
+    expect(fileira.segunda).toEqual([]);
+    expect(apoio).toBeNull();
+  });
+
+  it("CEN-22 · escalado offline com 2 sobrando: JOGAR SEM ANA na casa 1 e JOGAR travada na 2", () => {
+    jogoCom(["ana", "pedro", "bia"]);
+    escalar(["ana", "pedro", "bia"]);
+    cair("ana");
+    const { fileira, apoio } = vista();
+    expect(resumo(fileira.casa1)).toEqual({ acao: "jogarSem", cor: "laranja", pode: true });
+    expect(fileira.casa1?.texto).toBe("JOGAR SEM ANA");
+    expect(fileira.casa1?.ids).toEqual(["pedro", "bia"]);
+    expect(resumo(fileira.casa2)).toEqual({ acao: "jogar", cor: "preta", pode: false });
+    expect(fileira.casa2?.atalho).toBeNull();
+    expect(apoio).toBe("Ana está offline");
+  });
+
+  it("em andamento: casa 1 vazia e PARAR na 2", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    const { fileira, apoio } = vista();
+    expect(fileira.casa1).toBeNull();
+    expect(resumo(fileira.casa2)).toEqual({ acao: "parar", cor: "preta", pode: true });
+    expect(fileira.casa2?.atalho).toBe("esc");
+    expect(apoio).toBeNull();
+  });
+
+  it("CEN-38 · aguardando: FECHAR SEM PEDRO na 1 e PARAR na 2", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    responder("ana", "r1", t(300));
+    cair("pedro");
+    const { fileira, apoio } = vista();
+    expect(fileira.casa1).toMatchObject({
+      acao: "fecharSem",
+      texto: "FECHAR SEM PEDRO",
+      ids: ["pedro"],
+    });
+    expect(fileira.casa2?.acao).toBe("parar");
+    expect(apoio).toBe("Aguardando Pedro (offline)");
+  });
+
+  it("resultado e parada: JOGAR OUTRA VEZ e TROCAR JOGADORES", () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(300), pedro: t(400) });
+    let { fileira } = vista();
+    expect(resumo(fileira.casa1)).toEqual({ acao: "jogarOutraVez", cor: "laranja", pode: true });
+    expect(fileira.casa1?.atalho).toBe("espaco");
+    expect(resumo(fileira.casa2)).toEqual({
+      acao: "trocarJogadores",
+      cor: "cinzaClara",
+      pode: true,
+    });
+    jogar("r2");
+    fazer(ORG, { tipo: "parar" });
+    ({ fileira } = vista());
+    expect(fileira.casa1?.acao).toBe("jogarOutraVez");
+    expect(fileira.casa2?.acao).toBe("trocarJogadores");
+  });
+
+  it("N12 · empate pendente: DESEMPATAR laranja, OS DOIS GANHAM, e JOGAR OUTRA VEZ preta na segunda linha", () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(300), pedro: t(300) });
+    const { fileira } = vista();
+    expect(resumo(fileira.casa1)).toEqual({ acao: "desempatar", cor: "laranja", pode: true });
+    expect(fileira.casa2).toMatchObject({ acao: "dividir", texto: "OS DOIS GANHAM", cor: "preta" });
+    expect(fileira.segunda.map((t) => [t.acao, t.cor, t.atalho])).toEqual([
+      ["jogarOutraVez", "preta", null],
+      ["trocarJogadores", "cinzaClara", null],
+    ]);
+  });
+
+  it("O-01 · menos de 2 online: apoio com os nomes offline", () => {
+    jogoCom(["ana", "pedro", "bia"]);
+    escalar(["ana", "pedro", "bia"]);
+    cair("ana");
+    cair("pedro");
+    const { fileira, apoio } = vista();
+    expect(resumo(fileira.casa1)).toEqual({ acao: "jogar", cor: "laranja", pode: false });
+    expect(apoio).toBe("Ana e Pedro estão offline. Espere eles voltarem ou troque os jogadores.");
+  });
+
+  it("sem conexão: o apoio diz o motivo de todas", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    expect(vista({ conectada: false }).apoio).toBe(SEM_CONEXAO);
+  });
+});

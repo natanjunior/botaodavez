@@ -7,8 +7,6 @@ export type Escalacao = {
   mudar(id: string, ligado: boolean): void;
   /** Manda esta escalação inteira e a guarda como rascunho; devolve se saiu. */
   trocar(ids: readonly string[]): boolean;
-  /** `trocar([])` (TROCAR JOGADORES). */
-  limpar(): void;
 };
 
 type Rascunho = { ids: readonly string[]; marca: number };
@@ -22,7 +20,7 @@ function iguais(a: readonly string[], b: readonly string[]): boolean {
  * não a confirma, para dois cliques rápidos não se perderem. Some quando chega um retrato com a
  * mesma escalação, uma recusa nova depois do envio ou quando a conexão cai (o envio pode ter se
  * perdido). A tela desenha sempre a escalação do retrato; isto só decide de onde parte o próximo
- * envio. Mora na `TelaMesa`: o `BlocoRodada` (JOGAR SEM, TROCAR JOGADORES) usa o mesmo.
+ * envio. Mora na `TelaMesa`: o `BlocoRodada` (JOGAR SEM) usa o mesmo.
  */
 export function useEscalacao(p: {
   escalacao: readonly string[];
@@ -60,7 +58,5 @@ export function useEscalacao(p: {
     [trocar],
   );
 
-  const limpar = useCallback(() => void trocar([]), [trocar]);
-
-  return useMemo(() => ({ mudar, trocar, limpar }), [mudar, trocar, limpar]);
+  return useMemo(() => ({ mudar, trocar }), [mudar, trocar]);
 }

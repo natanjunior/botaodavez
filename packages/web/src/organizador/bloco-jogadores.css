@@ -1,0 +1,54 @@
+/* JOGADORES e PEDIDOS: o grupo recebe o foco quando a linha focada some. */
+.organizador-lista {
+  min-width: 0;
+}
+.organizador-lista:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+}
+
+/*
+ * ESCALAR: uma tecla de alternância. Afundada ("✓ ESCALADO"), sem relevo e no fundo rebaixado,
+ * com a tinta normal: nunca o verde, que é cor da rodada (The Rodada Rule).
+ */
+.jogador-escalar {
+  min-width: 9rem;
+}
+.jogador-escalar[aria-pressed="true"]:not([aria-disabled="true"]) .tecla-tampa {
+  background: var(--rebaixo);
+  color: var(--tinta);
+}
+/* TIRAR DO JOGO: texto discreto, sublinhado, com o alvo de 44 px, afastado à direita. */
+.jogador-tirar {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-inline-start: 0.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.jogador-tirar[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.jogador-tirar:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+/* O nome acessível da ESCALAR, fora da vista (o texto à vista é o aria-hidden ao lado). */
+.jogador-escalar-nome {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -103,6 +103,14 @@ export function resultadoValendo(
   return doResultado !== undefined && mesmaEscalacao(doResultado, escalacao);
 }
 
+/**
+ * TROCAR JOGADORES da mesa (N10): o resultado dessa rodada sai da tela sem mudar a escalação. É o
+ * mesmo "vencido" da D-81, de vez: o resultado não volta nesta página (recarregar o traz, O-06).
+ */
+export function dispensarResultado(m: MemoriaJogo, rodadaId: string): void {
+  m.resultadoVencido.add(rodadaId);
+}
+
 /** Atualiza a memória com o retrato novo e devolve os efeitos da mudança. Idempotente para o mesmo objeto. */
 export function registrarRetrato(m: MemoriaJogo, r: Retrato, meta: MetaMensagem): Efeito[] {
   if (r === m.ultimoRetrato) return [];

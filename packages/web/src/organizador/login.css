@@ -1,0 +1,15 @@
+/* O login: os campos e ENTRAR, o erro embaixo, a ajuda no pé. */
+.organizador-login {
+  width: 100%;
+  max-width: 32rem;
+  margin-inline: auto;
+}
+.organizador-pilha {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.organizador-ajuda {
+  margin: 0;
+  color: var(--tinta-suave);
+}

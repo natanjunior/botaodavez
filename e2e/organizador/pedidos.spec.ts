@@ -10,10 +10,10 @@ import { escalados, tecla } from "../comum/seletores.ts";
 const tituloDosPedidos = (page: Page) =>
   page.getByRole("heading", { level: 2, name: /^PEDIDOS PARA ENTRAR/ });
 
-/** A linha do jogador no PLACAR. */
+/** A linha do jogador no PLACAR da mesa (rótulo VITÓRIAS · MELHOR TEMPO). */
 const noPlacar = (page: Page, nome: string) =>
   page
-    .getByRole("list", { name: "PLACAR", exact: true })
+    .getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO", exact: true })
     .getByRole("listitem")
     .filter({ has: page.getByTitle(nome, { exact: true }) });
 
@@ -60,7 +60,7 @@ test("CEN-15 · com a Tia Rosa antiga tirada, o pedido da nova aparece e entra c
   await ana.responder({ tipo: "naoApertou" });
   await expect(noPlacar(page, "Tia Rosa")).toContainText("1 vitória");
 
-  await tecla(page, "Tirar Tia Rosa do jogo").click();
+  await tecla(page, "TIRAR DO JOGO Tia Rosa").click();
   await page.getByRole("alertdialog").getByRole("button", { name: "TIRAR", exact: true }).click();
   await expect(linhaDoJogador(page, "Tia Rosa")).toHaveCount(0);
 
@@ -95,6 +95,6 @@ test("CEN-17 · pedido no meio da rodada aparece, é aceito e não entra na roda
   // e pode ser escalado a partir da próxima
   await tecla(page, "PARAR").click();
   await tecla(page, "ESCALAR Zeca").click();
-  await expect(tecla(page, "REMOVER Zeca")).toBeVisible();
+  await expect(tecla(page, "ESCALAR Zeca")).toHaveAttribute("aria-pressed", "true");
   await expect(escalados(page).getByTitle("Zeca", { exact: true })).toBeVisible();
 });

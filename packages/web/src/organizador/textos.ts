@@ -1,8 +1,8 @@
 /** Os textos das telas do organizador (spec E5). */
 
 import { LIMITE_NOME_JOGO } from "@bdv/domain";
-import type { ErroApi, JogoDaLista } from "./api.ts";
-import { juntarNomes, rodadasDoJogo } from "./formato.ts";
+import type { ErroApi } from "./api.ts";
+import { juntarNomes } from "./formato.ts";
 import type { ResultadoEntrar } from "./sessao.ts";
 
 /** Recusa ou erro que a pessoa não tem como entender nem resolver: tentar de novo. */
@@ -39,7 +39,6 @@ export function textoDoErroEntrar(erro: Exclude<ResultadoEntrar, "ok">): string 
   return ERROS_ENTRAR[erro];
 }
 export const SAIR = "SAIR";
-export const VOLTAR_AOS_JOGOS = "VOLTAR AOS JOGOS";
 export const MEUS_JOGOS = "MEUS JOGOS";
 export const MESA = "MESA";
 export const JOGO_NAO_EXISTE = "Não achamos esse jogo.";
@@ -73,9 +72,6 @@ export const JOGAR_OUTRA_VEZ = "JOGAR OUTRA VEZ";
 export const PARAR = "PARAR";
 export const DESEMPATAR = "DESEMPATAR";
 export const TROCAR_JOGADORES = "TROCAR JOGADORES";
-/** O atalho impresso ao lado da tecla (D-75). */
-export const ATALHO_ESPACO = "ESPAÇO";
-export const ATALHO_ESC = "ESC";
 
 /** "Ana está offline" · "Ana e Pedro estão offline". */
 export function estaoOffline(nomes: readonly string[]): string {
@@ -130,10 +126,6 @@ export const RECUSAR = "RECUSAR";
 export const COLUNAS_PEDIDOS = ["Pedido", "Resposta"] as const;
 export const JOGADORES = "JOGADORES";
 export const COLUNAS_JOGADORES = ["Jogador", "Escalação", "Jogo"] as const;
-export const ESCALAR = {
-  acoes: ["ESCALAR", "REMOVER"],
-  estados: ["NÃO ESCALADO", "ESCALADO"],
-} as const;
 export const SEM_JOGADORES = "Ninguém entrou ainda. Mostre o QR para a família.";
 export const TIRAR = "TIRAR";
 
@@ -152,11 +144,6 @@ export function pediuParaEntrar(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} ${nomes.length === 1 ? "pediu" : "pediram"} para entrar`;
 }
 
-/** O nome da lixeira da linha. */
-export function tirarDoJogo(nome: string): string {
-  return `Tirar ${nome} do jogo`;
-}
-
 export function perguntaTirar(nome: string): string {
   return `Tirar ${nome} do jogo?`;
 }
@@ -167,20 +154,9 @@ export function consequenciaDeTirar(nome: string): string {
 
 // Meus jogos
 export const NOVO_JOGO = "NOVO JOGO";
-export const ABRIR = "ABRIR";
 export const APAGAR = "APAGAR";
 export const SEM_JOGOS = "Nenhum jogo ainda. Toque em NOVO JOGO para começar.";
 export const CAMPO_NOME_OU_CODIGO = "Nome ou código do jogo";
-
-/** "K7M4Q · 12 rodadas · encerrado": o código em letra comum dentro da linha (D-69). */
-export function detalheDoJogo({ codigo, rodadas, encerrado }: JogoDaLista): string {
-  return `${codigo} · ${rodadasDoJogo(rodadas)}${encerrado ? " · encerrado" : ""}`;
-}
-
-/** O nome da lixeira da linha. */
-export function apagarJogo(nome: string): string {
-  return `Apagar ${nome}`;
-}
 
 export function perguntaApagar(nome: string): string {
   return `Apagar o ${nome}?`;
@@ -188,10 +164,10 @@ export function perguntaApagar(nome: string): string {
 
 /** A consequência pelo número de rodadas (D-76). */
 export function consequenciaDeApagar(rodadas: number): string {
-  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele some para sempre.";
+  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele sai da sua lista.";
   return rodadas === 1
-    ? "Isso apaga a única rodada para sempre."
-    : `Isso apaga as ${rodadas} rodadas para sempre.`;
+    ? "O jogo e a única rodada saem da sua lista. Não dá para desfazer."
+    : `O jogo e as ${rodadas} rodadas saem da sua lista. Não dá para desfazer.`;
 }
 
 // Mesa: bloco JOGO
@@ -226,3 +202,54 @@ export function consequenciaDeEncerrar(rodadaEmAndamento: boolean): string {
     "Os celulares e o telão mostram o FIM DE JOGO, e ninguém mais entra. Isso não dá para desfazer.";
   return rodadaEmAndamento ? `${base} A rodada em andamento para sem vencedor.` : base;
 }
+
+// R1 · L2: sidebar, coluna JOGO, RODADA e JOGADORES
+export const ESCOLHA_UM_JOGO = "Escolha um jogo ou crie um novo.";
+
+/** "aberto · 5 rodadas" · "aberto · 1 rodada" · "encerrado". */
+export function estadoDoJogo(j: { encerrado: boolean; rodadas: number }): string {
+  if (j.encerrado) return "encerrado";
+  return `aberto · ${j.rodadas === 1 ? "1 rodada" : `${j.rodadas} rodadas`}`;
+}
+
+/** O nome do ⋯ de cada jogo da sidebar. */
+export function maisOpcoesDe(nome: string): string {
+  return `Mais opções de ${nome}`;
+}
+
+export const SAIR_DA_CONTA = {
+  titulo: "Sair da conta neste aparelho?",
+  consequencia: "Os jogos continuam. Para voltar, entre com e-mail e senha.",
+  confirmar: "SAIR",
+} as const;
+
+export const COPIAR_CODIGO = "COPIAR CÓDIGO";
+export const BAIXAR_QR_CODE = "BAIXAR QR CODE";
+export const TENTAR_DE_NOVO = "TENTAR DE NOVO";
+
+export const TECLA_ESCALAR = "ESCALAR";
+export const ESCALADO_TECLA = "✓ ESCALADO";
+
+/** O nome acessível fixo da tecla de alternância: "ESCALAR Ana" (M15). */
+export function escalarNome(nome: string): string {
+  return `${TECLA_ESCALAR} ${nome}`;
+}
+
+export const TIRAR_DO_JOGO = "TIRAR DO JOGO";
+export const PROXIMA_RODADA_ROTULO = "PRÓXIMA RODADA";
+
+/** O apoio da RODADA quando sobram menos de 2 online na escalação (O-01). */
+export function escalacaoOffline(nomes: readonly string[]): string {
+  if (nomes.length === 1) {
+    return `${juntarNomes(nomes)} está offline. Espere a volta ou troque os jogadores.`;
+  }
+  return `${juntarNomes(nomes)} estão offline. Espere eles voltarem ou troque os jogadores.`;
+}
+
+export const DICA_ATALHO_ESPACO = "Atalho: barra de espaço";
+export const DICA_ATALHO_ESC = "Atalho: Esc";
+
+export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
+
+export const CODIGO_COPIADO = "Código copiado";
+export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";
