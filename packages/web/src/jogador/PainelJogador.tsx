@@ -68,6 +68,8 @@ export function PainelJogador({
   const [saindo, setSaindo] = useState(false);
   /** O `renomear` mandado daqui, esperando o retrato com o nome e o avatar novos. */
   const [pedido, setPedido] = useState<PedidoRenomear | null>(null);
+  /** O pedido é do formulário aberto: depois de VOLTAR, o retrato dele não fecha o reaberto. */
+  const formularioEsperando = useRef(false);
   const [focarTrocar, setFocarTrocar] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const teclaTrocar = useRef<HTMLButtonElement>(null);
@@ -99,7 +101,7 @@ export function PainelJogador({
     if (pedido === null) return;
     if (eu.nome !== pedido.nome || !mesmoAvatar(eu.avatar, pedido.avatar)) return;
     setPedido(null);
-    if (formulario) {
+    if (formulario && formularioEsperando.current) {
       setFormulario(false);
       setFocarTrocar(true);
     }
@@ -149,6 +151,7 @@ export function PainelJogador({
             atual={eu}
             jogo={jogo}
             aoPedir={(p) => {
+              formularioEsperando.current = true;
               setPedido(p);
               aoPedirRenomear(p);
             }}
@@ -171,7 +174,10 @@ export function PainelJogador({
                   ref={teclaTrocar}
                   cor="cinzaClara"
                   motivo={motivoTrocar}
-                  onClick={() => setFormulario(true)}
+                  onClick={() => {
+                    formularioEsperando.current = false;
+                    setFormulario(true);
+                  }}
                 >
                   {TROCAR_NOME}
                 </Tecla>

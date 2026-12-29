@@ -13,7 +13,7 @@ function emAndamento(r: RetratoJogo, id: string): boolean {
 /**
  * Os sons e o confete que a mudança de `anterior` para `novo` pede (spec §6.9). Só mudanças vistas
  * ao vivo: sem retrato anterior (a carga da página), nada toca. Pode marcar `m.escaladoDurante`.
- * O `ganhou` da revelação com vencedor não sai daqui: é do `ModuloResultado`, depois da pausa.
+ * O `ganhou` da revelação com vencedor não sai daqui: é do `CardRodada`, depois da pausa.
  */
 export function efeitosDaMudanca(
   anterior: Retrato | null,

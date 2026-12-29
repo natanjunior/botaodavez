@@ -15,62 +15,39 @@
   gap: 1rem;
 }
 
-/* Tela do jogo: o cabeçalho com o código pequeno, o meu nome e o mudo numa linha que quebra. */
-.jogador-cabecalho {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1rem;
+/*
+ * A página do jogo (spec R1 §7.4): a barra do topo encosta em cima (o botão fica em ~167 px), 12 px
+ * entre as peças (DJ-05) e o "puxar para recarregar" do Android não tira ninguém da rodada (J-12).
+ */
+.jogador.jogo {
+  gap: 0.75rem;
+  padding-block-start: 0;
+  overscroll-behavior-y: none;
 }
-.jogador-codigo {
-  margin: 0;
-  /* letra comum, como a `.codigo-legivel` do `DisplayCodigo`: 14 segmentos só no vidro */
-  font-family: var(--fonte-rotulo);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  color: var(--tinta-suave);
+/* quem rola é a raiz do documento, e é nela que o navegador lê o "puxar para recarregar" */
+html:has(main.jogador.jogo) {
+  overscroll-behavior-y: none;
 }
-.jogador-eu {
-  display: flex;
-  flex: 1 1 8rem;
-  align-items: center;
-  gap: 0.5rem;
+/* FIM DE JOGO: os respiros de 12 px dentro do bloco também (DJ-05), sem mudar o conteúdo. */
+.jogador.fim > .bloco > .bloco-topo {
+  margin-bottom: 0;
+}
+.jogador.fim > .bloco > * + * {
+  margin-top: 0.75rem;
+}
+/* JOGADORES num contêiner de linha fina, com o raio do bloco (DJ-13). */
+.jogador-lista {
   min-width: 0;
-  margin: 0;
-}
-.jogador-eu-nome {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-weight: 600;
-}
-/* O aviso de reconexão acima da tela de entrar, na mesma coluna dela. */
-.jogador-faixa {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  width: 100%;
-  max-width: 32rem;
-  margin-inline: auto;
-  padding: 1rem min(1rem, 4vw) 0;
-}
-/* sem "Reconectando…" nem aviso de versão: a faixa não ocupa lugar */
-.jogador-faixa:empty {
-  display: none;
+  padding: 0.75rem;
+  border: 1px solid var(--linha);
+  border-radius: 0.875rem;
 }
 .jogador-carregando {
   margin: 0;
   text-align: center;
   color: var(--tinta-suave);
 }
-/* Recebe o foco quando a linha focada some (Task 10). */
-.jogador-lista:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid var(--foco);
-  outline-offset: 3px;
-}
-/* SALVAR e CANCELAR; TROCAR NOME e SAIR DO JOGO: lado a lado, quebrando no celular estreito. */
+/* SALVAR e CANCELAR (ou VOLTAR, no painel): lado a lado, quebrando no celular estreito. */
 .jogador-teclas {
   display: flex;
   flex-wrap: wrap;

@@ -28,7 +28,7 @@ export type MemoriaJogo = {
   escalacaoDoResultado: Map<string, string[]>;
   /** Rodadas cujo resultado já não vale: a escalação mudou depois dele (CEN-44), mesmo se voltar a ser igual. */
   resultadoVencido: Set<string>;
-  /** rodadaId → instante (performance.now) em que a pausa da revelação começou; sobrevive à remontagem do ModuloResultado. */
+  /** rodadaId → instante (performance.now) em que a pausa da revelação começou; sobrevive à remontagem do motor da revelação. */
   inicioRevelacao: Map<string, number>;
   /** rodadaId → se a revelação com pausa vale (D-57); decidido na primeira vez que a viu fechada. */
   revelar: Map<string, boolean>;

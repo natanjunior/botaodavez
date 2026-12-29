@@ -16,20 +16,15 @@ export const NOME_LONGO = "Até 20 letras";
 export const NOME_VAZIO = "Escreve seu nome";
 
 export const CARREGANDO = "Carregando…";
-export const SALA = "SALA";
 export const PROXIMA_RODADA = "PRÓXIMA RODADA";
 export function rodadaN(numero: number): string {
   return `RODADA ${numero}`;
 }
 export const JOGADORES = "JOGADORES";
-export const RIVAIS = "RIVAIS";
 export const ULTIMO_VENCEDOR = "ÚLTIMO VENCEDOR";
-export const MEU_TEMPO = "MEU TEMPO";
-export const CODIGO_PEQUENO = "Código";
 
 export const SEM_VENCEDOR_AINDA = "Ninguém venceu ainda";
 export const SEM_JOGADORES = "Ninguém entrou ainda";
-export const SEM_RIVAIS = "Só você nesta rodada";
 export const SEM_ORDEM = "Ninguém apertou";
 export const SEM_PLACAR = "Ninguém jogou";
 
@@ -90,8 +85,6 @@ export const VOLTAR_AO_INICIO = "VOLTAR AO INÍCIO";
 export const VOCE_FOI_ESCALADO = "VOCÊ FOI ESCALADO!";
 export const E_O_VENCEDOR = "E O VENCEDOR É…";
 export const EMPATE = "EMPATE!";
-export const OS_DOIS_GANHAM = "OS DOIS GANHAM!";
-export const TODOS_GANHAM = "TODOS GANHAM!";
 export const NINGUEM_VENCEU = "NINGUÉM VENCEU";
 export const RODADA_PARADA = "RODADA PARADA";
 export const FIM_DE_JOGO = "FIM DE JOGO!";

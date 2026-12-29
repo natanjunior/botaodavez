@@ -13,17 +13,18 @@ export type Tela =
   | { tipo: "resultado"; rodadaId: string; revelar: boolean; escaladoParaProxima: boolean }
   | { tipo: "parada"; rodadaId: string; escaladoParaProxima: boolean }
   | { tipo: "escalado" }
-  | { tipo: "sala" }
-  | { tipo: "trocarNome" };
+  | { tipo: "sala" };
 
 export type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
-/** Qual módulo aparece no celular (spec §6.4). Só lê a memória da página. */
+/**
+ * Qual momento o celular mostra (spec §6.4). Só lê a memória da página. O TROCAR NOME mora no
+ * painel do avatar (spec R1 §7.4) e não é mais uma tela.
+ */
 export function telaDoJogador(e: {
   retrato: Retrato | null;
   fechamento: number | null;
   memoria: MemoriaJogo;
-  trocarNomeAberto: boolean;
 }): Tela {
   if (e.fechamento === FECHAMENTO.naoExiste || e.fechamento === FECHAMENTO.apagado) {
     return { tipo: "naoExiste" };
@@ -44,13 +45,8 @@ export function telaDoJogador(e: {
       return { tipo: "aguardando", nome: r.nome, avatar: r.avatar };
     case "fim":
       return { tipo: "fim" };
-    case "jogo": {
-      const tela = telaDoJogo(r, e.memoria);
-      if (e.trocarNomeAberto && tela.tipo !== "rodada" && tela.tipo !== "espectador") {
-        return { tipo: "trocarNome" };
-      }
-      return tela;
-    }
+    case "jogo":
+      return telaDoJogo(r, e.memoria);
   }
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { lerSonda } from "../aparelho/sonda.ts";
 import type { MemoriaJogo } from "./memoriaDaPagina.ts";
 
-/** A pausa da revelação (D-57); a constante sai do `ModuloResultado.tsx` para cá (ele a reexporta). A sonda do e2e pode encurtar. */
+/** A pausa da revelação (D-57). A sonda do e2e pode encurtar. */
 export const PAUSA_REVELACAO_MS = 1500;
 
 /**

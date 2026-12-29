@@ -6,7 +6,7 @@ import {
   memoriaDe,
   registrarRetrato,
 } from "./memoriaDaPagina.ts";
-import { telaDoJogador } from "./telaDoJogador.ts";
+import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
@@ -55,21 +55,18 @@ function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
 }
 
 /** Registra a sequência na memória da página e devolve a tela do último retrato. */
-function viver(retratos: Retrato[], opcoes: { trocarNomeAberto?: boolean } = {}) {
+function viver(retratos: Retrato[]) {
   const memoria = memoriaDe("K7M4Q");
   for (const r of retratos) registrarRetrato(memoria, r, { conexao: 1, chegada: 0 });
-  return tela(retratos.at(-1) ?? null, memoria, opcoes);
+  return tela(retratos.at(-1) ?? null, memoria);
 }
 
 function tela(
   retrato: Retrato | null,
   memoria: MemoriaJogo,
-  {
-    trocarNomeAberto = false,
-    fechamento = null,
-  }: { trocarNomeAberto?: boolean; fechamento?: number | null } = {},
+  { fechamento = null }: { fechamento?: number | null } = {},
 ) {
-  return telaDoJogador({ retrato, fechamento, memoria, trocarNomeAberto });
+  return telaDoJogador({ retrato, fechamento, memoria });
 }
 
 afterEach(esquecerMemorias);
@@ -220,29 +217,15 @@ describe("telaDoJogador", () => {
     expect(viver([retratoJogo({ escalacao: ["pedro"] })])).toEqual({ tipo: "sala" });
   });
 
-  it("trocar nome aberto substitui sala, escalado e resultado, nunca rodada", () => {
-    const aberto = { trocarNomeAberto: true };
-    expect(viver([retratoJogo({ escalacao: [] })], aberto)).toEqual({ tipo: "trocarNome" });
+  it("telaDoJogador não tem mais o tipo trocarNome", () => {
+    // o TROCAR NOME mora no painel do avatar (spec R1 §7.4): não é mais uma tela
+    // @ts-expect-error o tipo saiu da `Tela`
+    const antiga: Tela = { tipo: "trocarNome" };
+    expect(antiga.tipo).toBe("trocarNome");
+    // a sala, o escalado e o resultado seguem os de sempre
+    expect(viver([retratoJogo({ escalacao: [] })])).toEqual({ tipo: "sala" });
     esquecerMemorias();
-    expect(viver([retratoJogo()], aberto)).toEqual({ tipo: "trocarNome" });
-    esquecerMemorias();
-    expect(viver([retratoJogo({ rodada: fechada() })], aberto)).toEqual({ tipo: "trocarNome" });
-    esquecerMemorias();
-    const parada = rodada({
-      estado: "parada",
-      resultado: { tipo: "parada", vencedores: [], ordem: [], empate: null },
-    });
-    expect(viver([retratoJogo({ rodada: parada })], aberto)).toEqual({ tipo: "trocarNome" });
-    esquecerMemorias();
-    expect(viver([retratoJogo(), retratoJogo({ rodada: rodada() })], aberto)).toEqual({
-      tipo: "rodada",
-      rodadaId: "r1",
-      foraDesta: false,
-    });
-    expect(viver([retratoJogo({ eu: "zeca", rodada: rodada() })], aberto)).toEqual({
-      tipo: "espectador",
-      rodadaId: "r1",
-    });
+    expect(viver([retratoJogo()])).toEqual({ tipo: "escalado" });
   });
 
   it("escalado durante a rodada vê o resultado com escaladoParaProxima", () => {

@@ -1,5 +1,5 @@
 import { LIMITE_BRUTO_NOME, normalizarNome } from "@bdv/domain";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { navegadorEmbutido } from "../aparelho/navegadorEmbutido.ts";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
 import { useOnline } from "../aparelho/useOnline.ts";
@@ -47,12 +47,15 @@ export function TelaEntrar({
   jogo,
   aoTrocarPessoa,
   aoJogoEncerrado,
+  avisos,
 }: {
   cabecalho: { codigo: string; nomeJogo: string };
   motivo: "novo" | "recusado" | "saiu" | "removido";
   jogo: Pick<Jogo, "enviar" | "estado" | "ultimaRecusa" | "ultimoErro">;
   aoTrocarPessoa(): void;
   aoJogoEncerrado(): void;
+  /** O "Reconectando…" e o aviso de versão (D-85) da `TelaJogo`: abaixo de ENTRAR (DJ-09). */
+  avisos?: ReactNode;
 }) {
   const [perfil] = useState(() => lerPerfil());
   const [nome, setNome] = useState(perfil?.nome ?? "");
@@ -174,6 +177,7 @@ export function TelaEntrar({
           {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
         </form>
       </Bloco>
+      {avisos}
       <Bloco titulo={ESCOLHA_O_AVATAR}>
         <div className="entrada-escolha">
           <EscolhaAvatar
