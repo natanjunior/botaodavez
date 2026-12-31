@@ -1,7 +1,7 @@
 /** Os textos das telas do organizador (spec E5). */
 
 import { LIMITE_NOME_JOGO } from "@bdv/domain";
-import type { ErroApi } from "./api.ts";
+import type { ErroApi, JogoDaLista } from "./api.ts";
 import { juntarNomes } from "./formato.ts";
 import type { ResultadoEntrar } from "./sessao.ts";
 
@@ -13,7 +13,7 @@ const ERROS_API: Record<Exclude<ErroApi, "semSessao" | "confirmacao">, string> =
   semCodigo: "Não deu para criar o jogo agora. Tenta de novo.",
   limite: "Muitos pedidos seguidos. Espera um pouco.",
   outro: RECUSA_GENERICA,
-  // Só MEUS JOGOS trata a rede à parte (a T11); nas outras telas é o mesmo aviso.
+  // Só a tela JOGOS trata a rede à parte (a T11); nas outras telas é o mesmo aviso.
   rede: RECUSA_GENERICA,
 };
 
@@ -39,7 +39,6 @@ export function textoDoErroEntrar(erro: Exclude<ResultadoEntrar, "ok">): string 
   return ERROS_ENTRAR[erro];
 }
 export const SAIR = "SAIR";
-export const MEUS_JOGOS = "MEUS JOGOS";
 export const MESA = "MESA";
 export const JOGO_NAO_EXISTE = "Não achamos esse jogo.";
 
@@ -161,11 +160,25 @@ export function consequenciaDeTirar(nome: string): string {
   return `${nome} sai da sala, mas pode pedir para entrar de novo.`;
 }
 
-// Meus jogos
+// Tela JOGOS e a tecla dela na sidebar
+export const JOGOS = "JOGOS";
+export const ABERTO = "ABERTO";
+export const ENCERRADO = "ENCERRADO";
+export const ABRIR = "ABRIR";
 export const NOVO_JOGO = "NOVO JOGO";
 export const APAGAR = "APAGAR";
 export const SEM_JOGOS = "Nenhum jogo ainda. Toque em NOVO JOGO para começar.";
 export const CAMPO_NOME_OU_CODIGO = "Nome ou código do jogo";
+
+/** "K7M4Q · 12 rodadas": o código em letra comum dentro da linha (D-69). */
+export function detalheDoJogo({ codigo, rodadas }: JogoDaLista): string {
+  return `${codigo} · ${rodadas === 1 ? "1 rodada" : `${rodadas} rodadas`}`;
+}
+
+/** O nome da lixeira da linha. */
+export function apagarJogo(nome: string): string {
+  return `Apagar ${nome}`;
+}
 
 export function perguntaApagar(nome: string): string {
   return `Apagar o ${nome}?`;
@@ -173,10 +186,10 @@ export function perguntaApagar(nome: string): string {
 
 /** A consequência pelo número de rodadas (D-76). */
 export function consequenciaDeApagar(rodadas: number): string {
-  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele sai da sua lista.";
+  if (rodadas === 0) return "Esse jogo ainda não tem rodadas. Ele some para sempre.";
   return rodadas === 1
-    ? "O jogo e a única rodada saem da sua lista. Não dá para desfazer."
-    : `O jogo e as ${rodadas} rodadas saem da sua lista. Não dá para desfazer.`;
+    ? "Isso apaga a única rodada para sempre."
+    : `Isso apaga as ${rodadas} rodadas para sempre.`;
 }
 
 // Mesa: bloco JOGO
@@ -213,14 +226,6 @@ export function consequenciaDeEncerrar(rodadaEmAndamento: boolean): string {
 }
 
 // R1 · L2: sidebar, coluna JOGO, RODADA e JOGADORES
-export const ESCOLHA_UM_JOGO = "Escolha um jogo ou crie um novo.";
-
-/** "aberto · 5 rodadas" · "aberto · 1 rodada" · "encerrado". */
-export function estadoDoJogo(j: { encerrado: boolean; rodadas: number }): string {
-  if (j.encerrado) return "encerrado";
-  return `aberto · ${j.rodadas === 1 ? "1 rodada" : `${j.rodadas} rodadas`}`;
-}
-
 export const SAIR_DA_CONTA = {
   titulo: "Sair da conta neste aparelho?",
   consequencia: "Os jogos continuam. Para voltar, entre com e-mail e senha.",

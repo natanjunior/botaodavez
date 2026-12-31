@@ -1,5 +1,5 @@
 /*
- * A página do organizador (R1 §7.5): a sidebar MEUS JOGOS e, ao lado, o conteúdo com o cabeçalho
+ * A página do organizador (R1 §7.5): a sidebar e, ao lado, o conteúdo com o cabeçalho
  * e a mesa. A mesa é uma grade de duas colunas a partir de 64rem: a coluna JOGO (~22rem, com os
  * avisos no topo) e a principal (RODADA, PEDIDOS, JOGADORES, PLACAR). Abaixo de 64rem, uma coluna
  * com a do JOGO antes, e os avisos numa faixa de uma linha reservada acima. Só arranjo, no passo
@@ -52,13 +52,6 @@
   font-weight: 600;
   line-height: 1.2;
 }
-.organizador-escolha {
-  margin: 4rem auto 0;
-  color: var(--tinta-suave);
-  font-size: 1.125rem;
-  text-align: center;
-}
-
 /* A mesa: avisos e as duas colunas. */
 .mesa {
   display: flex;

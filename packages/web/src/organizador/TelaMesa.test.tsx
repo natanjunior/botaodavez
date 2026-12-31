@@ -17,12 +17,10 @@ import {
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
-import { ProvedorToast } from "../componentes/Toast.tsx";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { mesaLarga } from "../teste/larguraDaMesa.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import type { ApiJogos } from "./api.ts";
-import { type JogoAberto, JogoAbertoProvider, useJogoAberto } from "./jogoAberto.tsx";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { trocarSessaoDaPagina } from "./sessaoDaPagina.ts";
@@ -51,9 +49,6 @@ function apiFalsa(): ApiJogos {
     trocarLinkTelao: vi.fn(nunca),
   };
 }
-
-/** A da sidebar: a mesma a cada render (uma nova faria a lista reler). */
-const API_DA_SIDEBAR = apiFalsa();
 
 function retratoJogo(parcial: Partial<RetratoJogo> = {}): RetratoJogo {
   const r = projetar(criarJogo({ codigo: "K7M4Q", nome: "Natal 2026" }), { tipo: "organizador" });
@@ -89,7 +84,7 @@ function envelope(
 async function montar() {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
+      <PaginaOrganizador>
         <TelaMesa
           codigo="K7M4Q"
           sessao={SESSAO}
@@ -122,7 +117,7 @@ function legivel(el: Element | undefined): string {
 
 const rack = () => document.querySelector(".mesa");
 const colunaJogo = () => document.querySelector(".mesa-coluna-jogo");
-/** O conteúdo ao lado da sidebar (a sidebar tem o "Carregando…" da lista dela). */
+/** O conteúdo ao lado da sidebar */
 const conteudo = () => document.querySelector('[data-slot="sidebar-inset"]') as HTMLElement;
 /** O texto impresso do `Aviso` (a região viva repete o mesmo texto um instante depois). */
 const AVISO = { selector: ".aviso-texto" } as const;
@@ -340,7 +335,7 @@ async function andar(ms = 0) {
 async function montarComRelogio(sessao: Sessao = SESSAO) {
   const raiz = createRootRoute({
     component: () => (
-      <PaginaOrganizador codigoAtual="K7M4Q" apiJogos={API_DA_SIDEBAR}>
+      <PaginaOrganizador>
         <TelaMesa
           codigo="K7M4Q"
           sessao={sessao}
@@ -521,37 +516,4 @@ test("N10 · TROCAR JOGADORES não manda escalar, tira o resultado da tela e foc
   expect(screen.getByRole("button", { name: "JOGAR" })).toBeDefined();
   const titulo = document.getElementById("mesa-titulo-jogadores");
   expect(document.activeElement).toBe(titulo);
-});
-
-const lido: (JogoAberto | null)[] = [];
-function Le() {
-  lido.push(useJogoAberto());
-  return null;
-}
-
-test("a TelaMesa anuncia o jogo aberto", async () => {
-  lido.length = 0;
-  const raiz = createRootRoute({
-    component: () => (
-      <ProvedorToast>
-        <JogoAbertoProvider>
-          <Le />
-          <TelaMesa
-            codigo="K7M4Q"
-            sessao={SESSAO}
-            api={apiFalsa()}
-            urlServidor="http://localhost:8787"
-            WebSocket={WebSocketFalso as unknown as typeof WebSocket}
-          />
-        </JogoAbertoProvider>
-      </ProvedorToast>
-    ),
-  });
-  const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });
-  render(<RouterProvider router={createRouter({ routeTree: raiz, history })} />);
-  await waitFor(() => expect(WebSocketFalso.instancias).toHaveLength(1));
-  const ws = WebSocketFalso.ultima();
-  act(() => ws.abrir());
-  receber(ws, envelope());
-  expect(lido.at(-1)).toEqual({ codigo: "K7M4Q", nome: "Natal 2026", encerrado: false });
 });

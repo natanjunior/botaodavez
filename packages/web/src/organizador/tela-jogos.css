@@ -1,0 +1,101 @@
+/* A tela JOGOS (spec R2 6.2): o título com o NOVO JOGO na mesma linha e um bloco com a lista. */
+.jogos {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.jogos-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.jogos-titulo {
+  margin: 0;
+  font-family: var(--fonte-rotulo);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.jogos-vidro {
+  color: var(--display-tinta);
+}
+.jogos-linhas {
+  /* "none" tiraria a lista do leitor de tela no Safari. */
+  list-style-type: "";
+}
+.jogos-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  min-height: 3.5rem;
+  padding: 0.25rem 0.625rem;
+}
+.jogos-linha + .jogos-linha {
+  box-shadow: 0 -1px 0 rgb(255 255 255 / 0.1);
+}
+.jogos-texto {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+.jogos-nome {
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jogos-detalhe {
+  margin-top: 0.125rem;
+  color: var(--display-tinta-suave);
+  font-size: 0.875rem;
+}
+.jogos-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.625rem;
+  margin-left: auto;
+}
+/* O estado nunca é só cor: ícone e texto. */
+.jogos-estado {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-right: 0.375rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+}
+.jogos-marca {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 4px;
+}
+.jogos-aberto {
+  color: var(--sinal-verde);
+}
+.jogos-aberto .jogos-marca {
+  background: var(--sinal-verde);
+  color: var(--display);
+}
+.jogos-encerrado {
+  color: var(--display-tinta-suave);
+}
+.jogos-encerrado .jogos-marca {
+  background: var(--sinal-apagado);
+  box-shadow: inset 0 0 0 1px var(--sinal-contorno);
+}
+
+@media (forced-colors: active) {
+  .jogos-marca {
+    border: 1px solid;
+  }
+}

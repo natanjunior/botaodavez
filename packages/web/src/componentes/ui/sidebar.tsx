@@ -32,14 +32,14 @@ import { useIsMobile } from "@/componentes/ui/use-mobile";
  * sem a variante dark do Tailwind nem as classes do pacote de animação do shadcn; textos em pt-BR.
  */
 
-const SIDEBAR_WIDTH = "16rem";
+const SIDEBAR_WIDTH = "13.75rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 
 /** O nome que a sidebar tem para o leitor de tela (o título do painel, abaixo de 64rem). */
-const TITULO = "MEUS JOGOS";
-const DESCRICAO = "A lista dos seus jogos.";
-const ALTERNAR = "Mostrar ou esconder MEUS JOGOS";
+const TITULO = "Menu da mesa";
+const DESCRICAO = "Os jogos e a saída da conta.";
+const ALTERNAR = "Mostrar ou esconder o menu";
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";

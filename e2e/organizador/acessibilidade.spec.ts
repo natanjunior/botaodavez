@@ -1,5 +1,5 @@
 /**
- * Acessibilidade das telas do organizador (CEN-58, 59; spec E6 §6.7): login, MEUS JOGOS, a mesa em
+ * Acessibilidade das telas do organizador (CEN-58, 59; spec E6 §6.7): login, JOGOS, a mesa em
  * cada momento da noite, as janelas e o telão, nos dois esquemas e no alto contraste do Windows
  * (`forcedColors`, só no Chromium). Violação de qualquer impacto entra na lista (D-88).
  */
@@ -27,14 +27,14 @@ const axeTelao = (page: Page, tela: string) =>
 
 /** O texto à vista de um aviso; a região viva ao lado o repete. */
 const aviso = (page: Page, texto: string) => page.locator(".aviso-texto", { hasText: texto });
-/** A linha do jogo na lista MEUS JOGOS da sidebar. */
+/** A linha do jogo na tela JOGOS. */
 const linhaDoJogo = (page: Page, codigo: string) =>
   page
-    .getByRole("list", { name: "MEUS JOGOS", exact: true })
+    .getByRole("list", { name: "JOGOS", exact: true })
     .getByRole("listitem")
     .filter({ hasText: codigo });
 
-test("CEN-58, 59 · login (também sem internet) e MEUS JOGOS (também na T11)", async ({ page }) => {
+test("CEN-58, 59 · login (também sem internet) e JOGOS (também na T11)", async ({ page }) => {
   test.slow();
   const erros: string[] = [];
   await instalarFalsoAuth(page.context());
@@ -50,13 +50,13 @@ test("CEN-58, 59 · login (também sem internet) e MEUS JOGOS (também na T11)",
   const codigo = await criarJogoE2e();
   await entrarComoOrganizador(page);
   await expect(linhaDoJogo(page, codigo)).toBeVisible();
-  erros.push(...(await axe(page, "MEUS JOGOS")));
+  erros.push(...(await axe(page, "JOGOS")));
 
-  // a primeira leitura da lista não chega ao servidor: a sidebar oferece TENTAR DE NOVO
+  // a primeira leitura da lista não chega ao servidor: T11
   await page.route("**/api/jogos", (rota) => rota.abort("internetdisconnected"));
   await page.reload();
-  await expect(tecla(page, "TENTAR DE NOVO")).toBeVisible();
-  erros.push(...(await axe(page, "MEUS JOGOS sem a lista")));
+  await expect(tecla(page, "TENTAR AGORA")).toBeVisible();
+  erros.push(...(await axe(page, "JOGOS sem a lista")));
   await page.unroute("**/api/jogos");
 
   expect(erros).toEqual([]);
@@ -118,14 +118,15 @@ test.describe("1024x768", () => {
 
   test("CEN-58, 59 · mesa com a sidebar recolhida e aberta", async ({ page }) => {
     const erros: string[] = [];
-    const codigo = await mesaNova(page);
-    const gatilho = tecla(page, "Mostrar ou esconder MEUS JOGOS");
+    await mesaNova(page);
+    const gatilho = tecla(page, "Mostrar ou esconder o menu");
     await expect(gatilho).toBeVisible();
-    await expect(linhaDoJogo(page, codigo)).toHaveCount(0);
+    const jogos = page.getByRole("link", { name: "JOGOS", exact: true });
+    await expect(jogos).toHaveCount(0);
     erros.push(...(await axe(page, "sidebar recolhida")));
 
     await gatilho.click();
-    await expect(linhaDoJogo(page, codigo)).toBeVisible();
+    await expect(jogos).toBeVisible();
     erros.push(...(await axe(page, "sidebar aberta")));
 
     expect(erros).toEqual([]);
@@ -151,12 +152,10 @@ test("CEN-58, 59 · janelas abertas (ENCERRAR, APAGAR, TIRAR)", async ({ page })
   await janela.getByRole("button", { name: "CANCELAR", exact: true }).click();
   await expect(janela).toHaveCount(0);
 
+  await page.getByRole("link", { name: "JOGOS", exact: true }).click();
   await linhaDoJogo(page, codigo)
-    .getByRole("button", { name: /^Mais opções de / })
+    .getByRole("button", { name: /^Apagar / })
     .click();
-  await expect(page.getByRole("menu")).toBeVisible();
-  erros.push(...(await axe(page, "menu ⋯ do jogo")));
-  await page.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
   await expect(janela).toBeVisible();
   // a tecla de apagar destravada também: o contraste da laranja muda com o estado
   await janela.getByRole("textbox").fill(codigo);

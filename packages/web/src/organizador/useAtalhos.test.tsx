@@ -124,6 +124,8 @@ test("Esc com foco numa tecla para", async () => {
   const user = userEvent.setup();
   const ws = await montarMesa();
   receberRetrato(ws, EM_ANDAMENTO());
+  // o primeiro Tab da página cai no link JOGOS da sidebar: o segundo, no SAIR
+  await user.tab();
   await user.tab();
   expect(document.activeElement?.tagName).toBe("BUTTON");
   await user.keyboard("{Escape}");

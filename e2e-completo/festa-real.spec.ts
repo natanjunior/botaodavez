@@ -40,10 +40,10 @@ const linhaDaLista = (page: Page, lista: string, nome: string) =>
     .getByRole("listitem")
     .filter({ has: page.getByTitle(nome, { exact: true }) });
 
-/** A linha do jogo em MEUS JOGOS, achada pelo código no detalhe dela. */
+/** A linha do jogo na tela JOGOS, achada pelo código no detalhe dela. */
 const linhaDoJogo = (page: Page, codigo: string) =>
   page
-    .getByRole("list", { name: "MEUS JOGOS", exact: true })
+    .getByRole("list", { name: "JOGOS", exact: true })
     .getByRole("listitem")
     .filter({ hasText: codigo });
 
@@ -82,7 +82,7 @@ test("CEN-01 · CEN-02 · CEN-06 · CEN-61 · CEN-28 · CEN-43 · CEN-50 · CEN-
     await mesa.getByRole("textbox", { name: "E-MAIL" }).fill(conta.email);
     await mesa.getByLabel("SENHA", { exact: true }).fill(conta.senha);
     await tecla(mesa, "ENTRAR").click();
-    await expect(mesa.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
+    await expect(mesa.getByRole("heading", { name: "JOGOS", exact: true })).toBeVisible();
     await tecla(mesa, "NOVO JOGO").click();
     await expect(mesa).toHaveURL(URL_DA_MESA);
     const codigo = URL_DA_MESA.exec(mesa.url())?.[1];
@@ -161,17 +161,16 @@ test("CEN-01 · CEN-02 · CEN-06 · CEN-61 · CEN-28 · CEN-43 · CEN-50 · CEN-
       )
       .toEqual([msAna, msPedro].sort((a, b) => a - b).map((ms) => `tempo ${ms}`));
 
-    // 6. APAGAR pela lista MEUS JOGOS, com o código na confirmação: o jogo some da lista e o
+    // 6. APAGAR pela tela JOGOS, com o código na confirmação: o jogo some da lista e o
     // banco guarda a linha com `apagado_em` (CEN-55, exclusão lógica)
     await mesa.goto("/mesa");
-    await expect(mesa.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
+    await expect(mesa.getByRole("heading", { name: "JOGOS", exact: true })).toBeVisible();
     await linhaDoJogo(mesa, codigo)
-      .getByRole("button", { name: `Mais opções de ${nomeDoJogo}`, exact: true })
+      .getByRole("button", { name: `Apagar ${nomeDoJogo}`, exact: true })
       .click();
-    await mesa.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
     const janela = mesa.getByRole("alertdialog");
     await expect(
-      janela.getByText("O jogo e a única rodada saem da sua lista. Não dá para desfazer.", {
+      janela.getByText("Isso apaga a única rodada para sempre.", {
         exact: true,
       }),
     ).toBeVisible();

@@ -175,7 +175,7 @@ test("a sidebar abaixo de 64rem casa os seletores de animação do sheet.css", a
       createElement(SidebarTrigger),
     ),
   );
-  await usuario.click(screen.getByRole("button", { name: /MEUS JOGOS/ }));
+  await usuario.click(screen.getByRole("button", { name: "Mostrar ou esconder o menu" }));
   const conteudo = await screen.findByRole("dialog");
 
   // a sidebar põe o `data-slot` dela; o atributo do sheet.css continua lá

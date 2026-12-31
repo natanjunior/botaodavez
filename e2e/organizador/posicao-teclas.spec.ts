@@ -201,9 +201,7 @@ test.describe("1024x768", () => {
 
   test("1024x768 · sidebar recolhida e teclas inteiras", async ({ page }) => {
     const codigo = await mesaNova(page);
-    await expect(
-      page.getByRole("button", { name: "Mostrar ou esconder MEUS JOGOS" }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mostrar ou esconder o menu" })).toBeVisible();
     await expect(page.getByRole("button", { name: "NOVO JOGO", exact: true })).toHaveCount(0);
     const ana = await entrarPelaMesa(page, codigo, "Ana");
     const bia = await entrarPelaMesa(page, codigo, "Bia");

@@ -8,7 +8,7 @@ import { criarJogoE2e } from "../comum/mesa.ts";
 const telaDeLogin = (page: Page) =>
   page.getByRole("heading", { name: "ENTRAR COMO ORGANIZADOR", exact: true });
 
-const meusJogos = (page: Page) => page.getByRole("heading", { name: "MEUS JOGOS", exact: true });
+const jogos = (page: Page) => page.getByRole("heading", { name: "JOGOS", exact: true });
 
 /** Preenche o formulário e aperta ENTRAR, sem dizer onde se vai parar. */
 async function preencherLogin(page: Page, senha: string): Promise<void> {
@@ -17,14 +17,14 @@ async function preencherLogin(page: Page, senha: string): Promise<void> {
   await page.getByRole("button", { name: "ENTRAR", exact: true }).click();
 }
 
-test("CEN-01 · entrar com e-mail e senha mostra Meus jogos", async ({ page }) => {
+test("CEN-01 · entrar com e-mail e senha mostra a tela JOGOS", async ({ page }) => {
   await instalarFalsoAuth(page.context());
   await page.goto("/mesa");
   await expect(telaDeLogin(page)).toBeVisible();
 
   await preencherLogin(page, SENHA_E2E);
 
-  await expect(meusJogos(page)).toBeVisible();
+  await expect(jogos(page)).toBeVisible();
   await expect(page.getByRole("button", { name: "NOVO JOGO", exact: true })).toBeVisible();
   await expect(telaDeLogin(page)).toHaveCount(0);
 });
@@ -40,7 +40,7 @@ test("CEN-01 · senha errada mostra E-mail ou senha não conferem.", async ({ pa
     page.locator(".aviso-texto", { hasText: "E-mail ou senha não conferem." }),
   ).toBeVisible();
   await expect(telaDeLogin(page)).toBeVisible();
-  await expect(meusJogos(page)).toHaveCount(0);
+  await expect(jogos(page)).toHaveCount(0);
 });
 
 test("D-78 · SAIR volta ao login e só manda logout local", async ({ page }) => {

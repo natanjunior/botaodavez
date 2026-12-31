@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { consequenciaDeApagar, escalacaoOffline, estadoDoJogo } from "./textos.ts";
+import { consequenciaDeApagar, detalheDoJogo, escalacaoOffline } from "./textos.ts";
 
 describe("textos da mesa", () => {
-  it("estadoDoJogo no singular, no plural e encerrado", () => {
-    expect(estadoDoJogo({ encerrado: false, rodadas: 5 })).toBe("aberto · 5 rodadas");
-    expect(estadoDoJogo({ encerrado: false, rodadas: 1 })).toBe("aberto · 1 rodada");
-    expect(estadoDoJogo({ encerrado: false, rodadas: 0 })).toBe("aberto · 0 rodadas");
-    expect(estadoDoJogo({ encerrado: true, rodadas: 5 })).toBe("encerrado");
+  it("detalheDoJogo com o código e as rodadas", () => {
+    const jogo = { codigo: "K7M4Q", nome: "Natal", encerrado: true, criadoEm: 1 };
+    expect(detalheDoJogo({ ...jogo, rodadas: 5 })).toBe("K7M4Q · 5 rodadas");
+    expect(detalheDoJogo({ ...jogo, rodadas: 1 })).toBe("K7M4Q · 1 rodada");
+    expect(detalheDoJogo({ ...jogo, rodadas: 0 })).toBe("K7M4Q · 0 rodadas");
   });
 
   it("escalacaoOffline com um, dois e três nomes", () => {
@@ -21,10 +21,9 @@ describe("textos da mesa", () => {
     );
   });
 
-  it("apagar não promete para sempre", () => {
-    for (const n of [0, 1, 40]) expect(consequenciaDeApagar(n)).not.toMatch(/para sempre/);
-    expect(consequenciaDeApagar(40)).toBe(
-      "O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer.",
-    );
+  it("apagar diz o texto da main", () => {
+    expect(consequenciaDeApagar(0)).toBe("Esse jogo ainda não tem rodadas. Ele some para sempre.");
+    expect(consequenciaDeApagar(1)).toBe("Isso apaga a única rodada para sempre.");
+    expect(consequenciaDeApagar(40)).toBe("Isso apaga as 40 rodadas para sempre.");
   });
 });

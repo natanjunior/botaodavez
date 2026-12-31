@@ -20,7 +20,6 @@ import { BlocoPedidos } from "./BlocoPedidos.tsx";
 import { BlocoPlacar } from "./BlocoPlacar.tsx";
 import { BlocoRodada } from "./BlocoRodada.tsx";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
-import { useAnunciarJogoAberto } from "./jogoAberto.tsx";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
 import { useMainDaPagina, useTituloDaPagina } from "./PaginaOrganizador.tsx";
@@ -68,9 +67,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
   const nomeJogo = retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null;
   useTituloDaPagina(nomeJogo);
-  useAnunciarJogoAberto(
-    nomeJogo === null ? null : { codigo, nome: nomeJogo, encerrado: retrato?.tipo === "fim" },
-  );
   const escalar = useEscalacao({
     escalacao: retrato?.tipo === "jogo" ? retrato.escalacao : SEM_ESCALACAO,
     ultimaRecusa: jogo.ultimaRecusa,

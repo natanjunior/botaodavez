@@ -1,130 +1,47 @@
 /*
- * MEUS JOGOS na sidebar da mesa (R1 §7.5): o nome do produto e NOVO JOGO no topo, a lista dos
- * jogos (abertos primeiro, encerrados esmaecidos, o atual marcado) e o pé com o e-mail e SAIR.
- * A placa da sidebar é o corpo do plástico, com a linha à direita.
+ * A sidebar da mesa (spec R2 6.1): uma placa de plástico elevada, sem linha de borda, com a sombra
+ * para a direita. No topo o nome do produto e a tecla JOGOS; no pé a linha, o e-mail e SAIR.
  */
 [data-slot="sidebar-inner"],
 [data-sheet="conteudo"][data-slot="sidebar"] {
   background: var(--corpo);
   color: var(--tinta);
+  box-shadow:
+    inset -1px 0 0 rgb(255 255 255 / 0.05),
+    6px 0 18px -4px rgb(0 0 0 / 0.6),
+    2px 0 3px rgb(0 0 0 / 0.4);
 }
-[data-slot="sidebar-container"] {
-  border-color: var(--linha);
+[data-slot="sidebar-container"],
+[data-sheet="conteudo"][data-slot="sidebar"] {
+  border: 0;
 }
 .sidebar-jogos-topo {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.75rem;
-  padding: 1rem;
+  padding: 1rem 0.75rem 0;
 }
 .sidebar-jogos-produto {
   margin: 0;
+  padding-inline: 0.5rem;
   font-family: var(--fonte-rotulo);
   font-size: 1.125rem;
   font-weight: 600;
 }
 .sidebar-jogos-conteudo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
+  padding: 0.875rem 0.75rem;
 }
-.sidebar-jogos-titulo {
-  margin: 0.5rem 0.5rem 0;
-  color: var(--tinta-suave);
-  font-family: var(--fonte-rotulo);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-}
-.sidebar-jogos-vazio {
-  margin: 0 0.5rem;
-  color: var(--tinta-suave);
-  font-size: 0.875rem;
-}
-.sidebar-jogos-sem-lista {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 0 0.5rem;
-}
-.organizador-lista {
-  min-width: 0;
-}
-.organizador-lista:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid var(--foco);
-  outline-offset: 3px;
-}
-.sidebar-jogo-link {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.125rem;
-  min-height: 3.25rem;
-  height: auto;
-  border-radius: 0.5rem;
-  color: var(--tinta);
+/* As duas teclas ocupam a largura toda, com o texto à esquerda. */
+.sidebar-jogos-tecla {
+  flex: none;
+  width: 100%;
   text-decoration: none;
 }
-.sidebar-jogo-link:hover {
-  background: var(--rebaixo);
+.sidebar-jogos-tecla .tecla-tampa {
+  justify-content: flex-start;
 }
-.sidebar-jogo-link[aria-current="page"] {
-  background: var(--rebaixo);
-  box-shadow: inset 3px 0 0 var(--tinta);
-}
-.sidebar-jogo-link:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: -3px;
-}
-.sidebar-jogo-nome {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 1rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.sidebar-jogo-detalhe {
-  color: var(--tinta-suave);
-  font-size: 0.875rem;
-}
-/* Encerrado em tinta suave, sem opacidade: sobre o rebaixo (hover, aberto) a tinta suave não tem
-   contraste, então ali tudo volta à tinta. */
-.sidebar-jogo[data-encerrado] .sidebar-jogo-nome {
-  color: var(--tinta-suave);
-}
-.sidebar-jogo-link:hover .sidebar-jogo-nome,
-.sidebar-jogo-link:hover .sidebar-jogo-detalhe,
-.sidebar-jogo-link[aria-current="page"] .sidebar-jogo-nome,
-.sidebar-jogo-link[aria-current="page"] .sidebar-jogo-detalhe {
-  color: var(--tinta);
-}
-.sidebar-jogo-apagar {
-  top: 0.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.5rem;
-  color: var(--tinta);
-  opacity: 1;
-}
-.sidebar-jogo-apagar:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: -3px;
-}
+/* A linha do pé é a mesma da `Divisao` do TELÃO. */
 .sidebar-jogos-pe {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 1rem;
+  gap: 0.625rem;
+  margin-inline: 0.75rem;
+  padding: 0.875rem 0 1rem;
   border-top: 1px solid var(--linha);
 }
 .sidebar-jogos-email {

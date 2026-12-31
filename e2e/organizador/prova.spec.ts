@@ -68,7 +68,7 @@ test("o falso do Auth vale numa aba nova do mesmo contexto", async ({ page, cont
   await entrarComoOrganizador(page);
   const aba = await context.newPage();
   await aba.goto("/mesa");
-  await expect(aba.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
+  await expect(aba.getByRole("heading", { name: "JOGOS", exact: true })).toBeVisible();
   await expect(aba.getByRole("textbox", { name: "E-MAIL" })).toHaveCount(0);
 
   expect(urls.filter((u) => u.includes("54321"))).toEqual([]);

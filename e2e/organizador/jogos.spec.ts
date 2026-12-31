@@ -27,14 +27,14 @@ const nomePadraoDeHoje = () =>
     timeZone: "America/Sao_Paulo",
   }).format(Date.now())}`;
 
-/** A linha do jogo em MEUS JOGOS, na sidebar, achada pelo código no detalhe dela. */
+/** A linha do jogo na tela JOGOS, achada pelo código no detalhe dela. */
 const linhaDoJogo = (page: Page, codigo: string) =>
   page
-    .getByRole("list", { name: "MEUS JOGOS", exact: true })
+    .getByRole("list", { name: "JOGOS", exact: true })
     .getByRole("listitem")
     .filter({ hasText: codigo });
 
-/** NOVO JOGO na lista; espera a mesa e devolve o código da URL. */
+/** NOVO JOGO na tela JOGOS; espera a mesa e devolve o código da URL. */
 async function novoJogo(page: Page): Promise<string> {
   await page.getByRole("button", { name: "NOVO JOGO", exact: true }).click();
   await expect(page).toHaveURL(URL_DA_MESA);
@@ -65,22 +65,26 @@ test("CEN-04 · dois jogos na lista, cada um com o seu código, e os dois abrem"
 }) => {
   await entrarComoOrganizador(page);
 
-  // a sidebar fica à vista na mesa: o NOVO JOGO dela cria o segundo sem voltar a lugar nenhum
+  // a tecla JOGOS da sidebar volta à tela dos jogos, onde está o NOVO JOGO
+  const jogos = page.getByRole("link", { name: "JOGOS", exact: true });
   const primeiro = await novoJogo(page);
+  await jogos.click();
   const segundo = await novoJogo(page);
+  await expect(jogos).not.toHaveAttribute("aria-current", "page");
+  await jogos.click();
+  await expect(jogos).toHaveAttribute("aria-current", "page");
 
   expect(segundo).not.toBe(primeiro);
   await expect(linhaDoJogo(page, primeiro)).toHaveCount(1);
   await expect(linhaDoJogo(page, segundo)).toHaveCount(1);
 
   for (const codigo of [primeiro, segundo]) {
-    await linhaDoJogo(page, codigo).getByRole("link").click();
+    await linhaDoJogo(page, codigo)
+      .getByRole("button", { name: /^ABRIR / })
+      .click();
     await expect(page).toHaveURL(new RegExp(`/mesa/${codigo}$`));
     await expect(page.getByRole("img", { name: nomeDoCodigo(codigo) })).toBeVisible();
-    await expect(linhaDoJogo(page, codigo).getByRole("link")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await jogos.click();
   }
 });
 
@@ -121,12 +125,11 @@ test("CEN-55 · apagar pela lista com a confirmação digitada, e o telão abert
   await entrarComoOrganizador(page);
 
   await linhaDoJogo(page, codigo)
-    .getByRole("button", { name: /^Mais opções de Jogo de / })
+    .getByRole("button", { name: /^Apagar Jogo de / })
     .click();
-  await page.getByRole("menuitem", { name: "APAGAR", exact: true }).click();
   const janela = page.getByRole("alertdialog");
   await expect(
-    janela.getByText("Esse jogo ainda não tem rodadas. Ele sai da sua lista.", { exact: true }),
+    janela.getByText("Esse jogo ainda não tem rodadas. Ele some para sempre.", { exact: true }),
   ).toBeVisible();
   // travada até digitar o nome ou o código
   const apagar = janela.getByRole("button", { name: "APAGAR", exact: true });

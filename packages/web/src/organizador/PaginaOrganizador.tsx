@@ -17,8 +17,6 @@ import {
   useSidebar,
 } from "../componentes/ui/sidebar.tsx";
 import { NOME_PRODUTO } from "../jogador/textos.ts";
-import type { ApiJogos } from "./api.ts";
-import { JogoAbertoProvider } from "./jogoAberto.tsx";
 import { SidebarJogos } from "./SidebarJogos.tsx";
 import { sessaoDaPagina, useSessao } from "./sessaoDaPagina.ts";
 import { TelaLogin } from "./TelaLogin.tsx";
@@ -56,20 +54,11 @@ function GatilhoDaSidebar() {
 
 /**
  * A página do organizador (`/mesa` e `/mesa/<codigo>`), montada uma vez pela rota de layout: o
- * portão da sessão e, com ela, a sidebar MEUS JOGOS e o conteúdo da rota ao lado (R1 §7.5). Sem
+ * portão da sessão e, com ela, a sidebar e o conteúdo da rota ao lado (R1 §7.5). Sem
  * sessão, o login fica no lugar do conteúdo e a URL não muda: entrar mostra a mesma tela (D-78).
  * O `main` é um só e recebe o foco que ficou solto.
  */
-export function PaginaOrganizador({
-  codigoAtual,
-  apiJogos,
-  children,
-}: {
-  codigoAtual: string | null;
-  /** Os testes passam uma falsa para a sidebar nunca fazer `fetch` de verdade. */
-  apiJogos?: ApiJogos;
-  children: ReactNode;
-}) {
+export function PaginaOrganizador({ children }: { children: ReactNode }) {
   const estado = useSessao();
   const main = useRef<HTMLElement | null>(null);
   const [titulo, setTitulo] = useState<string | null>(null);
@@ -98,20 +87,15 @@ export function PaginaOrganizador({
         )}
         {estado.tipo === "com" && (
           <ProvedorToast>
-            <JogoAbertoProvider>
-              <SidebarProvider>
-                <SidebarJogos
-                  codigoAtual={codigoAtual}
-                  {...(apiJogos === undefined ? {} : { api: apiJogos })}
-                />
-                <SidebarInset>
-                  <div className="organizador-conteudo">
-                    {cabecalho(true)}
-                    {children}
-                  </div>
-                </SidebarInset>
-              </SidebarProvider>
-            </JogoAbertoProvider>
+            <SidebarProvider>
+              <SidebarJogos />
+              <SidebarInset>
+                <div className="organizador-conteudo">
+                  {cabecalho(true)}
+                  {children}
+                </div>
+              </SidebarInset>
+            </SidebarProvider>
           </ProvedorToast>
         )}
       </Contexto.Provider>

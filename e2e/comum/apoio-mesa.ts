@@ -24,7 +24,7 @@ export const test = testeDoJogador.extend<{ fecharRobos: undefined }>({
 
 /**
  * Instala o falso do Auth no contexto da página, entra pelo formulário e espera a mesa sem jogo
- * aberto (a sidebar MEUS JOGOS ao lado, ou recolhida na janela estreita).
+ * aberto (a tela JOGOS, com a sidebar ao lado ou recolhida).
  */
 export async function entrarComoOrganizador(page: Page): Promise<FalsoAuth> {
   const falso = await instalarFalsoAuth(page.context());
@@ -32,7 +32,7 @@ export async function entrarComoOrganizador(page: Page): Promise<FalsoAuth> {
   await page.getByRole("textbox", { name: "E-MAIL" }).fill(EMAIL_E2E);
   await page.getByLabel("SENHA", { exact: true }).fill(SENHA_E2E);
   await page.getByRole("button", { name: "ENTRAR", exact: true }).click();
-  await expect(page.getByText("Escolha um jogo ou crie um novo.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "JOGOS", exact: true })).toBeVisible();
   return falso;
 }
 
@@ -42,19 +42,18 @@ export async function abrirMesaNaPagina(page: Page, codigo: string): Promise<voi
   await expect(page.getByRole("heading", { level: 2, name: /^RODADA/ })).toBeVisible();
 }
 
-/** A sidebar MEUS JOGOS à vista: na janela estreita ela é um painel, aberto pelo gatilho. */
+/** A sidebar à vista: na janela estreita ela é um painel, aberto pelo gatilho. */
 export async function abrirSidebar(page: Page): Promise<void> {
-  const gatilho = page.getByRole("button", { name: "Mostrar ou esconder MEUS JOGOS" });
+  const gatilho = page.getByRole("button", { name: "Mostrar ou esconder o menu" });
   if (await gatilho.isVisible()) await gatilho.click();
-  await expect(page.getByRole("button", { name: "NOVO JOGO", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "JOGOS", exact: true })).toBeVisible();
 }
 
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
 
-/** Entra e cria um jogo pelo NOVO JOGO da sidebar; espera a mesa dele e devolve o código. */
+/** Entra e cria um jogo pelo NOVO JOGO da tela JOGOS; espera a mesa dele e devolve o código. */
 export async function mesaNova(page: Page): Promise<string> {
   await entrarComoOrganizador(page);
-  await abrirSidebar(page);
   await page.getByRole("button", { name: "NOVO JOGO", exact: true }).click();
   await expect(page).toHaveURL(URL_DA_MESA);
   const codigo = URL_DA_MESA.exec(page.url())?.[1];

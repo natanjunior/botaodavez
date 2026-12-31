@@ -4,14 +4,15 @@
  * sem importar o `rotas.tsx` (que importaria este arquivo de volta).
  */
 import { normalizarCodigo } from "@bdv/domain";
-import { getRouteApi, Outlet, useNavigate, useParams } from "@tanstack/react-router";
-import { useEffect } from "react";
-import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
+import { getRouteApi, Outlet, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
+import { criarApiJogos } from "./api.ts";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import { sessaoDaPagina } from "./sessaoDaPagina.ts";
+import { TelaJogos } from "./TelaJogos.tsx";
 import { TelaMesa } from "./TelaMesa.tsx";
-import { ESCOLHA_UM_JOGO, JOGO_NAO_EXISTE } from "./textos.ts";
+import { JOGO_NAO_EXISTE } from "./textos.ts";
 // os utilitários do Tailwind da mesa saem no CSS deste pedaço, não no inicial
 import "./utilitarios.css";
 
@@ -22,23 +23,23 @@ const rotaMesa = getRouteApi("/mesa/$codigo");
  * o conteúdo. Ir de `/mesa` a `/mesa/X` ou de `/mesa/X` a `/mesa/Y` não remonta a sidebar.
  */
 export function LayoutMesa() {
-  const { codigo } = useParams({ strict: false });
-  const codigoAtual = codigo === undefined ? null : normalizarCodigo(codigo);
   return (
-    <PaginaOrganizador codigoAtual={codigoAtual}>
+    <PaginaOrganizador>
       <Outlet />
     </PaginaOrganizador>
   );
 }
 
-/** `/mesa`: a sidebar ao lado e o convite no centro. */
+/** `/mesa`: a tela JOGOS. */
 export function RotaJogos() {
+  const navegar = useNavigate();
+  const api = useMemo(() => criarApiJogos({ sessao: sessaoDaPagina() }), []);
+
   return (
-    <>
-      {/* sem mesa aberta, não há rodada: recarregar não tira ninguém de nada */}
-      <AvisoVersao livre semRodada precisaAtualizar={false} />
-      <p className="organizador-escolha">{ESCOLHA_UM_JOGO}</p>
-    </>
+    <TelaJogos
+      api={api}
+      aoAbrir={(codigo) => void navegar({ to: "/mesa/$codigo", params: { codigo } })}
+    />
   );
 }
 

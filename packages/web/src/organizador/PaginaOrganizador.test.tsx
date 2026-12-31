@@ -44,7 +44,7 @@ function sessaoFalsa(inicial: EstadoSessao) {
 /** Só a página, sem as rotas do app: o filho é o que o teste quiser. */
 function montarPagina(filho: ReactNode) {
   const raiz = createRootRoute({
-    component: () => <PaginaOrganizador codigoAtual={null}>{filho}</PaginaOrganizador>,
+    component: () => <PaginaOrganizador>{filho}</PaginaOrganizador>,
   });
   const roteador = createRouter({
     routeTree: raiz,
@@ -104,13 +104,13 @@ async function montarApp(caminho: string) {
   return roteador;
 }
 
-test("com sessão, /mesa mostra a sidebar e Escolha um jogo ou crie um novo.", async () => {
+test("com sessão, /mesa mostra a sidebar e a tela JOGOS", async () => {
   trocarSessaoDaPagina(sessaoFalsa({ tipo: "com", email: "o@x.com" }));
   try {
     await montarApp("/mesa");
-    expect(await screen.findByText("Escolha um jogo ou crie um novo.")).toBeDefined();
+    expect(await screen.findByRole("heading", { name: "JOGOS" })).toBeDefined();
     expect(document.querySelector('[data-slot="sidebar"]')).not.toBeNull();
-    expect(screen.getByRole("heading", { name: "MEUS JOGOS" })).toBeDefined();
+    expect(screen.getByRole("link", { name: "JOGOS" }).getAttribute("aria-current")).toBe("page");
   } finally {
     vi.unstubAllGlobals();
   }
@@ -133,7 +133,7 @@ test("um main só na página", async () => {
   trocarSessaoDaPagina(sessaoFalsa({ tipo: "com", email: "o@x.com" }));
   try {
     await montarApp("/mesa");
-    await screen.findByText("Escolha um jogo ou crie um novo.");
+    await screen.findByRole("heading", { name: "JOGOS" });
     expect(screen.getAllByRole("main")).toHaveLength(1);
   } finally {
     vi.unstubAllGlobals();
@@ -144,7 +144,7 @@ test("ir de /mesa a /mesa/X não remonta a sidebar", async () => {
   trocarSessaoDaPagina(sessaoFalsa({ tipo: "com", email: "o@x.com" }));
   try {
     const roteador = await montarApp("/mesa");
-    await screen.findByText("Escolha um jogo ou crie um novo.");
+    await screen.findByRole("heading", { name: "JOGOS" });
     const sidebar = document.querySelector('[data-slot="sidebar"]');
     expect(sidebar).not.toBeNull();
     await act(() => roteador.navigate({ to: "/mesa/$codigo", params: { codigo: "K7M4Q" } }));

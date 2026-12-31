@@ -15,8 +15,8 @@ import { tecla, titulo } from "../comum/seletores.ts";
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
 
 /**
- * Quantos `Tab` no máximo até achar o alvo: a lista de MEUS JOGOS, na sidebar antes da mesa, é
- * dividida por todos os testes (dois paradas por jogo: o link e o ⋯).
+ * Quantos `Tab` no máximo até achar o alvo: a lista da tela JOGOS é
+ * dividida por todos os testes (duas paradas por jogo: ABRIR e a lixeira).
  */
 const LIMITE_DE_TABS = 800;
 
@@ -63,22 +63,23 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
   await tabAte(page, page.getByLabel("SENHA", { exact: true }));
   await page.keyboard.type(SENHA_E2E);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "MEUS JOGOS", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "JOGOS", exact: true })).toBeVisible();
 
-  // NOVO JOGO abre a mesa; o link do jogo na sidebar a abre de novo
+  // NOVO JOGO abre a mesa; o JOGOS da sidebar volta à lista, e o ABRIR a abre de novo
   await enterEm(page, tecla(page, "NOVO JOGO"));
   await expect(page).toHaveURL(URL_DA_MESA);
   const codigo = URL_DA_MESA.exec(page.url())?.[1];
   if (codigo === undefined) throw new Error(`Sem código na URL ${page.url()}`);
   await expect(tituloDaRodada(page)).toBeVisible();
-  const link = page
-    .getByRole("list", { name: "MEUS JOGOS", exact: true })
+  const jogos = page.getByRole("link", { name: "JOGOS", exact: true });
+  await enterEm(page, jogos, { voltar: true });
+  await expect(jogos).toHaveAttribute("aria-current", "page");
+  const linha = page
+    .getByRole("list", { name: "JOGOS", exact: true })
     .getByRole("listitem")
-    .filter({ hasText: codigo })
-    .getByRole("link");
-  await enterEm(page, link);
+    .filter({ hasText: codigo });
+  await enterEm(page, linha.getByRole("button", { name: /^ABRIR / }));
   await expect(page).toHaveURL(new RegExp(`/mesa/${codigo}$`));
-  await expect(link).toHaveAttribute("aria-current", "page");
   await expect(tituloDaRodada(page)).toBeVisible();
 
   // aceitar dois robôs: o ACEITAR leva o foco à ESCALAR da linha nova
