@@ -154,8 +154,8 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
       // Sem VOLTAR AOS JOGOS: a sidebar ao lado (ou o gatilho dela) faz o papel.
       return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} />;
     case "apagado":
-      // 4410 só vem do jogo apagado de verdade: o cérebro desligado sem apagar fecha com 1012
-      // e a mesa reconecta sozinha (R1, T5).
+      // O servidor também fecha com 4410 quando o cérebro do jogo é desligado sem o jogo ter
+      // sido apagado; até a E7, a mesa diz "apagado" nesse caso raro (spec §6.4).
       return <Aviso tipo="alerta" texto={JOGO_APAGADO} />;
     case "erroPrograma":
       // 4400 (D-97a, O-12): o mesmo "Algo deu errado" do celular, com RECARREGAR.
