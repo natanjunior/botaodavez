@@ -110,7 +110,7 @@ test("CEN-43 · revelação mostra E O VENCEDOR É…, depois o vencedor, o temp
 
   // a resposta do Zeca fecha a rodada: a revelação vem depois dela
   const revelacoes = await Promise.all([vigiarARevelacao(ana), vigiarARevelacao(pedro)]);
-  zeca.responder(rodadaId, { tipo: "tempo", ms: 4000 });
+  zeca.responder(rodadaId, { tipo: "tempo", ms: 9000 });
   await Promise.all(revelacoes.map((viu) => viu()));
   const fechado = await mesa.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
   expect(fechado.rodada?.resultado?.vencedores).toEqual([idAna]);

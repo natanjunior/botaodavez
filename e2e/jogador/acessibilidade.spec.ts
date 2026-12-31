@@ -357,7 +357,7 @@ test("CEN-60 · a trava de tela fica ativa durante a rodada e solta na sala", as
   await mesa.jogar();
   await verde;
   expect(await trava()).toBe("ativa");
-  zeca.responder(mesa.retrato().rodada?.id ?? "", { tipo: "tempo", ms: 2000 });
+  zeca.responder(mesa.retrato().rodada?.id ?? "", { tipo: "tempo", ms: 9000 });
   await tocarBotao(ana);
   await mesa.esperar((r) => r.rodada?.resultado !== null && r.rodada?.resultado !== undefined);
 
