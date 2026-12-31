@@ -506,13 +506,12 @@ function retratoComResultado(): RetratoJogo {
   return r;
 }
 
-test("N10 · TROCAR JOGADORES não manda escalar, tira o resultado da tela e foca o título de JOGADORES sem rolar", async () => {
+test("N10 · TROCAR JOGADORES não manda escalar, tira o resultado da tela e foca o título de JOGADORES", async () => {
   const { ws } = await montar();
   receber(ws, envelope(retratoComResultado()));
   const trocar = screen.getByRole("button", { name: "TROCAR JOGADORES" });
   expect(screen.getByRole("button", { name: "JOGAR OUTRA VEZ" })).toBeDefined();
   const enviadasAntes = ws.enviadas.length;
-  const foco = vi.spyOn(HTMLElement.prototype, "focus");
   act(() => trocar.click());
   // nenhum comando: a escalação continua a mesma
   expect(ws.enviadas.slice(enviadasAntes)).toEqual([]);
@@ -521,8 +520,6 @@ test("N10 · TROCAR JOGADORES não manda escalar, tira o resultado da tela e foc
   expect(screen.getByRole("button", { name: "JOGAR" })).toBeDefined();
   const titulo = document.getElementById("mesa-titulo-jogadores");
   expect(document.activeElement).toBe(titulo);
-  expect(foco).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }));
-  foco.mockRestore();
 });
 
 const lido: (JogoAberto | null)[] = [];

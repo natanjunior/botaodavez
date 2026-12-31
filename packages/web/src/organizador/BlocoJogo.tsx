@@ -6,7 +6,6 @@ import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayCodigo } from "../componentes/Display.tsx";
 import { Divisao } from "../componentes/Divisao.tsx";
-import { focar } from "../componentes/foco.ts";
 import { QrCode } from "../componentes/QrCode.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { ApiJogos, ErroApi } from "./api.ts";
@@ -84,7 +83,7 @@ function useCopiar() {
 function CampoDoLink({ rotulo, link }: { rotulo: string; link: string }) {
   const campo = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    focar(campo.current);
+    campo.current?.focus();
     campo.current?.select();
   }, []);
   return <CampoTexto ref={campo} rotulo={rotulo} value={link} readOnly />;
@@ -120,8 +119,8 @@ function NomeDoJogo({
 
   // O foco acompanha a troca: para o campo ao abrir, de volta para RENOMEAR ao fechar.
   useEffect(() => {
-    if (aberto) focar(campo.current);
-    else if (estavaAberto.current) focar(renomear.current);
+    if (aberto) campo.current?.focus();
+    else if (estavaAberto.current) renomear.current?.focus();
     estavaAberto.current = aberto;
   }, [aberto]);
 
@@ -250,7 +249,7 @@ function Telao({
                 onClick={() => {
                   fecharCampo();
                   // A tecla some junto: o foco volta a quem abriu o campo.
-                  focar(teclaCopiar.current);
+                  teclaCopiar.current?.focus();
                 }}
               >
                 {FECHAR}

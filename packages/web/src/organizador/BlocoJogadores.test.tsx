@@ -298,16 +298,3 @@ test("DO-19 · durante a rodada o rótulo é PRÓXIMA RODADA", async () => {
   });
   expect(screen.getByText("PRÓXIMA RODADA")).toBeDefined();
 });
-
-test("o foco depois de escalar usa focar", async () => {
-  const ws = await montarMesa();
-  receberRetrato(ws, { jogadores: [ANA], escalacao: [], pedidos: [pedido("p", "Pedro")] });
-  const foco = vi.spyOn(HTMLElement.prototype, "focus");
-  await act(async () =>
-    fireEvent.click(screen.getByRole("button", { name: "ACEITAR Pedro" }), { detail: 0 }),
-  );
-  receberRetrato(ws, { jogadores: [ANA, PEDRO], escalacao: [] });
-  await waitFor(() => expect(document.activeElement).toBe(tecla("ESCALAR Pedro")));
-  expect(foco).toHaveBeenLastCalledWith(expect.objectContaining({ preventScroll: true }));
-  foco.mockRestore();
-});

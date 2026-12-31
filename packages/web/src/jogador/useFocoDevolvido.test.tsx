@@ -1,8 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { useRef } from "react";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { Bloco } from "../componentes/Bloco.tsx";
-import * as foco from "../componentes/foco.ts";
 import { useFocoDevolvido } from "./useFocoDevolvido.ts";
 
 function Tela({ linhas, comLista }: { linhas: string[]; comLista: boolean }) {
@@ -56,20 +55,4 @@ test("linha que some com o foco leva o foco à lista; sem lista, ao título", ()
   act(() => botao("fora").focus());
   r.rerender(<Tela linhas={["Maria"]} comLista />);
   expect(document.activeElement).toBe(botao("fora"));
-});
-
-test("o foco devolvido usa focar e não rola", () => {
-  const focar = vi.spyOn(foco, "focar");
-  const nativo = vi.spyOn(HTMLElement.prototype, "focus");
-  const r = render(<Tela linhas={["Ana", "Pedro"]} comLista />);
-  act(() => botao("Pedro").focus());
-  nativo.mockClear();
-  r.rerender(<Tela linhas={["Ana"]} comLista />);
-  const grupo = document.querySelector<HTMLElement>(".lista");
-  expect(focar).toHaveBeenCalledWith(grupo);
-  expect(nativo).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
-  r.rerender(<Tela linhas={["Ana"]} comLista={false} />);
-  expect(focar).toHaveBeenLastCalledWith(document.querySelector(".bloco-titulo"));
-  focar.mockRestore();
-  nativo.mockRestore();
 });

@@ -1,7 +1,6 @@
 import { AlertDialog } from "radix-ui";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { CampoTexto } from "./CampoTexto";
-import { focar } from "./foco";
 import { Tecla } from "./Tecla";
 import "./Bloco.css";
 import "./Confirmacao.css";
@@ -97,26 +96,26 @@ const primeiraTecla = (el: HTMLElement | undefined) =>
 function devolverFoco(caminho: readonly HTMLElement[]) {
   const [origem] = caminho;
   if (origem?.isConnected) {
-    focar(origem);
+    origem.focus();
     return;
   }
   const naLista = primeiraTecla(caminho.find((el) => el.matches("ul, ol")));
   if (naLista) {
-    focar(naLista);
+    naLista.focus();
     return;
   }
   const bloco = caminho.find((el) => el.matches(".bloco"));
   const titulo = bloco?.isConnected && bloco.querySelector<HTMLElement>(".bloco-titulo");
   if (titulo) {
     titulo.tabIndex = -1;
-    focar(titulo);
+    titulo.focus();
     return;
   }
   // Nem o bloco sobrou: a tecla mais próxima do lugar dele.
   for (const el of caminho) {
     const tecla = primeiraTecla(el);
     if (tecla) {
-      focar(tecla);
+      tecla.focus();
       return;
     }
   }
@@ -165,7 +164,7 @@ export function Confirmacao({
             onCloseAutoFocus={(evento) => {
               evento.preventDefault();
               const destino = confirmou.current ? focoAoConfirmar?.() : null;
-              if (destino?.isConnected) focar(destino);
+              if (destino?.isConnected) destino.focus();
               else devolverFoco(caminho.current);
             }}
           >

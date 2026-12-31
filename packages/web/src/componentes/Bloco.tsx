@@ -11,7 +11,7 @@ export function Bloco({
   titulo: string;
   topo?: ReactNode;
   children: ReactNode;
-  /** Um id fixo no título, para quem leva o foco a ele (`focar`); com ele, o título é focável. */
+  /** Um id fixo no título, para quem leva o foco a ele (`focus()`); com ele, o título é focável. */
   idTitulo?: string;
 }) {
   const idGerado = useId();

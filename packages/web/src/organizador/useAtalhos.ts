@@ -1,5 +1,4 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { focar } from "../componentes/foco.ts";
 
 export type TeclaDoAtalho = "jogar" | "parar";
 
@@ -82,7 +81,7 @@ export function useAtalhos(p: {
       if (tecla === null || area === null || !area.contains(tecla)) return;
       const id = setTimeout(() => {
         soltos.delete(id);
-        if (document.activeElement === tecla) focar(area);
+        if (document.activeElement === tecla) area.focus({ preventScroll: true });
       }, 0);
       soltos.add(id);
     };

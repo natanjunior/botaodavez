@@ -3,7 +3,6 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "../componentes/avatar/Avatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "../componentes/ui/sheet.tsx";
 import { Switch } from "../componentes/ui/switch.tsx";
@@ -110,7 +109,7 @@ export function PainelJogador({
   useEffect(() => {
     if (!focarTrocar) return;
     setFocarTrocar(false);
-    focar(teclaTrocar.current);
+    teclaTrocar.current?.focus();
   }, [focarTrocar]);
 
   return (
@@ -126,13 +125,13 @@ export function PainelJogador({
         aria-describedby={undefined}
         className="painel-jogador w-[80%] gap-4"
         onOpenAutoFocus={(evento) => {
-          // o Radix focaria o primeiro focável (o ✕), e rolando
+          // o Radix focaria o primeiro focável (o ✕)
           evento.preventDefault();
-          focar(titulo.current);
+          titulo.current?.focus();
         }}
         onCloseAutoFocus={(evento) => {
           evento.preventDefault();
-          focar(refAvatar.current);
+          refAvatar.current?.focus();
         }}
       >
         <div className="painel-jogador-topo">

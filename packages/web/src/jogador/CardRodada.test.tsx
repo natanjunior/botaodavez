@@ -4,7 +4,6 @@ import type { ItemOrdemVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
 import { act, createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
-import * as foco from "../componentes/foco.ts";
 import { CardRodada } from "./CardRodada.tsx";
 import type { TelaDoCard } from "./displayDoMomento.ts";
 import { esquecerMemorias, memoriaDe } from "./memoriaDaPagina.ts";
@@ -229,21 +228,19 @@ test("J-05 · o botão não remonta quando o amarelo começa", () => {
   expect(botao()).toBe(no);
 });
 
-test("ao ser escalado, o foco vai ao botão sem rolar", () => {
-  const focar = vi.spyOn(foco, "focar");
+test("ao ser escalado, o foco vai ao botão", () => {
   const focus = vi.spyOn(HTMLElement.prototype, "focus");
   const m = montar(SALA, retrato());
-  expect(focar).not.toHaveBeenCalled();
+  expect(focus).not.toHaveBeenCalled();
   m.trocar(ESCALADO, retrato({ escalacao: ["ana", "maria"] }));
-  expect(focar).toHaveBeenCalledExactlyOnceWith(botao());
-  expect(focus).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }));
+  expect(focus).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(botao());
 
   // a rodada começa: o foco volta ao botão (o que o `ModuloRodada` fazia)
   botao()?.blur();
   chegou();
   m.trocar(RODADA, retrato({ escalacao: ["ana", "maria"], rodada: rodada() }));
-  expect(focar).toHaveBeenCalledTimes(2);
+  expect(focus).toHaveBeenCalledTimes(2);
   expect(document.activeElement).toBe(botao());
 });
 

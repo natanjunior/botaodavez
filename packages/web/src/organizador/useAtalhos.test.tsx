@@ -263,7 +263,7 @@ test("com o painel da sidebar ou um menu aberto, espaço e Esc não fazem nada n
   expect(comandos(ws)).toEqual([]);
 });
 
-test("o foco da área passa pelo focar", async () => {
+test("o foco volta à área sem rolar", async () => {
   const user = userEvent.setup();
   const ws = await montarMesa();
   receberRetrato(ws, LIVRE());

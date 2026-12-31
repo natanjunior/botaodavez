@@ -11,7 +11,6 @@ import { esperarVerde } from "../comum/seletores.ts";
 import {
   conferirBotao,
   conferirRetangulo,
-  conferirSemAro,
   medirBotao,
   type Retangulo,
 } from "./estadosDoCelular.ts";
@@ -150,7 +149,6 @@ for (const tamanho of TAMANHOS) {
       await tocarBotao(page);
       await esperarEstado(page, "apertou");
       await conferirBotao(page, "apertou", referencia);
-      await conferirSemAro(page);
 
       // a Bia responde depois do toque, com um tempo maior: a Ana ganha
       const ms = await tempoDe(mesa, EU);
@@ -181,7 +179,6 @@ for (const tamanho of TAMANHOS) {
       await bia.responder({ tipo: "tempo", ms: 1 });
       await esperarVerde(page);
       await tocarBotao(page);
-      await conferirSemAro(page);
       await expect(linhaDoCard(page)).toHaveText(/^BIA VENCEU! /);
       await esperarEstado(page, "perdeu");
       await conferirBotao(page, "perdeu", referencia);
@@ -194,13 +191,11 @@ for (const tamanho of TAMANHOS) {
       await expect(linhaDoCard(page)).toHaveText(/^BIA VENCEU! /);
       await esperarEstado(page, "queimou");
       await conferirBotao(page, "queimou", referencia);
-      await conferirSemAro(page);
 
       // ninguém: a Ana e a Bia queimam
       const queimarDeNovo = noBotao(page, "ESPERA", { tocar: true });
       await mesa.jogar();
       await queimarDeNovo;
-      await conferirSemAro(page);
       await bia.responder({ tipo: "queimou" });
       await mesa.esperar((r) => r.rodada?.resultado?.tipo === "ninguem");
       await expect(linhaDoCard(page)).toHaveText("NINGUÉM VENCEU");
@@ -248,7 +243,6 @@ for (const tamanho of TAMANHOS) {
       const rodadaId = mesa.retrato().rodada?.id ?? "";
       await esperarVerde(page);
       await tocarBotao(page);
-      await conferirSemAro(page);
       // o Pedro manda o mesmo tempo que o celular mandou
       const ms = await tempoDe(mesa, EU);
       pedro.responder(rodadaId, { tipo: "tempo", ms });
@@ -338,7 +332,6 @@ for (const tamanho of TAMANHOS) {
       await conferirRetangulo(page, "verde", referencia);
 
       await tocarBotao(page);
-      await conferirSemAro(page);
       await bia.responder({ tipo: "tempo", ms: 1 });
       await esperarEstado(page, "perdeu");
       await conferirRetangulo(page, "resultado", referencia);

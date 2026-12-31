@@ -1,4 +1,0 @@
-/* Foco que o programa pôs num elemento sem tecla (título, lista) depois de um toque: sem aro. */
-:root:not([data-modalidade="teclado"]) [tabindex="-1"]:focus {
-  outline: none;
-}

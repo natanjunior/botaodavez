@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
-import * as foco from "../componentes/foco.ts";
 import { type MomentoPainel, PainelJogador } from "./PainelJogador.tsx";
 import {
   DICA_SILENCIOSO_IPHONE,
@@ -82,20 +81,13 @@ function travadaCom(botao: HTMLElement, motivo: string) {
   expect(textos).toContain(motivo);
 }
 
-test("abrir foca o título e fechar devolve ao avatar, sem rolar", async () => {
-  const focar = vi.spyOn(foco, "focar");
-  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+test("abrir foca o título e fechar devolve ao avatar", async () => {
   const p = montar({ aberto: false });
   p.mudar({ aberto: true });
-  expect(focar).toHaveBeenCalledWith(titulo());
   expect(document.activeElement).toBe(titulo());
   p.mudar({ aberto: false });
   // o Radix devolve o foco num `setTimeout` depois de desmontar
-  await waitFor(() => expect(focar).toHaveBeenLastCalledWith(p.refAvatar.current));
-  expect(document.activeElement).toBe(p.refAvatar.current);
-  for (const [opcoes] of focus.mock.calls) {
-    expect(opcoes).toMatchObject({ preventScroll: true });
-  }
+  await waitFor(() => expect(document.activeElement).toBe(p.refAvatar.current));
 });
 
 test("Esc, ✕ e o véu fecham", async () => {

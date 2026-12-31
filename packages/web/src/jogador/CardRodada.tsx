@@ -5,7 +5,6 @@ import { Aviso } from "../componentes/Aviso.tsx";
 import { BotaoRodada, type EstadoBotao } from "../componentes/BotaoRodada.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
-import { focar } from "../componentes/foco.ts";
 import { frase } from "../componentes/useAnuncio.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { Confete } from "./Confete.tsx";
@@ -205,7 +204,7 @@ export function CardRodada(p: {
         : null;
   useLayoutEffect(() => {
     if (chaveFoco === null) return;
-    focar(secao.current?.querySelector<HTMLButtonElement>("button.botao-rodada"));
+    secao.current?.querySelector<HTMLButtonElement>("button.botao-rodada")?.focus();
   }, [chaveFoco]);
 
   function aoRevelar() {

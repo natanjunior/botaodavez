@@ -17,7 +17,7 @@
   line-height: 1.3;
   letter-spacing: 0.02em;
 }
-/* Recebe o foco devolvido (D-95): o aro só com teclado (ver foco.css). */
+/* Recebe o foco devolvido (D-95): o aro só com teclado. */
 .card-rodada-titulo:focus-visible {
   border-radius: 2px;
   outline: 3px solid var(--foco);

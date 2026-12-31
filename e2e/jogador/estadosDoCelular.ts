@@ -51,15 +51,3 @@ export async function conferirBotao(
   ).toBeLessThanOrEqual(medida.innerHeight);
   await conferirRetangulo(page, estado, referencia);
 }
-
-/** Depois de um toque: o ativo não casa com :focus-visible, salvo input e textarea. */
-export async function conferirSemAro(page: Page): Promise<void> {
-  const ativo = await page.evaluate(() => {
-    const el = document.activeElement;
-    if (el === null) return { tag: "nenhum", aro: false };
-    return { tag: el.tagName.toLowerCase(), aro: el.matches(":focus-visible") };
-  });
-  // um campo de texto focado por código sempre casa com :focus-visible, e ali o aro é desejado
-  if (ativo.tag === "input" || ativo.tag === "textarea") return;
-  expect(ativo.aro, `o ${ativo.tag} focado mostra o aro depois do toque`).toBe(false);
-}

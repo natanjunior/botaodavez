@@ -4,7 +4,6 @@ import { EscolhaAvatar } from "../componentes/avatar/EscolhaAvatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
@@ -55,9 +54,9 @@ export function TrocarNome({
   const { marcarEnvio, limpar, recusa } = useRecusaDoComando(jogo.ultimaRecusa, jogo.ultimoErro);
   const campo = useRef<HTMLDivElement>(null);
 
-  // A tecla TROCAR NOME some com o bloco aberto: o foco vai para o campo, sem rolar a página.
+  // A tecla TROCAR NOME some com o bloco aberto: o foco vai para o campo.
   useEffect(() => {
-    focar(campo.current?.querySelector("input"));
+    campo.current?.querySelector("input")?.focus();
   }, []);
 
   // A conexão pode cair sem resposta: a tecla não pode ficar esperando para sempre.

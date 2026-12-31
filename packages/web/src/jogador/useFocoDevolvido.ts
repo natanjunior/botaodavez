@@ -1,5 +1,4 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
-import { focar } from "../componentes/foco.ts";
 
 /**
  * Se o elemento focado some com um retrato novo (a linha de quem saiu, a tecla de um módulo que
@@ -30,13 +29,13 @@ export function useFocoDevolvido(p: {
     if (document.activeElement !== document.body && document.activeElement !== null) return;
     const destinoLista = lista.current;
     if (destinoLista?.isConnected) {
-      focar(destinoLista);
+      destinoLista.focus();
       return;
     }
     const destinoTitulo = titulo.current?.querySelector<HTMLElement>(".bloco-titulo");
     if (destinoTitulo) {
       destinoTitulo.tabIndex = -1;
-      focar(destinoTitulo);
+      destinoTitulo.focus();
     }
   }, [chave]);
 }

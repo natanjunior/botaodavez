@@ -4,7 +4,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import {
   DropdownMenu,
@@ -123,7 +122,7 @@ export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null;
   useLayoutEffect(() => {
     if (apagados === 0) return;
     const foco = document.activeElement;
-    if (foco === null || foco === document.body) focar(lista.current);
+    if (foco === null || foco === document.body) lista.current?.focus();
   }, [apagados]);
 
   async function criar() {

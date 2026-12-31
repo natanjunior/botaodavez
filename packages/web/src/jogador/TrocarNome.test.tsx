@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
-import * as foco from "../componentes/foco.ts";
 import type { ErroContado, RecusaContada } from "../conexao/useJogo.ts";
 import { TelaEntrar } from "./TelaEntrar.tsx";
 import { TrocarNome } from "./TrocarNome.tsx";
@@ -126,9 +125,7 @@ test("CANCELAR chama aoFechar sem mandar nada", async () => {
   expect(enviar).not.toHaveBeenCalled();
 });
 
-test("dentro do painel, VOLTAR no lugar de CANCELAR e o campo focado sem rolar", async () => {
-  const focar = vi.spyOn(foco, "focar");
-  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+test("dentro do painel, VOLTAR no lugar de CANCELAR e o campo focado", async () => {
   const aoFechar = vi.fn();
   render(
     <TrocarNome
@@ -140,9 +137,7 @@ test("dentro do painel, VOLTAR no lugar de CANCELAR e o campo focado sem rolar",
     />,
   );
   expect(screen.queryByRole("button", { name: "CANCELAR" })).toBeNull();
-  expect(focar).toHaveBeenCalledWith(campoNome());
   expect(document.activeElement).toBe(campoNome());
-  expect(focus.mock.calls[0]?.[0]).toMatchObject({ preventScroll: true });
   await userEvent.setup().click(screen.getByRole("button", { name: "VOLTAR" }));
   expect(aoFechar).toHaveBeenCalledTimes(1);
 });

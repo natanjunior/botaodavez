@@ -124,12 +124,10 @@ test("ENCERRAR JOGO tem a cor perigo e fica depois da divisão", async () => {
   ).toBeTruthy();
 });
 
-test("RENOMEAR abre o campo ali e foca sem rolar", async () => {
-  const foco = vi.spyOn(HTMLElement.prototype, "focus");
+test("RENOMEAR abre o campo ali e foca", async () => {
   await montar();
   await tocar("RENOMEAR");
   expect(document.activeElement).toBe(campoNome());
-  expect(foco).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }));
 });
 
 test("COPIAR LINK usa a Clipboard API e mostra Link copiado", async () => {

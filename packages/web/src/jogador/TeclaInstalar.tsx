@@ -1,7 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useInstalar } from "../aparelho/instalar.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Icone } from "../componentes/Icone.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import {
@@ -19,7 +18,7 @@ import "./jogador.css";
  *
  * Quando a pessoa a usa e ela some (FECHAR, prompt respondido), o foco cairia no `body`: vai ao
  * título do primeiro bloco da tela (a mesma regra do `useFocoDevolvido`), ou ao título do painel do
- * avatar quando ela mora nele, pelo `focar` (sem rolar), sem puxá-lo de quem já foi para outro
+ * avatar quando ela mora nele, sem puxá-lo de quem já foi para outro
  * lugar.
  */
 export function TeclaInstalar() {
@@ -43,7 +42,7 @@ export function TeclaInstalar() {
     const titulo = tela.querySelector<HTMLElement>(".bloco-titulo, [data-slot='sheet-title']");
     if (titulo === null) return;
     titulo.tabIndex = -1;
-    focar(titulo);
+    titulo.focus();
   }, [plataforma]);
 
   // a tecla fica no pé da tela: os passos abrem abaixo dela, fora da vista

@@ -3,7 +3,6 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
-import { focar } from "../componentes/foco.ts";
 import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
@@ -68,7 +67,7 @@ export function BlocoJogadores({
     const focado = document.activeElement;
     if (focado !== null && focado !== document.body && focado !== listaRef.current) return;
     // A `LinhaAcao` não aceita `ref`: a primeira tecla da linha, na ordem de `linhas`.
-    focar(listaRef.current?.querySelectorAll("li")[posicao]?.querySelector("button"));
+    listaRef.current?.querySelectorAll("li")[posicao]?.querySelector("button")?.focus();
   }, [linhas, aceito, listaRef]);
   const motivo = semConexao ?? undefined;
 

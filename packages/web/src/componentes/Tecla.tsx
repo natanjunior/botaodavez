@@ -1,5 +1,4 @@
 import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react";
-import { focar } from "./foco";
 import "./Tecla.css";
 
 /** `perigo`: contorno e texto em `--erro`, sem preenchimento colorido (ENCERRAR JOGO). */
@@ -83,7 +82,7 @@ export function Tecla({
     // O Safari não foca botão ao tocar, e uma janela aberta aqui não saberia para onde voltar.
     // Só clique de ponteiro: o Enter num campo também clica na tecla de envio (detail 0), e o
     // cursor tem de continuar no campo.
-    if (evento.detail > 0) focar(evento.currentTarget);
+    if (evento.detail > 0) evento.currentTarget.focus({ preventScroll: true });
     if (travada) {
       // Também segura o envio do formulário e o clique de quem está em volta.
       evento.preventDefault();

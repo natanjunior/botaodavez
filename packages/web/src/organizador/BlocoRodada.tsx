@@ -4,7 +4,6 @@ import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Icone } from "../componentes/Icone.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import {
@@ -106,7 +105,7 @@ export function BlocoRodada({
     // espaço numa tecla posta em foco pelo app agiria sem a pessoa ter escolhido. No PARAR, pararia
     // a rodada que acabou de começar; no JOGAR OUTRA VEZ, começaria outra (e, com o empate
     // pendente, o descartaria, D-75). Do título, o Tab leva à tecla, e o Esc continua parando.
-    focar(document.getElementById(ID_TITULO_RODADA));
+    document.getElementById(ID_TITULO_RODADA)?.focus();
   }, [vista]);
 
   function agir(t: TeclaDaFileira) {

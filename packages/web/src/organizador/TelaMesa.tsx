@@ -3,7 +3,6 @@ import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
-import { focar } from "../componentes/foco.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { useIsMobile } from "../componentes/ui/use-mobile.ts";
 import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
@@ -97,7 +96,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const trocarJogadores = useCallback(() => {
     if (rodadaId !== null) dispensarResultado(memoriaDe(chaveDaMesa(codigo)), rodadaId);
     setVersao((v) => v + 1);
-    focar(document.getElementById(ID_TITULO_JOGADORES));
+    document.getElementById(ID_TITULO_JOGADORES)?.focus();
   }, [codigo, rodadaId]);
   const redesenhar = useCallback(() => setVersao((v) => v + 1), []);
   const isMobile = useIsMobile();
