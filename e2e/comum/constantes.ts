@@ -1,23 +1,12 @@
 /** O servidor em memória do e2e (`e2e/servidor-e2e.ts`) e quem fala com ele. */
 
-/**
- * As portas são as de sempre; `BDV_E2E_PORTAS="9788,5173,5174"` (servidor, app, vitrine) troca as
- * três, para dois worktrees rodarem o e2e ao mesmo tempo sem um testar o build do outro.
- */
-const [portaServidor, portaWeb, portaVitrine] = (process.env.BDV_E2E_PORTAS ?? "8788,4173,4174")
-  .split(",")
-  .map(Number);
-export const PORTA_E2E = portaServidor ?? 8788;
-export const PORTA_WEB_E2E = portaWeb ?? 4173;
-export const PORTA_VITRINE_E2E = portaVitrine ?? 4174;
-export const SERVIDOR_E2E = `http://localhost:${PORTA_E2E}`;
-export const WS_E2E = `ws://localhost:${PORTA_E2E}`;
+export const PORTA_E2E = 8788;
+export const SERVIDOR_E2E = "http://localhost:8788";
+export const WS_E2E = "ws://localhost:8788";
 /** O `preview` do app, que passa `/api` e `/ws` para o servidor do e2e. */
-export const ORIGEM_E2E = `http://localhost:${PORTA_WEB_E2E}`;
+export const ORIGEM_E2E = "http://localhost:4173";
 /** O endereço do app como o telão o mostra, sem o protocolo (DT-13). */
-export const HOST_WEB_E2E = `localhost:${PORTA_WEB_E2E}`;
-/** O `preview` da vitrine. */
-export const VITRINE_E2E = `http://localhost:${PORTA_VITRINE_E2E}/`;
+export const HOST_WEB_E2E = "localhost:4173";
 export const ORGANIZADOR_E2E = "org-e2e";
 
 const base64url = (valor: unknown) => Buffer.from(JSON.stringify(valor)).toString("base64url");

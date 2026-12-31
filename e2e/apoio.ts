@@ -1,8 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-import { VITRINE_E2E } from "./comum/constantes.ts";
-
-export const VITRINE = VITRINE_E2E;
+export const VITRINE = "http://localhost:4174/";
 
 /**
  * Vitrine inteira na tela: fontes prontas e, se houver avatar, já desenhado.
