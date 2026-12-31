@@ -107,37 +107,37 @@ export function TrocarNome({
     !(atual.nome === pedido.nome && mesmoAvatar(atual.avatar, pedido.avatar));
 
   return (
-    <Bloco titulo={TROCAR_NOME}>
-      <form className="jogador-formulario" onSubmit={salvar}>
-        <div ref={campo}>
-          <CampoTexto
-            rotulo={CAMPO_NOME}
-            value={nome}
-            maxLength={LIMITE_BRUTO_NOME}
-            autoComplete="nickname"
-            enterKeyHint="done"
-            erro={erroDoNome}
-            onChange={(evento) => {
-              setNome(evento.target.value);
-              limpar();
-            }}
+    <>
+      <Bloco titulo={TROCAR_NOME}>
+        <form className="jogador-formulario" onSubmit={salvar}>
+          <div ref={campo}>
+            <CampoTexto
+              rotulo={CAMPO_NOME}
+              value={nome}
+              maxLength={LIMITE_BRUTO_NOME}
+              autoComplete="nickname"
+              enterKeyHint="done"
+              erro={erroDoNome}
+              onChange={(evento) => {
+                setNome(evento.target.value);
+                limpar();
+              }}
+            />
+          </div>
+          <EscolhaAvatar
+            valor={avatar}
+            sementes={SEMENTES_SUGERIDAS}
+            sortear={sortearSemente}
+            onMudar={setAvatar}
           />
-        </div>
-        <EscolhaAvatar
-          valor={avatar}
-          sementes={SEMENTES_SUGERIDAS}
-          sortear={sortearSemente}
-          onMudar={setAvatar}
-        />
-        <div className="jogador-teclas">
-          <Tecla cor="cinzaClara" onClick={aoFechar}>
-            {VOLTAR}
-          </Tecla>
-          <Tecla type="submit" cor="laranja" motivo={motivo} carregando={carregando}>
+          <Tecla type="submit" cor="laranja" altura="g" motivo={motivo} carregando={carregando}>
             {SALVAR}
           </Tecla>
-        </div>
-      </form>
-    </Bloco>
+        </form>
+      </Bloco>
+      <Tecla cor="cinzaClara" onClick={aoFechar}>
+        {VOLTAR}
+      </Tecla>
+    </>
   );
 }

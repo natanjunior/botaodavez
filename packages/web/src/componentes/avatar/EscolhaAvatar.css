@@ -1,25 +1,23 @@
-.escolha-avatar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
-}
-.avatar-atual {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-.avatar-escolhido {
-  display: block;
-  padding: 0.25rem;
-}
+/* 4 colunas que dividem a largura do card; as 12 casas têm o mesmo tamanho. */
 .avatar-grade {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fill, 4.5rem);
-  align-content: start;
-  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+/* As 11 opções entram na grade de fora, junto com o SORTEAR. */
+.avatar-opcoes {
+  display: contents;
+}
+.avatar-grade .tecla {
+  --tecla-altura: 4.125rem;
+  --tecla-lado: 0.25rem;
+  position: relative;
+  min-width: 0;
+}
+/* Em 360 px a casa é mais estreita que o desenho: ele encolhe junto. */
+.avatar-grade .avatar {
+  max-width: 100%;
+  object-fit: contain;
 }
 /* Só afundar seria pouco numa tecla coberta pelo desenho. */
 .avatar-visto {
@@ -33,35 +31,4 @@
   border-radius: 50%;
   background: var(--recorte);
   color: var(--display-tinta);
-}
-.avatar-credito {
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--tinta-suave);
-}
-/* Alvo de toque de 44 px de altura (DJ-17); o `inline-flex` deixa o link na linha da frase. */
-.avatar-credito a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.avatar-credito a:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: 2px;
-}
-/* Com espaço, o escolhido fica ao lado da grade, com a tecla embaixo dele. */
-@media (min-width: 40rem) {
-  .escolha-avatar {
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 1.75rem;
-  }
-  .avatar-atual {
-    flex-direction: column;
-    align-items: start;
-  }
-  .avatar-credito {
-    grid-column: 1 / -1;
-  }
 }

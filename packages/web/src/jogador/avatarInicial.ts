@@ -10,6 +10,9 @@ export const SEMENTES_SUGERIDAS = [
   "Rabanada",
   "Panetone",
   "Quindim",
+  "Pudim",
+  "Canjica",
+  "Beijinho",
 ] as const;
 
 /**

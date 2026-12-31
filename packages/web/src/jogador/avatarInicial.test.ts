@@ -19,6 +19,6 @@ test("sortearSemente usa getRandomValues e não randomUUID", () => {
   }
 });
 
-test("as sementes sugeridas são 8 e não se repetem", () => {
-  expect(new Set(SEMENTES_SUGERIDAS).size).toBe(8);
+test("as sementes sugeridas são 11 e não se repetem", () => {
+  expect(new Set(SEMENTES_SUGERIDAS).size).toBe(11);
 });

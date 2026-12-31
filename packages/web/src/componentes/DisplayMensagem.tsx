@@ -47,9 +47,12 @@ export function DisplayMensagem({
         <div className={`mensagem-grade mensagem-${tom}`} aria-hidden="true">
           <div className="mensagem-figura">
             {avatar && <Avatar dados={avatar} tamanho={AVATAR_GRANDE} />}
-            <span className="mensagem-icone">
-              <Icone nome={ICONE[tom]} tamanho={avatar ? 24 : 36} />
-            </span>
+            {/* esperando o organizador, o avatar fica sem o selo (spec R2 §5.10) */}
+            {!(avatar && tom === "aguardando") && (
+              <span className="mensagem-icone">
+                <Icone nome={ICONE[tom]} tamanho={avatar ? 24 : 36} />
+              </span>
+            )}
           </div>
           <div className="mensagem-texto">
             <p className="mensagem-titulo">{titulo}</p>

@@ -1,56 +1,101 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef, useState } from "react";
 import { expect, test, vi } from "vitest";
+import { SEMENTES_SUGERIDAS } from "../../jogador/avatarInicial";
 import { EscolhaAvatar } from "./EscolhaAvatar";
+import type { DadosAvatar } from "./estilos";
 
-const SEMENTES = ["Ana", "Pedro", "Bia"];
-const montar = (semente: string, aoMudar = vi.fn(), estilo = "fun-emoji") =>
-  render(
+const SEMENTES = SEMENTES_SUGERIDAS;
+
+type Props = { semente: string; estilo: string; aoMudar: (d: DadosAvatar) => void };
+
+/** Com o valor guardado em volta, como nas duas telas. */
+function Tela({ semente, estilo, aoMudar }: Props) {
+  const [valor, setValor] = useState({ estilo, semente });
+  const sorteios = useRef(0);
+  return (
     <EscolhaAvatar
-      valor={{ estilo, semente }}
+      valor={valor}
       sementes={SEMENTES}
-      onMudar={aoMudar}
-      sortear={() => "nova"}
-    />,
+      onMudar={(novo) => {
+        setValor(novo);
+        aoMudar(novo);
+      }}
+      sortear={() => `nova${++sorteios.current}`}
+    />
   );
+}
+
+const montar = (semente: string, aoMudar = vi.fn(), estilo = "fun-emoji") =>
+  render(<Tela semente={semente} estilo={estilo} aoMudar={aoMudar} />);
+
+const opcoes = () => screen.getAllByRole<HTMLButtonElement>("radio").map((r) => r.value);
+const teclaSortear = () => screen.getByRole("button", { name: "Sortear outro avatar" });
+
+test("a grade tem 11 avatares e SORTEAR na 12ª casa", () => {
+  montar("Pipoca");
+  const grade = screen.getByRole("group", { name: "AVATAR" });
+  const teclas = [...grade.querySelectorAll("button")];
+  expect(teclas).toHaveLength(12);
+  expect(opcoes()).toHaveLength(11);
+  expect(new Set(opcoes()).size).toBe(11);
+  expect(teclas[11]).toBe(teclaSortear());
+  expect(teclaSortear().classList.contains("tecla-preta")).toBe(true);
+  expect(screen.getByRole("radiogroup").contains(teclaSortear())).toBe(false);
+  expect(teclaSortear().querySelector("svg")).not.toBeNull();
+});
 
 test("cada avatar da grade tem nome", async () => {
   const aoMudar = vi.fn();
-  montar("Pedro", aoMudar);
-  expect(screen.getAllByRole("radio")).toHaveLength(3);
-  expect(screen.getByRole("radio", { name: "Avatar 2" }).getAttribute("aria-checked")).toBe("true");
+  montar("Pipoca", aoMudar);
   await userEvent.click(screen.getByRole("radio", { name: "Avatar 3" }));
-  expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: "Bia" });
+  expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: SEMENTES[2] });
 });
 
-test("semente fora da grade: nenhum marcado, e o escolhido continua grande", async () => {
-  const { container } = montar("nova");
-  expect(screen.queryAllByRole("radio", { checked: true })).toEqual([]);
-  await waitFor(() => expect(container.querySelector(".avatar-escolhido img")).not.toBeNull());
+test("o escolhido fica afundado", async () => {
+  montar("Pipoca");
+  await userEvent.click(screen.getByRole("radio", { name: "Avatar 2" }));
+  const afundadas = screen
+    .getAllByRole("radio")
+    .filter((r) => r.classList.contains("tecla-pressionada"));
+  expect(afundadas).toEqual([screen.getByRole("radio", { checked: true })]);
+  expect(afundadas[0]?.getAttribute("aria-label")).toBe("Avatar 2");
 });
 
-test("escolha de avatar mostra o crédito", () => {
-  const { container } = montar("Ana");
-  expect(container.textContent).toContain(
-    "Adaptado de Fun Emoji Set, de Davis Uche, licença CC BY 4.0.",
-  );
-  expect(screen.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(
-    "https://creativecommons.org/licenses/by/4.0/",
-  );
-});
-
-test("sortear escolhe a semente nova, no estilo que existe", async () => {
+test("SORTEAR põe o sorteado na 1ª casa e escolhe ele", async () => {
   const aoMudar = vi.fn();
-  montar("Ana", aoMudar, "bottts");
-  await userEvent.click(screen.getByRole("button", { name: "SORTEAR OUTRO" }));
-  expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: "nova" });
+  montar("Jujuba", aoMudar, "bottts");
+  const antes = opcoes();
+  await userEvent.click(teclaSortear());
+  expect(aoMudar).toHaveBeenCalledExactlyOnceWith({ estilo: "fun-emoji", semente: "nova1" });
+  expect(opcoes()).toEqual(["nova1", ...antes.slice(1)]);
+  expect(screen.getByRole("radio", { checked: true }).getAttribute("value")).toBe("nova1");
+  // escolher outro não tira o sorteado da 1ª casa
+  await userEvent.click(screen.getByRole("radio", { name: "Avatar 4" }));
+  expect(opcoes()).toEqual(["nova1", ...antes.slice(1)]);
+  await userEvent.click(teclaSortear());
+  expect(opcoes()).toEqual(["nova2", ...antes.slice(1)]);
+});
+
+test("avatar de fora da grade entra na 1ª casa, já escolhido", () => {
+  montar("guardada");
+  expect(opcoes()).toEqual(["guardada", ...SEMENTES.slice(1)]);
+  expect(screen.getByRole("radio", { checked: true }).getAttribute("value")).toBe("guardada");
+});
+
+test("não tem o avatar grande nem o crédito", () => {
+  const { container } = montar("Pipoca");
+  expect(container.querySelector(".avatar-escolhido")).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+  expect(container.textContent).not.toContain("Adaptado de");
 });
 
 test("sortear avisa o leitor de tela, também na segunda vez", async () => {
-  montar("Ana");
+  montar("Pipoca");
   const aviso = screen.getByRole("status");
   expect(aviso.textContent).toBe("");
-  const sortear = screen.getByRole("button", { name: "SORTEAR OUTRO" });
+  const sortear = teclaSortear();
   await userEvent.click(sortear);
   const primeiro = aviso.textContent;
   expect(primeiro?.trim()).toBe("Novo avatar sorteado");

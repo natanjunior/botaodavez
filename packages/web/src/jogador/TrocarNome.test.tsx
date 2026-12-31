@@ -197,3 +197,29 @@ test("SALVAR solta a espera em 5 s", () => {
     vi.useRealTimers();
   }
 });
+
+test("é uma página com SALVAR e VOLTAR, com a mesma grade", () => {
+  montar();
+  const card = document.querySelector("section.bloco") as HTMLElement;
+  expect(document.querySelectorAll("section.bloco")).toHaveLength(1);
+  expect(card.contains(screen.getByRole("group", { name: "AVATAR" }))).toBe(true);
+  expect(screen.getAllByRole("radio")).toHaveLength(11);
+  expect(screen.getByRole("button", { name: "Sortear outro avatar" })).toBeDefined();
+  expect(card.contains(teclaSalvar())).toBe(true);
+  expect(teclaSalvar().classList.contains("tecla-g")).toBe(true);
+  // VOLTAR fica abaixo do card
+  const voltar = screen.getByRole("button", { name: "VOLTAR" });
+  expect(card.contains(voltar)).toBe(false);
+  expect(card.compareDocumentPosition(voltar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test("VOLTAR não salva", async () => {
+  const { enviar, aoPedir, aoFechar, usuario } = montar();
+  await usuario.clear(campoNome());
+  await usuario.type(campoNome(), "Aninha");
+  await usuario.click(screen.getByRole("button", { name: "Sortear outro avatar" }));
+  await usuario.click(screen.getByRole("button", { name: "VOLTAR" }));
+  expect(aoFechar).toHaveBeenCalledTimes(1);
+  expect(aoPedir).not.toHaveBeenCalled();
+  expect(enviar).not.toHaveBeenCalled();
+});

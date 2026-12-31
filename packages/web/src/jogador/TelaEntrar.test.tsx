@@ -71,7 +71,6 @@ test("CEN-13 · ENTRAR travado sem nome, com o motivo", async () => {
 test("o título é ENTRAR NO JOGO · KHEAM", () => {
   montar({ codigo: "KHEAM" });
   expect(screen.getByRole("heading", { name: "ENTRAR NO JOGO · KHEAM" })).toBeDefined();
-  expect(screen.getByRole("heading", { name: "ESCOLHA O AVATAR" })).toBeDefined();
   // a barra do topo, sem a tecla do avatar: ainda não há ninguém no jogo
   expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
   expect(screen.queryByRole("button", { name: /^Menu de/ })).toBeNull();
@@ -252,16 +251,53 @@ test("CEN-06 · aguardando mostra o nome com o avatar", () => {
   expect(screen.getByText("Ana")).toBeDefined();
 });
 
-test("a tela de entrar mostra INSTALAR O APP no pé", () => {
+test("um card só, NOME, AVATAR e ENTRAR", () => {
   montar();
-  expect(screen.queryByRole("button", { name: "INSTALAR O APP" })).toBeNull();
+  const cards = document.querySelectorAll("section.bloco");
+  expect(cards).toHaveLength(1);
+  const avatar = screen.getByRole("group", { name: "AVATAR" });
+  for (const peca of [campoNome(), avatar, teclaEntrar()]) {
+    expect(cards[0]?.contains(peca)).toBe(true);
+  }
+  expect(antes(campoNome(), avatar)).toBe(true);
+  expect(antes(avatar, teclaEntrar())).toBe(true);
+  expect(teclaEntrar().classList.contains("tecla-laranja")).toBe(true);
+  expect(teclaEntrar().classList.contains("tecla-g")).toBe(true);
+});
+
+test("não tem INSTALAR nem o crédito dos avatares", () => {
+  const { container } = render(
+    <TelaEntrar
+      cabecalho={{ codigo: "K7M4Q", nomeJogo: "Natal 2026" }}
+      motivo="novo"
+      jogo={{ enviar: vi.fn(), estado: "aberta", ultimaRecusa: null, ultimoErro: null }}
+      aoTrocarPessoa={vi.fn()}
+      aoJogoEncerrado={vi.fn()}
+    />,
+  );
   const evento = Object.assign(new Event("beforeinstallprompt"), { prompt: vi.fn() });
   act(() => {
     window.dispatchEvent(evento);
   });
-  const tecla = screen.getByRole("button", { name: "INSTALAR O APP" });
-  const botoes = screen.getAllByRole("button");
-  expect(botoes[botoes.length - 1]).toBe(tecla);
+  expect(screen.queryByRole("button", { name: "INSTALAR O APP" })).toBeNull();
+  expect(container.textContent).not.toContain("Adaptado de");
+});
+
+test("NÃO É VOCÊ? continua onde estava", () => {
+  guardarPerfil({ nome: "Ana", avatar: { estilo: "fun-emoji", semente: "Cocada" } });
+  montar();
+  const outra = screen.getByRole("button", { name: TECLA_OUTRA });
+  const card = document.querySelector("section.bloco") as HTMLElement;
+  expect(card.contains(outra)).toBe(false);
+  expect(antes(card, outra)).toBe(true);
+});
+
+test("o avatar não tem o selo do relógio", () => {
+  const { container } = render(
+    <ModuloAguardando nome="Ana" avatar={{ estilo: "fun-emoji", semente: "Cocada" }} />,
+  );
+  expect(container.querySelector(".mensagem-figura .avatar")).not.toBeNull();
+  expect(container.querySelector(".mensagem-icone")).toBeNull();
 });
 
 test("TelaEntrar offline trava ENTRAR com Sem internet", async () => {

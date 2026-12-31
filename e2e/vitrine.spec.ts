@@ -34,7 +34,7 @@ test("não chama outro site", async ({ page }) => {
   page.on("request", (pedido) => enderecos.push(pedido.url()));
   await abrir(page);
   await page.getByRole("combobox", { name: "Visão" }).selectOption("protanopia");
-  await page.getByRole("button", { name: "SORTEAR OUTRO" }).first().click();
+  await page.getByRole("button", { name: "Sortear outro avatar" }).first().click();
   await page.waitForLoadState("networkidle");
   expect(enderecos).toContain(VITRINE);
   const deFora = enderecos.filter((url) => !/^(http:\/\/localhost:4174\/|data:|blob:)/.test(url));

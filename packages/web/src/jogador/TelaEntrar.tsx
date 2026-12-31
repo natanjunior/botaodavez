@@ -3,25 +3,21 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
 import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
-import { Avatar } from "../componentes/avatar/Avatar.tsx";
 import { EscolhaAvatar } from "../componentes/avatar/EscolhaAvatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
-import { Moldura } from "../componentes/Display.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { ESPERA_DA_RESPOSTA_MS } from "../conexao/semConexao.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { ESTILO_AVATAR, SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
 import { BarraTopo } from "./BarraTopo.tsx";
 import { motivoDoNome } from "./formato.ts";
-import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import {
   CAMPO_NOME,
   ENTRAR,
   ENTRAR_COMO_OUTRA,
-  ESCOLHA_O_AVATAR,
   entrarNoJogoCodigo,
   LIMITE_ENTRADA,
   NOME_INVALIDO,
@@ -35,9 +31,6 @@ import {
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
 import "./jogador.css";
 import "./entrada.css";
-
-/** O avatar escolhido ao lado do campo do nome. */
-const AVATAR_ENTRADA = 72;
 
 export function TelaEntrar({
   cabecalho,
@@ -131,7 +124,7 @@ export function TelaEntrar({
       ? SEM_CONEXAO_SERVIDOR
       : (motivoDoNome(nome) ?? undefined);
 
-  // DJ-09: o avatar, o nome, o erro e ENTRAR na primeira tela; a grade vem no card de baixo.
+  // Um card só (spec R2 §5.9): o nome, a grade de avatares e ENTRAR.
   return (
     <main className="jogador entrada">
       <BarraTopo eu={null} />
@@ -139,27 +132,27 @@ export function TelaEntrar({
       {motivo === "removido" && <Aviso tipo="info" texto={REMOVIDO} />}
       <Bloco titulo={entrarNoJogoCodigo(cabecalho.codigo)}>
         <form className="jogador-formulario" onSubmit={entrar}>
-          <div className="entrada-eu">
-            <Moldura>
-              <span className="entrada-avatar">
-                <Avatar dados={avatar} tamanho={AVATAR_ENTRADA} />
-              </span>
-            </Moldura>
-            <div className="entrada-nome">
-              <CampoTexto
-                rotulo={CAMPO_NOME}
-                value={nome}
-                maxLength={LIMITE_BRUTO_NOME}
-                autoComplete="nickname"
-                enterKeyHint="go"
-                erro={erroDoNome}
-                onChange={(evento) => {
-                  setNome(evento.target.value);
-                  editar();
-                }}
-              />
-            </div>
-          </div>
+          <CampoTexto
+            rotulo={CAMPO_NOME}
+            value={nome}
+            maxLength={LIMITE_BRUTO_NOME}
+            autoComplete="nickname"
+            enterKeyHint="go"
+            erro={erroDoNome}
+            onChange={(evento) => {
+              setNome(evento.target.value);
+              editar();
+            }}
+          />
+          <EscolhaAvatar
+            valor={avatar}
+            sementes={SEMENTES_SUGERIDAS}
+            sortear={sortearSemente}
+            onMudar={(novo) => {
+              setAvatar(novo);
+              editar();
+            }}
+          />
           {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
           <Tecla
             type="submit"
@@ -174,19 +167,6 @@ export function TelaEntrar({
         </form>
       </Bloco>
       {avisos}
-      <Bloco titulo={ESCOLHA_O_AVATAR}>
-        <div className="entrada-escolha">
-          <EscolhaAvatar
-            valor={avatar}
-            sementes={SEMENTES_SUGERIDAS}
-            sortear={sortearSemente}
-            onMudar={(novo) => {
-              setAvatar(novo);
-              editar();
-            }}
-          />
-        </div>
-      </Bloco>
       {perfil && (
         <>
           <Tecla cor="cinzaClara" onClick={() => setConfirmando(true)}>
@@ -202,7 +182,6 @@ export function TelaEntrar({
           />
         </>
       )}
-      <TeclaInstalar />
     </main>
   );
 }

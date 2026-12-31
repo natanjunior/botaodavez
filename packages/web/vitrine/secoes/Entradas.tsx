@@ -94,7 +94,19 @@ function Limite({ inicial, disabled }: { inicial: number; disabled?: boolean }) 
   );
 }
 
-const SEMENTES = ["Carol", "Pedro", "Vó Maria", "João", "Bia", "Lucas", "Duda", "Rafa"];
+const SEMENTES = [
+  "Carol",
+  "Pedro",
+  "Vó Maria",
+  "João",
+  "Bia",
+  "Lucas",
+  "Duda",
+  "Rafa",
+  "Nina",
+  "Téo",
+  "Malu",
+];
 const SORTEIO = ["Helena", "Gui", "Sofia", "Miguel", "Laura", "Davi"];
 
 export function MeuAvatar() {

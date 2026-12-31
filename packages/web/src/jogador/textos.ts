@@ -144,7 +144,6 @@ export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";
 export function entrarNoJogoCodigo(codigo: string): string {
   return `${ENTRAR_NO_JOGO} · ${codigo}`;
 }
-export const ESCOLHA_O_AVATAR = "ESCOLHA O AVATAR";
 
 export const ACOES_SOM = ["LIGAR SOM", "DESLIGAR SOM"] as const;
 export const ESTADOS_SOM = ["SOM DESLIGADO", "SOM LIGADO"] as const;
