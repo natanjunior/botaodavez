@@ -353,7 +353,7 @@ test("o display fica depois do botão no DOM em todos os momentos", () => {
     ],
     [RESULTADO, retrato({ escalacao: ["ana", "maria"], rodada: fechada("ana") })],
     [
-      { tipo: "parada", rodadaId: "r1", escaladoParaProxima: true },
+      { tipo: "parada", rodadaId: "r1" },
       retrato({
         escalacao: ["ana", "maria"],
         rodada: rodada({ estado: "parada", resultado: null }),
@@ -379,8 +379,17 @@ test("o display fica depois do botão no DOM em todos os momentos", () => {
     avancar(PAUSA_REVELACAO_MS);
     conferir();
   }
-  // a parada traz a linha do escalado para a próxima no fim do display (J-14)
-  expect(display()?.lastElementChild?.textContent).toContain("Você foi escalado para a próxima");
+});
+
+test("escalado para a próxima: o aviso é o primeiro item do display, acima do painel", () => {
+  chegou();
+  montar(
+    { ...RESULTADO, revelar: false, escaladoParaProxima: true },
+    retrato({ escalacao: ["ana", "maria"], rodada: fechada("ana") }),
+  );
+  const primeiro = display()?.firstElementChild;
+  expect(primeiro?.textContent).toContain("Você foi escalado para a próxima");
+  expect(primeiro?.querySelector(".mensagem-titulo")).toBeNull();
 });
 
 test("recarregou depois de apertar não mostra fora desta rodada", () => {

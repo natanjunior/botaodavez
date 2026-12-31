@@ -174,13 +174,8 @@ function painelDoFim(r: RetratoJogo, resultado: Resultado | null): PainelDoFim {
   }
 }
 
-/** Uma linha da ordem: o meu tempo e o do vencedor (D-26); na parada, sem posições (J-09). */
-function linhaDaOrdem(
-  i: ItemOrdemVisivel,
-  r: RetratoJogo,
-  resultado: Resultado,
-  parada: boolean,
-): ItemLista {
+/** Uma linha da ordem: a posição, o meu tempo e o do vencedor (D-26). */
+function linhaDaOrdem(i: ItemOrdemVisivel, r: RetratoJogo, resultado: Resultado): ItemLista {
   const detalhe =
     i.situacao === "queimou" ? QUEIMOU : i.situacao === "naoApertou" ? NAO_APERTOU : undefined;
   const meu = i.participacaoId === r.eu;
@@ -189,7 +184,7 @@ function linhaDaOrdem(
     id: i.participacaoId,
     nome: i.nome,
     avatar: i.avatar,
-    ...(parada || i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
+    ...(i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
     ...(detalhe === undefined ? {} : { detalhe }),
     ...(i.ms === null || !veTempo ? {} : { valor: emSegundos(i.ms) }),
     destaque: meu,
@@ -197,15 +192,13 @@ function linhaDaOrdem(
 }
 
 function displayDoFim(r: RetratoJogo, resultado: Resultado | null): DisplayDoCard {
-  const parada = resultado === null || resultado.tipo === "parada";
   const venci = ganhei(r, resultado);
   return {
     tipo: "resultado",
     painel: venci ? null : painelDoFim(r, resultado),
     // só de quem disputou, e nunca de quem ganhou
     meuTempo: venci || !escaladoNaRodada(r) ? null : emSegundos(minhaResposta(r)?.ms ?? null),
-    ordem:
-      resultado === null ? [] : resultado.ordem.map((i) => linhaDaOrdem(i, r, resultado, parada)),
+    ordem: resultado === null ? [] : resultado.ordem.map((i) => linhaDaOrdem(i, r, resultado)),
   };
 }
 
@@ -289,7 +282,7 @@ export function displayDoMomento(e: {
         titulo,
         botao: botaoDoFim(r, tela.tipo === "parada" ? null : resultado),
         display: displayDoFim(r, resultado),
-        escaladoParaProxima: tela.escaladoParaProxima,
+        escaladoParaProxima: tela.tipo === "resultado" && tela.escaladoParaProxima,
       };
     }
   }

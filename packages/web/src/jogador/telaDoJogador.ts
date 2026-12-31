@@ -11,7 +11,7 @@ export type Tela =
   | { tipo: "rodada"; rodadaId: string; foraDesta: boolean }
   | { tipo: "espectador"; rodadaId: string }
   | { tipo: "resultado"; rodadaId: string; revelar: boolean; escaladoParaProxima: boolean }
-  | { tipo: "parada"; rodadaId: string; escaladoParaProxima: boolean }
+  | { tipo: "parada"; rodadaId: string }
   | { tipo: "escalado" }
   | { tipo: "sala" }
   | { tipo: "trocarNome" };
@@ -76,14 +76,13 @@ function telaDoJogo(r: RetratoJogo, m: MemoriaJogo): Tela {
       mesmaEscalacao(escalacao, r.escalacao) &&
       (m.vistasEmAndamento.has(id) || joguei);
     if (vale) {
-      // D-67, J-14: escalado durante a rodada, no resultado e na parada
-      const escaladoParaProxima = m.escaladoDurante === id && escalado;
-      if (rodada.estado === "parada") return { tipo: "parada", rodadaId: id, escaladoParaProxima };
+      if (rodada.estado === "parada") return { tipo: "parada", rodadaId: id };
       return {
         tipo: "resultado",
         rodadaId: id,
         revelar: m.revelar.get(id) ?? false,
-        escaladoParaProxima,
+        // D-67: escalado durante a rodada, só no resultado
+        escaladoParaProxima: m.escaladoDurante === id && escalado,
       };
     }
   }

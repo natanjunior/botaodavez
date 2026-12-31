@@ -366,13 +366,13 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("J-09 · parada: NÃO APERTOU para quem não respondeu, APERTOU e QUEIMOU! para quem respondeu, AGUARDE para quem não jogava, lista sem posições", () => {
+  it("J-09 · parada: NÃO APERTOU para quem não respondeu, APERTOU e QUEIMOU! para quem respondeu, AGUARDE para quem não jogava, lista com as posições", () => {
     escalar(["ana", "pedro", "fer"]);
     jogar("r1");
     responder("pedro", "r1", Q);
     responder("ana", "r1", t(300));
     fazer(ORG, { tipo: "parar" });
-    const parada: TelaDoCard = { tipo: "parada", rodadaId: "r1", escaladoParaProxima: false };
+    const parada: TelaDoCard = { tipo: "parada", rodadaId: "r1" };
     expect(momento("ana", parada)).toEqual({
       titulo: "RODADA 1",
       botao: { tipo: "fixo", estado: "apertou" },
@@ -381,7 +381,14 @@ describe("displayDoMomento", () => {
         painel: { tom: "parada", titulo: RODADA_PARADA },
         meuTempo: "0,300",
         ordem: [
-          { id: "ana", nome: "Ana", avatar: avatar("ana"), valor: "0,300", destaque: true },
+          {
+            id: "ana",
+            nome: "Ana",
+            avatar: avatar("ana"),
+            posicao: "1º",
+            valor: "0,300",
+            destaque: true,
+          },
           {
             id: "pedro",
             nome: "Pedro",
@@ -405,12 +412,12 @@ describe("displayDoMomento", () => {
     });
     if (ordemDoZeca.tipo !== "resultado") throw new Error("sem ordem");
     expect(ordemDoZeca.ordem.map((i) => [i.posicao, i.valor])).toEqual([
-      [undefined, undefined],
+      ["1º", undefined],
       [undefined, undefined],
     ]);
   });
 
-  it("J-14 · escaladoParaProxima no resultado e na parada", () => {
+  it("escaladoParaProxima só no resultado, como na main", () => {
     escalar(["ana", "fer"]);
     jogar("r1");
     responder("ana", "r1", t(250));
@@ -421,10 +428,7 @@ describe("displayDoMomento", () => {
     escalar(["ana", "fer"]);
     jogar("r2");
     fazer(ORG, { tipo: "parar" });
-    expect(
-      momento("zeca", { tipo: "parada", rodadaId: "r2", escaladoParaProxima: true })
-        .escaladoParaProxima,
-    ).toBe(true);
+    expect(momento("zeca", { tipo: "parada", rodadaId: "r2" }).escaladoParaProxima).toBe(false);
   });
 
   it("empate pendente: o botão diz só APERTOU, como na main", () => {

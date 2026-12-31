@@ -256,12 +256,13 @@ export function CardRodada(p: {
           {...(onApertar === undefined ? {} : { onApertar })}
         />
         <div className="card-rodada-display">
+          {/* primeiro item, acima do painel, como na main */}
+          {momento.escaladoParaProxima && <Aviso tipo="info" texto={ESCALADO_PROXIMA} />}
           <Display display={momento.display} retrato={retrato} />
           {/* na rodada o tempo é o do motor, que ainda não voltou do servidor */}
           {tela.tipo === "rodada" && (
             <MeuTempo valor={emSegundos(doMotor ? motor.tempoMs : null)} />
           )}
-          {momento.escaladoParaProxima && <Aviso tipo="info" texto={ESCALADO_PROXIMA} />}
         </div>
       </section>
       {tela.tipo === "rodada" && naRodada(retrato) && (

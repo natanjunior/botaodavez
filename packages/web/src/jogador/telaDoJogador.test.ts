@@ -211,7 +211,7 @@ describe("telaDoJogador", () => {
           }),
         }),
       ]),
-    ).toEqual({ tipo: "parada", rodadaId: "r1", escaladoParaProxima: false });
+    ).toEqual({ tipo: "parada", rodadaId: "r1" });
   });
 
   it("escalado sem rodada vira escalado; senão sala", () => {
@@ -239,7 +239,7 @@ describe("telaDoJogador", () => {
     ).toEqual({ tipo: "resultado", rodadaId: "r1", revelar: true, escaladoParaProxima: true });
   });
 
-  it("J-14 · a parada traz escaladoParaProxima quando a mesa escala durante a parada", () => {
+  it("escalado durante a rodada parada não ganha o aviso, que é só do resultado", () => {
     const parada = rodada({
       estado: "parada",
       resultado: { tipo: "parada", vencedores: [], ordem: [], empate: null },
@@ -251,14 +251,6 @@ describe("telaDoJogador", () => {
         retratoJogo({ eu: "zeca", rodada: rodada(), escalacao: comZeca }),
         retratoJogo({ eu: "zeca", rodada: parada, escalacao: comZeca }),
       ]),
-    ).toEqual({ tipo: "parada", rodadaId: "r1", escaladoParaProxima: true });
-    esquecerMemorias();
-    // sem a escalação durante a rodada, a linha não aparece
-    expect(
-      viver([
-        retratoJogo({ eu: "zeca", rodada: rodada() }),
-        retratoJogo({ eu: "zeca", rodada: parada }),
-      ]),
-    ).toEqual({ tipo: "parada", rodadaId: "r1", escaladoParaProxima: false });
+    ).toEqual({ tipo: "parada", rodadaId: "r1" });
   });
 });

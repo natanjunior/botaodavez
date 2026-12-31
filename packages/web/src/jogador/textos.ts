@@ -130,9 +130,6 @@ export const VOLTAR = "VOLTAR";
 export const ONLINE = "ONLINE";
 export const LUZ_RECONECTANDO = "RECONECTANDO";
 
-/** O título da pausa quando ninguém venceu sozinho: só o telão (J-13). */
-export const E_O_RESULTADO = "E O RESULTADO É…";
-
 /** Até 4 nomes, `"Ana × Pedro vão disputar"`; com 5 ou mais, `"Ana, Pedro e mais 4 vão disputar"`. */
 export function vaoDisputar(nomes: readonly string[]): string {
   if (nomes.length <= 4) return `${nomes.join(" × ")} vão disputar`;

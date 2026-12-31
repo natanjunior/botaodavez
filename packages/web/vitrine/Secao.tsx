@@ -49,7 +49,7 @@ export const SECOES = [
   [
     "base",
     "Componentes de base",
-    "O comportamento vem do shadcn/ui (foco, teclado, leitor de tela) e o visual, dos nossos tokens. Abra o painel pelos dois lados, ligue a chave, pare na DICA e abra o MENU.",
+    "O comportamento vem do shadcn/ui (foco, teclado, leitor de tela) e o visual, dos nossos tokens. Abra o painel pelos dois lados.",
   ],
 ] as const satisfies readonly (readonly [id: string, titulo: string, descricao: string])[];
 export type IdSecao = (typeof SECOES)[number][0];
