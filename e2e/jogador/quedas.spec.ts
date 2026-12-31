@@ -137,7 +137,7 @@ test("CEN-39 · CEN-40 · offline no meio e a mesa fecha sem ele: ele vê NÃO A
   mesa.fechar();
 });
 
-test("CEN-41 · recarregar no meio é fora desta rodada e o celular só manda NÃO APERTOU", async ({
+test("CEN-41 · recarregar no meio é fora desta rodada e o celular não manda nada", async ({
   browser,
 }) => {
   const codigo = await criarJogoE2e();
