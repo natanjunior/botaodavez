@@ -56,7 +56,7 @@ test("CEN-51 · o telão mostra QR, código, jogadores com presença e o último
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
   await pedro.cair();
   // o telão volta ao parado quando a escalação muda depois do resultado (CEN-44)
-  await tecla(page, "ESCALAR Pedro").click();
+  await tecla(page, "REMOVER Pedro").click();
 
   await expect(linha(telao, "JOGADORES", "Ana").getByText("Online", { exact: true })).toBeVisible();
   await expect(
@@ -193,7 +193,7 @@ test("D-72 · com 12 jogadores, o parado e o fim cabem em 1280×720 e em 1920×1
   await robos[0]?.responder({ tipo: "tempo", ms: 312 });
   await robos[1]?.responder({ tipo: "tempo", ms: 400 });
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
-  await tecla(page, "ESCALAR Pedro").click();
+  await tecla(page, "REMOVER Pedro").click();
   await expect(lista(telao, "ÚLTIMO VENCEDOR")).toContainText("0,312");
 
   const cabe = async (nomeDaLista: string) => {

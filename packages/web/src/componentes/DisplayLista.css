@@ -118,6 +118,28 @@
   font-size: var(--lista-valor-tam, 1.375rem);
 }
 
+/* Vários valores (PLACAR da mesa): lado a lado, cada um com o que conta embaixo. */
+.lista-valor.lista-medidas {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.875rem;
+}
+.lista-medida {
+  display: grid;
+  justify-items: end;
+  gap: 0.125rem;
+}
+.lista-numero {
+  font-weight: 600;
+  line-height: 1;
+}
+.lista-unidade {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: var(--display-tinta-suave);
+}
+
 /* Online e Offline no lugar dos valores (spec R2 5.6): texto comum, sem o tamanho dos segmentos. */
 .lista-valor.lista-estado {
   font-size: 1rem;

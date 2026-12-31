@@ -40,7 +40,8 @@ test("theme-color, manifesto, config dos ícones e SVG do ícone só usam tokens
 
 /**
  * The Rodada Rule: as cores da rodada só aparecem no botão e nos sinais. O confete da vitória
- * também as usa, e o dourado fica nas mensagens do display ("ANA VENCEU!").
+ * também as usa, e o dourado fica nas mensagens do display ("ANA VENCEU!") e no
+ * nome de quem tem mais vitórias.
  */
 const SO_BOTAO_E_SINAIS = ["src/componentes/BotaoRodada.css", "src/componentes/Sinal.css"];
 const E_O_CONFETE = [...SO_BOTAO_E_SINAIS, "src/jogador/Confete.tsx"];
@@ -49,7 +50,15 @@ const CORES_DA_RODADA: readonly { familia: string; podem: readonly string[] }[] 
   { familia: "--verde", podem: E_O_CONFETE },
   { familia: "--vermelho", podem: E_O_CONFETE },
   { familia: "--azul-vitoria", podem: SO_BOTAO_E_SINAIS },
-  { familia: "--dourado", podem: [...E_O_CONFETE, "src/componentes/DisplayMensagem.css"] },
+  {
+    familia: "--dourado",
+    // as mensagens do display e o nome de quem tem mais vitórias no PLACAR (R2 §6.7)
+    podem: [
+      ...E_O_CONFETE,
+      "src/componentes/DisplayMensagem.css",
+      "src/organizador/bloco-placar.css",
+    ],
+  },
 ];
 
 test("cores da rodada, com o azul da vitória, só no botão e nos sinais", () => {

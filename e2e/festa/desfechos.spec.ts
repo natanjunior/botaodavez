@@ -102,7 +102,7 @@ const emSegundos = (ms: number) => (ms / 1000).toFixed(3).replace(".", ",");
  */
 const resultadoNa = (page: Page, celular: boolean) => (celular ? painelDoCard(page) : titulo(page));
 
-test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em todas as telas", async ({
+test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar em todas as telas", async ({
   browser,
 }, testInfo) => {
   festaLenta(testInfo);
@@ -155,12 +155,12 @@ test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em
     }
     for (const page of celulares) await expect(tecla(page, "NÃO APERTOU")).toBeVisible();
 
-    // 3. PARAR pelo Esc na mesa: RODADA PARADA no telão e nos celulares (CEN-36)
+    // 3. PARAR na mesa: RODADA PARADA no telão e nos celulares (CEN-36)
     const amarelos3 = celulares.map((page) => noBotao(page, "ESPERA"));
     await tecla(mesa, "JOGAR OUTRA VEZ").click();
     await expect(tecla(mesa, "PARAR")).toBeVisible();
     await Promise.all(amarelos3);
-    await mesa.keyboard.press("Escape");
+    await tecla(mesa, "PARAR").click();
     await observador.esperar((r) => r.rodada?.numero === 3 && r.rodada.estado === "parada");
     expect(observador.retrato().rodada?.resultado?.vencedores).toEqual([]);
     for (const page of telas) {

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { MensagemCliente } from "@bdv/domain";
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -7,7 +8,6 @@ import {
   desfazerMesa,
   jogador,
   montarMesa,
-  pedido,
   prepararMesa,
   receberRecusa,
   receberRetrato,
@@ -85,7 +85,7 @@ test("escalar vale com a pessoa offline", async () => {
 test("CEN-19 · TIRAR com a janela manda tirarDoJogo", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: TODOS, escalacao: [] });
-  await tocar("TIRAR DO JOGO Pedro");
+  await tocar("Tirar Pedro do jogo");
   const janela = screen.getByRole("alertdialog");
   expect(within(janela).getByText("Tirar Pedro do jogo?")).toBeDefined();
   expect(
@@ -101,8 +101,8 @@ test("E5 T12 · depois de TIRAR o foco vai à lista JOGADORES", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: TODOS, escalacao: [] });
   // pelo teclado: a lixeira focada abre a janela (Enter = clique com `detail` 0)
-  tecla("TIRAR DO JOGO Pedro").focus();
-  await act(async () => fireEvent.click(tecla("TIRAR DO JOGO Pedro"), { detail: 0 }));
+  tecla("Tirar Pedro do jogo").focus();
+  await act(async () => fireEvent.click(tecla("Tirar Pedro do jogo"), { detail: 0 }));
   await act(async () =>
     fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "TIRAR" })),
   );
@@ -116,17 +116,17 @@ test("E5 T12 · depois de TIRAR o foco vai à lista JOGADORES", async () => {
   expect(document.activeElement).toBe(lista);
 });
 
-test("CANCELAR na janela TIRAR devolve o foco ao TIRAR DO JOGO", async () => {
+test("CANCELAR na janela TIRAR devolve o foco à lixeira", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: TODOS, escalacao: [] });
-  tecla("TIRAR DO JOGO Pedro").focus();
-  await act(async () => fireEvent.click(tecla("TIRAR DO JOGO Pedro"), { detail: 0 }));
+  tecla("Tirar Pedro do jogo").focus();
+  await act(async () => fireEvent.click(tecla("Tirar Pedro do jogo"), { detail: 0 }));
   await act(async () =>
     fireEvent.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "CANCELAR" }),
     ),
   );
-  await waitFor(() => expect(document.activeElement).toBe(tecla("TIRAR DO JOGO Pedro")));
+  await waitFor(() => expect(document.activeElement).toBe(tecla("Tirar Pedro do jogo")));
   expect(comandos(ws)).toEqual([]);
 });
 
@@ -215,24 +215,26 @@ test("vazia mostra Mostre o QR para a família", async () => {
   expect(grupo.getAttribute("tabindex")).toBe("-1");
 });
 
-test("sem conexão, ESCALAR e TIRAR DO JOGO travam com o motivo", async () => {
+test("sem conexão, ESCALAR e a lixeira travam com o motivo", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: [ANA], escalacao: [] });
   act(() => ws.fecharDoServidor(1006));
   const escalar = tecla("ESCALAR Ana");
-  const tirar = tecla("TIRAR DO JOGO Ana");
-  for (const t of [escalar, tirar]) expect(t.getAttribute("aria-disabled")).toBe("true");
-  const motivo = document.getElementById(
-    escalar.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "",
-  );
-  expect(motivo?.textContent).toBe("Sem conexão com o servidor");
+  const lixeira = tecla("Tirar Ana do jogo");
+  for (const t of [escalar, lixeira]) {
+    expect(t.getAttribute("aria-disabled")).toBe("true");
+    const motivo = document.getElementById(
+      t.getAttribute("aria-describedby")?.split(" ").at(-1) ?? "",
+    );
+    expect(motivo?.textContent).toBe("Sem conexão com o servidor");
+  }
   await tocar("ESCALAR Ana");
-  await tocar("TIRAR DO JOGO Ana");
+  await tocar("Tirar Ana do jogo");
   expect(comandos(ws)).toEqual([]);
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-test("o par diz a ação na tecla e o estado ao lado", async () => {
+test("par ESCALAR | NÃO ESCALADO e REMOVER | ESCALADO", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: [ANA, PEDRO], escalacao: ["p"] });
   const estado = (nome: string) =>
@@ -242,25 +244,23 @@ test("o par diz a ação na tecla e o estado ao lado", async () => {
   expect(tecla("REMOVER Pedro").hasAttribute("aria-pressed")).toBe(false);
 });
 
-test("a tecla escalada não usa classe de cor da rodada", async () => {
-  const ws = await montarMesa();
-  receberRetrato(ws, { jogadores: [ANA], escalacao: ["a"] });
-  const classes = tecla("REMOVER Ana").className;
-  expect(classes).not.toMatch(/verde|amarelo|vermelho|dourado|azul/);
-});
-
-test("TIRAR DO JOGO abre a janela de hoje", async () => {
+test("lixeira quadrada TIRAR DO JOGO", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: [ANA], escalacao: [] });
-  await tocar("TIRAR DO JOGO Ana");
-  const janela = screen.getByRole("alertdialog");
-  expect(within(janela).getByText("Tirar Ana do jogo?")).toBeDefined();
+  const lixeira = tecla("Tirar Ana do jogo");
+  expect(lixeira.classList.contains("tecla-quadrada")).toBe(true);
+  expect(lixeira.querySelector("svg")).not.toBeNull();
+  expect(screen.queryByText("TIRAR DO JOGO")).toBeNull();
 });
 
-test("DO-19 · durante a rodada o rótulo é PRÓXIMA RODADA", async () => {
+test("cabeçalho JOGADOR / ESCALAÇÃO / JOGO, também durante a rodada", async () => {
   const ws = await montarMesa();
+  const colunas = () =>
+    [...document.querySelectorAll(".organizador-jogadores .acoes-colunas span")].map(
+      (c) => c.textContent,
+    );
   receberRetrato(ws, { jogadores: [ANA, PEDRO], escalacao: ["a", "p"] });
-  expect(screen.queryByText("PRÓXIMA RODADA")).toBeNull();
+  expect(colunas()).toEqual(["Jogador", "Escalação", "Jogo"]);
   receberRetrato(ws, {
     jogadores: [ANA, PEDRO],
     escalacao: ["a", "p"],
@@ -276,5 +276,34 @@ test("DO-19 · durante a rodada o rótulo é PRÓXIMA RODADA", async () => {
       desempateDe: null,
     },
   });
-  expect(screen.getByText("PRÓXIMA RODADA")).toBeDefined();
+  expect(colunas()).toEqual(["Jogador", "Escalação", "Jogo"]);
+});
+
+test("TROCAR JOGADORES mantém a escalação (N10)", async () => {
+  const ws = await montarMesa();
+  receberRetrato(ws, {
+    jogadores: [ANA, PEDRO],
+    escalacao: ["a", "p"],
+    rodada: {
+      id: "r1",
+      numero: 1,
+      estado: "parada",
+      duracaoAmareloMs: 1500,
+      escalados: ["a", "p"],
+      respondeu: [],
+      respostas: {},
+      resultado: null,
+      desempateDe: null,
+    },
+  });
+  await tocar("TROCAR JOGADORES");
+  expect(comandos(ws)).toEqual([]);
+  expect(tecla("REMOVER Ana")).toBeDefined();
+  expect(tecla("REMOVER Pedro")).toBeDefined();
+  expect(document.activeElement).toBe(document.getElementById("mesa-titulo-jogadores"));
+});
+
+test("com a coluna de 676 px (1366), a linha cabe numa só, como no protótipo", () => {
+  const css = readFileSync("src/organizador/bloco-jogadores.css", "utf8");
+  expect(css).toMatch(/@container \(min-width: 34rem\)/);
 });

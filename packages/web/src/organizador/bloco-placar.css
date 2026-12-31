@@ -1,0 +1,4 @@
+/* PLACAR da mesa: o nome de quem tem mais vitórias em dourado (R2 §6.7). */
+.lista-dourada .lista-nome {
+  color: var(--dourado);
+}

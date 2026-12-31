@@ -89,7 +89,7 @@ test("CEN-58, 59 · mesa vazia, com pedidos, escalação travada, rodada, aguard
   await ana.responder({ tipo: "tempo", ms: 300 });
   await pedro.cair();
   await expect(
-    page.locator(".rodada-apoio", { hasText: "Aguardando Pedro (offline)" }),
+    page.locator(".aviso-texto", { hasText: "Aguardando Pedro (offline)" }),
   ).toBeVisible();
   erros.push(...(await axe(page, "aguardando")));
 
@@ -140,7 +140,7 @@ test("CEN-58, 59 · janelas abertas (ENCERRAR, APAGAR, TIRAR)", async ({ page })
   await entrarPelaMesa(page, codigo, "Ana");
   const janela = page.getByRole("alertdialog");
 
-  await tecla(page, "TIRAR DO JOGO Ana").click();
+  await tecla(page, "Tirar Ana do jogo").click();
   await expect(janela).toBeVisible();
   erros.push(...(await axe(page, "janela TIRAR")));
   await janela.getByRole("button", { name: "CANCELAR", exact: true }).click();

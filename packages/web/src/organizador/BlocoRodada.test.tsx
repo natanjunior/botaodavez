@@ -10,7 +10,6 @@ import {
   reduzir,
 } from "@bdv/domain";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   chaveDaMesa,
@@ -96,14 +95,12 @@ function Bloco({
   aoTrocarJogadores,
   aoPassarDaTrava = () => {},
   agora,
-  afundada,
 }: {
   comandar(m: MensagemCliente): boolean;
   conectada: boolean;
   aoTrocarJogadores(): void;
   aoPassarDaTrava?(): void;
   agora?: number;
-  afundada: "jogar" | "parar" | null;
 }) {
   const escalacao: Escalacao = useEscalacao({
     escalacao: retrato.escalacao,
@@ -117,16 +114,11 @@ function Bloco({
       escalar={escalacao}
       aoTrocarJogadores={aoTrocarJogadores}
       aoPassarDaTrava={aoPassarDaTrava}
-      teclaJogar={createRef()}
-      teclaParar={createRef()}
-      afundada={afundada}
     />
   );
 }
 
-function montar(
-  opcoes: { conectada?: boolean; afundada?: "jogar" | "parar" | null; enviou?: boolean } = {},
-) {
+function montar(opcoes: { conectada?: boolean; enviou?: boolean } = {}) {
   const comandar = vi.fn((_m: MensagemCliente) => opcoes.enviou ?? true);
   const aoTrocarJogadores = vi.fn();
   render(
@@ -134,7 +126,6 @@ function montar(
       comandar={comandar}
       conectada={opcoes.conectada ?? true}
       aoTrocarJogadores={aoTrocarJogadores}
-      afundada={opcoes.afundada ?? null}
     />,
   );
   return { comandar, aoTrocarJogadores };
@@ -183,8 +174,9 @@ describe("BlocoRodada · livre", () => {
     const { comandar } = montar();
     expect(travada(tecla("JOGAR"))).toBe(true);
     expect(descricao(tecla("JOGAR"))).toBe("Ana está offline");
-    // o motivo mora uma vez só, no apoio embaixo da fileira
-    expect(screen.getAllByText("Ana está offline")).toHaveLength(1);
+    // como na `main`: o aviso com a tecla, e o motivo também embaixo da JOGAR
+    expect(document.querySelector(".aviso-texto")?.textContent).toBe("Ana está offline");
+    expect(document.querySelector(".rodada-apoio")?.textContent).toBe("Ana está offline");
     await tocar("JOGAR SEM ANA");
     expect(enviados(comandar)).toEqual([
       { tipo: "escalar", participacaoIds: ["pedro", "bia"] },
@@ -292,7 +284,6 @@ describe("BlocoRodada · em andamento", () => {
       comandar: vi.fn(() => true),
       conectada: true,
       aoTrocarJogadores: vi.fn(),
-      afundada: null,
     } as const;
     const { rerender } = render(<Bloco {...props} />);
     expect(tecla("FECHAR SEM PEDRO")).toBeDefined();
@@ -432,60 +423,49 @@ describe("BlocoRodada · empate", () => {
 });
 
 describe("BlocoRodada · teclas", () => {
-  test("o selo ESPAÇO não existe: o atalho fica só no aria-keyshortcuts, e só valendo", () => {
-    jogoCom(["ana", "pedro"]);
-    escalar(["ana", "pedro"]);
-    montar();
-    expect(tecla("JOGAR").getAttribute("aria-keyshortcuts")).toBe("Space");
-    expect(screen.queryByText("ESPAÇO")).toBeNull();
-    expect(document.querySelector("kbd")).toBeNull();
-    jogar("r1");
-    cleanup();
-    montar();
-    expect(tecla("PARAR").getAttribute("aria-keyshortcuts")).toBe("Escape");
-    expect(screen.queryByText("ESC")).toBeNull();
-    // travada (só um escalado): sem atalho
-    cleanup();
-    jogoCom(["ana", "pedro"]);
-    escalar(["ana"]);
-    montar();
-    expect(tecla("JOGAR").hasAttribute("aria-keyshortcuts")).toBe(false);
-  });
-
-  test("sem atalho em tela de toque", () => {
-    vi.spyOn(window, "matchMedia").mockImplementation(
-      (consulta: string) =>
-        ({
-          matches: consulta === "(hover: none)",
-          media: consulta,
-          addEventListener: () => {},
-          removeEventListener: () => {},
-        }) as unknown as MediaQueryList,
+  const fileiras = () =>
+    [...document.querySelectorAll(".rodada-fileira")].map((f) =>
+      [...f.children].map((c) => c.textContent),
     );
+
+  test("antes do primeiro JOGAR, JOGAR ocupa a largura toda, sem casa vazia", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
     montar();
-    expect(tecla("JOGAR").hasAttribute("aria-keyshortcuts")).toBe(false);
-    vi.restoreAllMocks();
+    expect(fileiras()).toEqual([["JOGAR"]]);
+    expect(document.querySelector(".rodada-fileira [aria-hidden]:empty")).toBeNull();
+    const css = readFileSync("src/organizador/bloco-rodada.css", "utf8");
+    // colunas automáticas: uma tecla sozinha pega a linha toda, duas dividem por igual
+    expect(css).toMatch(/\.rodada-fileira \{[^}]*grid-auto-columns: minmax\(0, 1fr\)/);
   });
 
-  test("as duas casas têm a mesma classe de tamanho e a vazia é reservada", () => {
+  test("depois do resultado, JOGAR OUTRA VEZ e TROCAR JOGADORES lado a lado", () => {
     jogoCom(["ana", "pedro"]);
-    escalar(["ana", "pedro"]);
-    jogar("r1");
+    disputar("r1", { ana: t(312), pedro: t(450) });
     montar();
-    const casas = [...document.querySelectorAll(".rodada-fileira > .rodada-casa")];
-    expect(casas.map((c) => c.className)).toEqual(["rodada-casa", "rodada-casa"]);
-    expect(casas[0]?.hasAttribute("data-vazia")).toBe(true);
-    expect(casas[0]?.getAttribute("aria-hidden")).toBe("true");
-    expect(casas[1]?.textContent).toBe("PARAR");
+    expect(fileiras()).toEqual([["JOGAR OUTRA VEZ", "TROCAR JOGADORES"]]);
+    for (const nome of ["JOGAR OUTRA VEZ", "TROCAR JOGADORES"])
+      expect(tecla(nome).classList.contains("tecla-g")).toBe(true);
   });
 
-  test("apoio com o ícone de alerta e a cor de erro", () => {
+  test("N12 · com empate, só o DESEMPATAR é laranja", () => {
+    jogoCom(["ana", "pedro"]);
+    disputar("r1", { ana: t(300), pedro: t(300) });
+    montar();
+    expect(fileiras()).toEqual([
+      ["DESEMPATAR", "OS DOIS GANHAM"],
+      ["JOGAR OUTRA VEZ", "TROCAR JOGADORES"],
+    ]);
+    expect(tecla("DESEMPATAR").classList.contains("tecla-laranja")).toBe(true);
+    expect(tecla("JOGAR OUTRA VEZ").classList.contains("tecla-preta")).toBe(true);
+  });
+
+  test("o aviso de erro fica logo depois da tecla", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana"]);
     montar();
-    const apoio = document.querySelector(".rodada-apoio");
+    const apoio = document.querySelector(".rodada-fileira")?.nextElementSibling;
+    expect(apoio?.classList.contains("rodada-apoio")).toBe(true);
     expect(apoio?.textContent).toBe("Escale pelo menos 2 jogadores");
     expect(apoio?.querySelector("svg.icone")).not.toBeNull();
     const css = readFileSync("src/organizador/bloco-rodada.css", "utf8");
@@ -501,13 +481,6 @@ describe("BlocoRodada · teclas", () => {
     expect(comandar).not.toHaveBeenCalled();
   });
 
-  test("afundada vira pressionada na tecla do atalho", () => {
-    jogoCom(["ana", "pedro"]);
-    escalar(["ana", "pedro"]);
-    montar({ afundada: "jogar" });
-    expect(tecla("JOGAR").classList.contains("tecla-pressionada")).toBe(true);
-  });
-
   test("JOGAR que vira PARAR leva o foco ao título, não ao PARAR", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
@@ -516,7 +489,6 @@ describe("BlocoRodada · teclas", () => {
       comandar,
       conectada: true,
       aoTrocarJogadores: vi.fn(),
-      afundada: null,
     } as const;
     const { rerender } = render(<Bloco {...props} />);
     tecla("JOGAR").focus();
@@ -534,7 +506,6 @@ describe("BlocoRodada · teclas", () => {
       comandar: vi.fn(() => true),
       conectada: true,
       aoTrocarJogadores: vi.fn(),
-      afundada: null,
     } as const;
     const { rerender } = render(<Bloco {...props} />);
     tecla("PARAR").focus();
@@ -553,7 +524,6 @@ describe("BlocoRodada · teclas", () => {
       comandar: vi.fn(() => true),
       conectada: true,
       aoTrocarJogadores: vi.fn(),
-      afundada: null,
     } as const;
     const { rerender } = render(<Bloco {...props} />);
     tecla("JOGAR").focus();
@@ -575,7 +545,6 @@ describe("BlocoRodada · teclas", () => {
       comandar: vi.fn(() => true),
       conectada: true,
       aoTrocarJogadores: vi.fn(),
-      afundada: null,
     } as const;
     const { rerender } = render(<Bloco {...props} />);
     tecla("PARAR").focus();
@@ -590,6 +559,24 @@ describe("BlocoRodada · teclas", () => {
 describe("BlocoRodada · na mesa", () => {
   beforeEach(prepararMesa);
   afterEach(desfazerMesa);
+
+  test("ESPAÇO e ESC não fazem nada", async () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    const ws = await montarMesa();
+    receberRetrato(ws, retrato);
+    const teclar = () =>
+      act(async () => {
+        fireEvent.keyDown(document.body, { key: " ", code: "Space" });
+        fireEvent.keyDown(document.body, { key: "Escape", code: "Escape" });
+      });
+    await teclar();
+    jogar("r1");
+    receberRetrato(ws, retrato);
+    await teclar();
+    expect(comandos(ws)).toEqual([]);
+    expect(document.querySelector("[aria-keyshortcuts], kbd")).toBeNull();
+  });
 
   test("CEN-49 · N10 · JOGAR OUTRA VEZ manda jogar e TROCAR JOGADORES leva o foco ao título de JOGADORES sem escalar", async () => {
     jogoCom(["ana", "pedro"]);
@@ -662,7 +649,6 @@ describe("BlocoRodada · a trava passa", () => {
           aoTrocarJogadores={() => {}}
           aoPassarDaTrava={aoPassarDaTrava}
           agora={NOITE}
-          afundada={null}
         />,
       );
     montarBloco().unmount();

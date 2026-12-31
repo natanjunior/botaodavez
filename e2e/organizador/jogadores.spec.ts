@@ -38,7 +38,7 @@ test("CEN-19 · TIRAR com a janela tira o robô da lista", async ({ page }) => {
   const codigo = await mesaNova(page);
   const zeca = await entrarPelaMesa(page, codigo, "Zeca");
 
-  await page.getByRole("button", { name: "TIRAR DO JOGO Zeca", exact: true }).click();
+  await page.getByRole("button", { name: "Tirar Zeca do jogo", exact: true }).click();
   const janela = page.getByRole("alertdialog", { name: "Tirar Zeca do jogo?", exact: true });
   await expect(
     janela.getByText("Zeca sai da sala, mas pode pedir para entrar de novo.", { exact: true }),

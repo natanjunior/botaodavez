@@ -1,5 +1,5 @@
 import type { ItemOrdemVisivel, MensagemCliente } from "@bdv/domain";
-import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
@@ -9,12 +9,20 @@ import { Tecla } from "../componentes/Tecla.tsx";
 import { emSegundos } from "../jogador/formato.ts";
 import { NAO_APERTOU, ORDEM_DE_CHEGADA, posicaoN, QUEIMOU, SEM_ORDEM } from "../jogador/textos.ts";
 import { ID_TITULO_RODADA } from "./ids.ts";
-import type { EscaladoNaRodada, TeclaDaFileira, VistaMesa } from "./mesaDoOrganizador.ts";
-import { ESCALADOS, ESCALE_QUEM } from "./textos.ts";
+import type { EscaladoNaRodada, VistaMesa } from "./mesaDoOrganizador.ts";
+import {
+  aguardandoOffline,
+  aguardandoVolta,
+  DESEMPATAR,
+  ESCALADOS,
+  ESCALE_QUEM,
+  JOGAR,
+  JOGAR_OUTRA_VEZ,
+  PARAR,
+  TROCAR_JOGADORES,
+} from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-rodada.css";
-
-export type Afundada = "jogar" | "parar" | null;
 
 function itemEscalado({ id, nome, avatar, sinal }: EscaladoNaRodada): ItemLista {
   return { id, nome, avatar, sinal };
@@ -31,23 +39,52 @@ function itemDaOrdem(i: ItemOrdemVisivel): ItemLista {
     ...(i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
     ...(detalhe === undefined ? {} : { detalhe }),
     ...(i.ms === null ? {} : { valor: emSegundos(i.ms) }),
-    // o 1º destacado (DO-27)
-    ...(i.posicao === 1 ? { destaque: true } : {}),
   };
 }
 
-/** Tela de toque não tem teclado à mão: nem dica nem `aria-keyshortcuts` (DO-16). */
-function semTeclado(): boolean {
-  return window.matchMedia?.("(hover: none)").matches ?? false;
+/** A fileira de teclas e, colado embaixo, o motivo da que está travada (R2 §6.5, D-100 g). */
+function Fileira({
+  motivo,
+  idMotivo,
+  justa = false,
+  children,
+}: {
+  motivo: string | null;
+  idMotivo: string;
+  /** Cada tecla no tamanho do texto, e não dividindo a linha (o PARAR, como na `main`). */
+  justa?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="rodada-acao">
+      <div className={justa ? "rodada-fileira rodada-fileira-justa" : "rodada-fileira"}>
+        {children}
+      </div>
+      {motivo !== null && (
+        <p id={idMotivo} className="rodada-apoio">
+          <Icone nome="alerta" tamanho={20} />
+          <span>{motivo}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A tecla travada se descreve pelo motivo da fileira. */
+function travada(motivo: string | null, idMotivo: string, consequencia?: string) {
+  const descricao = [motivo === null ? null : idMotivo, consequencia].filter(Boolean).join(" ");
+  return {
+    ...(motivo === null ? {} : { "aria-disabled": true }),
+    ...(descricao === "" ? {} : { "aria-describedby": descricao }),
+  };
 }
 
 /**
- * RODADA, o módulo master (R1 §7.5; CEN-20..24, 36, 38..49): título → fileira de duas casas
- * iguais → apoio (o motivo da trava) → o display (ESCALADOS, ou o resultado com a ordem). A
- * `VistaMesa` decide o que vai em cada casa; a ação principal do momento fica na casa 1, e PARAR
- * fica fixo na casa 2 durante toda a rodada, com a casa 1 vazia e reservada: a tecla que o
- * organizador mira nunca muda de lugar. O atalho fica no `aria-keyshortcuts`,
- * só quando vale e nunca em tela de toque (D-75, O-05, DO-16).
+ * RODADA, o módulo master (R2 §6.5; CEN-20..24, 36, 38..49). Fora da rodada: as teclas em cima
+ * (o JOGAR sozinho na largura toda; depois do resultado, JOGAR OUTRA VEZ e TROCAR JOGADORES lado a
+ * lado), o motivo da trava colado embaixo, e o display (ESCALADOS, ou o resultado com a ordem).
+ * Em andamento, como na `main`: os sinais, PARAR e um aviso com FECHAR SEM por quem falta. Sem
+ * atalhos de teclado.
  *
  * Quando a tecla focada some com o retrato novo (JOGAR que vira PARAR, PARAR que vira o resultado,
  * FECHAR SEM de quem respondeu, DESEMPATAR), o foco vai ao título do bloco, antes de o
@@ -59,9 +96,6 @@ export function BlocoRodada({
   escalar,
   aoTrocarJogadores,
   aoPassarDaTrava,
-  teclaJogar,
-  teclaParar,
-  afundada,
 }: {
   vista: VistaMesa;
   comandar(m: MensagemCliente): boolean;
@@ -70,17 +104,14 @@ export function BlocoRodada({
   aoTrocarJogadores(): void;
   /** A `vista.travaEm` chegou: a `TelaMesa` redesenha, para oferecer o FECHAR SEM (RN-20). */
   aoPassarDaTrava(): void;
-  teclaJogar: RefObject<HTMLButtonElement | null>;
-  teclaParar: RefObject<HTMLButtonElement | null>;
-  afundada: Afundada;
 }) {
-  const { fase, jogar, resultado, empate, fileira, apoio } = vista;
+  const { fase, jogar, parar, resultado, empate, semConexao } = vista;
   const idConsequencia = useId();
-  const idApoio = useId();
+  const idMotivo = useId();
+  const idMotivoEmpate = useId();
   /** A última tecla focada aqui dentro. */
   const focado = useRef<Element | null>(null);
-  const involucro = useRef<HTMLDivElement>(null);
-  const toque = semTeclado();
+  const semConexaoMotivo = semConexao ?? undefined;
 
   // A cada retrato (`vista`), e não só quando `travaEm` muda: um timer adiantado é reagendado.
   useEffect(() => {
@@ -98,114 +129,156 @@ export function BlocoRodada({
     // Sempre o título, nunca a tecla grande do momento (E5 T11, D-83 a): um segundo Enter ou
     // espaço numa tecla posta em foco pelo app agiria sem a pessoa ter escolhido. No PARAR, pararia
     // a rodada que acabou de começar; no JOGAR OUTRA VEZ, começaria outra (e, com o empate
-    // pendente, o descartaria, D-75). Do título, o Tab leva à tecla, e o Esc continua parando.
+    // pendente, o descartaria, D-75). Do título, o Tab leva à tecla.
     document.getElementById(ID_TITULO_RODADA)?.focus();
   }, [vista]);
 
-  function agir(t: TeclaDaFileira) {
-    switch (t.acao) {
-      case "jogar":
-      case "jogarOutraVez":
-        comandar({ tipo: "jogar" });
-        return;
-      case "jogarSem":
-        // Um par: a escalação sem quem está fora (o mesmo rascunho dos JOGADORES) e, se saiu, o jogar.
-        if (t.ids !== undefined && escalar.trocar(t.ids)) comandar({ tipo: "jogar" });
-        return;
-      case "parar":
-        comandar({ tipo: "parar" });
-        return;
-      case "fecharSem": {
-        const [id] = t.ids ?? [];
-        if (id !== undefined) comandar({ tipo: "fecharSem", participacaoId: id });
-        return;
-      }
-      case "trocarJogadores":
-        aoTrocarJogadores();
-        return;
-      case "desempatar":
-        comandar({ tipo: "desempatar" });
-        return;
-      case "dividir":
-        comandar({ tipo: "dividirEmpate" });
-        return;
-    }
-  }
+  const jogarSem = () => {
+    const sem = jogar.semQuem;
+    if (sem === null) return;
+    // Um par: a escalação sem quem está fora (o mesmo rascunho dos JOGADORES) e, se saiu, o jogar.
+    if (escalar.trocar(sem.ids)) comandar({ tipo: "jogar" });
+  };
 
-  function tecla(t: TeclaDaFileira, linha: "primeira" | "segunda") {
-    const travada = !t.trava.pode;
-    // O motivo mora no apoio embaixo da fileira (a casa não cresce); sem apoio, embaixo da tecla.
-    const noApoio = travada && apoio !== null;
-    const atalho = toque ? null : t.atalho;
-    const ehJogar = t.acao === "jogar" || t.acao === "jogarOutraVez";
-    const descricao = [
-      noApoio ? idApoio : null,
-      ehJogar && jogar.consequencia !== null ? idConsequencia : null,
-    ]
-      .filter(Boolean)
-      .join(" ");
-    return (
-      <Tecla
-        // uma tecla por ação: o foco de quem sumiu vai ao título, nunca à que ficou no lugar
-        key={t.acao}
-        ref={ehJogar ? teclaJogar : t.acao === "parar" ? teclaParar : undefined}
-        cor={t.cor}
-        altura={linha === "primeira" ? "g" : "m"}
-        className="rodada-tecla"
-        pressionada={
-          (atalho === "espaco" && afundada === "jogar") ||
-          (atalho === "esc" && afundada === "parar")
-        }
-        {...(atalho === null
-          ? {}
-          : { "aria-keyshortcuts": atalho === "espaco" ? "Space" : "Escape" })}
-        {...(noApoio ? { "aria-disabled": true } : { motivo: t.trava.motivo ?? undefined })}
-        {...(descricao === "" ? {} : { "aria-describedby": descricao })}
-        onClick={() => agir(t)}
-      >
-        {t.texto}
-      </Tecla>
-    );
-  }
+  const motivoEmpate = empate === null ? null : (empate.desempatar.motivo ?? semConexao);
 
-  const casa = (t: TeclaDaFileira | null, n: 1 | 2) =>
-    t === null ? (
-      <div className="rodada-casa" data-casa={n} data-vazia="" aria-hidden="true" />
-    ) : (
-      <div className="rodada-casa" data-casa={n}>
-        {tecla(t, "primeira")}
-      </div>
-    );
+  // `key` por ação: o foco de quem sumiu vai ao título, nunca à tecla que ficou no lugar.
+  const teclasForaDaRodada = (
+    <>
+      {jogar.semQuem !== null && jogar.motivo !== null && (
+        <Aviso
+          tipo="alerta"
+          texto={jogar.motivo}
+          acao={
+            <Tecla motivo={semConexaoMotivo} onClick={jogarSem}>
+              {jogar.semQuem.tecla}
+            </Tecla>
+          }
+        />
+      )}
+      {empate !== null && (
+        <>
+          {empate.voltouAPendente !== null && <Aviso tipo="info" texto={empate.voltouAPendente} />}
+          <Fileira motivo={motivoEmpate} idMotivo={idMotivoEmpate}>
+            <Tecla
+              key="desempatar"
+              cor="laranja"
+              altura="g"
+              {...travada(empate.desempatar.motivo, idMotivoEmpate)}
+              onClick={() => comandar({ tipo: "desempatar" })}
+            >
+              {DESEMPATAR}
+            </Tecla>
+            <Tecla
+              key="dividir"
+              altura="g"
+              {...travada(semConexao, idMotivoEmpate)}
+              onClick={() => comandar({ tipo: "dividirEmpate" })}
+            >
+              {empate.dividir}
+            </Tecla>
+          </Fileira>
+        </>
+      )}
+      <Fileira motivo={jogar.motivo} idMotivo={idMotivo}>
+        <Tecla
+          key={jogar.outraVez ? "jogarOutraVez" : "jogar"}
+          // com o empate pendente, a laranja é o DESEMPATAR (N12)
+          cor={empate === null ? "laranja" : "preta"}
+          altura="g"
+          {...travada(
+            jogar.motivo,
+            idMotivo,
+            jogar.consequencia === null ? undefined : idConsequencia,
+          )}
+          onClick={() => comandar({ tipo: "jogar" })}
+        >
+          {jogar.outraVez ? JOGAR_OUTRA_VEZ : JOGAR}
+        </Tecla>
+        {jogar.outraVez && (
+          <Tecla
+            key="trocarJogadores"
+            cor="cinzaClara"
+            altura="g"
+            {...travada(semConexao, idMotivo)}
+            onClick={aoTrocarJogadores}
+          >
+            {TROCAR_JOGADORES}
+          </Tecla>
+        )}
+      </Fileira>
+      {jogar.consequencia !== null && (
+        <p id={idConsequencia} className="rodada-consequencia">
+          {jogar.consequencia}
+        </p>
+      )}
+    </>
+  );
 
-  let display: ReactNode;
+  let corpo: ReactNode;
   if (fase === "emAndamento") {
-    display = (
-      <DisplayLista rotulo={ESCALADOS} itens={vista.escalados.map(itemEscalado)} vazio="" />
-    );
-  } else if (resultado !== null) {
-    display = (
+    corpo = (
       <>
-        <DisplayMensagem
-          tom={resultado.tom}
-          titulo={resultado.titulo}
-          {...(resultado.apoio === null ? {} : { apoio: resultado.apoio })}
-          {...(resultado.valor === null ? {} : { valor: resultado.valor })}
-          {...(resultado.avatar === null ? {} : { avatar: resultado.avatar })}
-        />
-        <DisplayLista
-          rotulo={ORDEM_DE_CHEGADA}
-          itens={resultado.ordem.map(itemDaOrdem)}
-          vazio={SEM_ORDEM}
-        />
+        <DisplayLista rotulo={ESCALADOS} itens={vista.escalados.map(itemEscalado)} vazio="" />
+        <Fileira motivo={parar.motivo} idMotivo={idMotivo} justa>
+          <Tecla
+            key="parar"
+            altura="g"
+            {...travada(parar.motivo, idMotivo)}
+            onClick={() => comandar({ tipo: "parar" })}
+          >
+            {PARAR}
+          </Tecla>
+        </Fileira>
+        {vista.aguardando.map((a) => (
+          <Aviso
+            key={a.id}
+            tipo="alerta"
+            // online sem resposta: só quem voltou de uma queda (RN-20)
+            texto={
+              vista.escalados.some((x) => x.id === a.id && x.sinal === "offline")
+                ? aguardandoOffline(a.nome)
+                : aguardandoVolta(a.nome)
+            }
+            acao={
+              <Tecla
+                motivo={semConexaoMotivo}
+                onClick={() => comandar({ tipo: "fecharSem", participacaoId: a.id })}
+              >
+                {a.tecla}
+              </Tecla>
+            }
+          />
+        ))}
       </>
     );
   } else {
-    display = (
-      <DisplayLista
-        rotulo={ESCALADOS}
-        itens={vista.escalados.map(itemEscalado)}
-        vazio={ESCALE_QUEM}
-      />
+    corpo = (
+      <>
+        {teclasForaDaRodada}
+        {resultado === null ? (
+          <DisplayLista
+            rotulo={ESCALADOS}
+            itens={vista.escalados.map(itemEscalado)}
+            vazio={ESCALE_QUEM}
+          />
+        ) : (
+          <>
+            <DisplayMensagem
+              tom={resultado.tom}
+              titulo={resultado.titulo}
+              {...(resultado.apoio === null ? {} : { apoio: resultado.apoio })}
+              {...(resultado.valor === null ? {} : { valor: resultado.valor })}
+              {...(resultado.avatar === null ? {} : { avatar: resultado.avatar })}
+            />
+            <DisplayLista
+              rotulo={ORDEM_DE_CHEGADA}
+              itens={resultado.ordem.map(itemDaOrdem)}
+              vazio={SEM_ORDEM}
+            />
+          </>
+        )}
+      </>
     );
   }
 
@@ -213,40 +286,13 @@ export function BlocoRodada({
     // Só observa o foco das teclas de dentro (o `focusin` sobe até aqui); não é interativo.
     // biome-ignore lint/a11y/noStaticElementInteractions: o invólucro só anota a tecla focada
     <div
-      ref={involucro}
       className="rodada"
       onFocus={(evento) => {
         focado.current = evento.target;
       }}
     >
       <Bloco titulo={vista.titulo} idTitulo={ID_TITULO_RODADA}>
-        <div className="rodada-corpo">
-          <div className="rodada-fileira">
-            {casa(fileira.casa1, 1)}
-            {casa(fileira.casa2, 2)}
-            {fileira.segunda.map((t) => (
-              <div
-                key={`${t.acao}:${t.ids?.join(",") ?? ""}`}
-                className="rodada-casa rodada-casa-segunda"
-              >
-                {tecla(t, "segunda")}
-              </div>
-            ))}
-          </div>
-          {apoio !== null && (
-            <p id={idApoio} className="rodada-apoio">
-              <Icone nome="alerta" tamanho={20} />
-              <span>{apoio}</span>
-            </p>
-          )}
-          {jogar.consequencia !== null && fase !== "emAndamento" && (
-            <p id={idConsequencia} className="rodada-consequencia">
-              {jogar.consequencia}
-            </p>
-          )}
-          {empate?.voltouAPendente != null && <Aviso tipo="info" texto={empate.voltouAPendente} />}
-          {display}
-        </div>
+        <div className="rodada-corpo">{corpo}</div>
       </Bloco>
     </div>
   );

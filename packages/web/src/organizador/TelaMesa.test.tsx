@@ -242,10 +242,10 @@ test("placar com 0 vitórias e o melhor tempo", async () => {
     ),
   );
   const lateral = colunaJogo() as HTMLElement;
-  const linhas = within(
-    within(lateral).getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO" }),
-  ).getAllByRole("listitem");
-  expect(linhas.map(legivel)).toEqual(["1ºAna1 vitória · melhor 0,287", "2ºPedro0 vitórias"]);
+  const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
+    "listitem",
+  );
+  expect(linhas.map(legivel)).toEqual(["1ºAna1VITÓRIA0,287MELHOR", "2ºPedro0VITÓRIAS"]);
 });
 
 test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
@@ -263,13 +263,13 @@ test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
     ),
   );
   const lateral = colunaJogo() as HTMLElement;
-  const linhas = within(
-    within(lateral).getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO" }),
-  ).getAllByRole("listitem");
+  const linhas = within(within(lateral).getByRole("list", { name: "PLACAR" })).getAllByRole(
+    "listitem",
+  );
   expect(linhas.map(legivel)).toEqual([
-    "1ºAna2 vitórias · melhor 0,300",
-    "1ºVó Maria2 vitórias · melhor 0,300",
-    "3ºPedro1 vitória · melhor 0,250",
+    "1ºAna2VITÓRIAS0,300MELHOR",
+    "1ºVó Maria2VITÓRIAS0,300MELHOR",
+    "3ºPedro1VITÓRIA0,250MELHOR",
   ]);
 });
 

@@ -1,6 +1,6 @@
 /**
  * A noite inteira na mesa só com teclado (spec E6 §6.7, CEN-58; PRODUCT.md: "mesa navegável por
- * teclado"): nenhum `click`, só `Tab`, `Shift+Tab`, `Enter`, espaço e `Esc` pelo `page.keyboard`. Os
+ * teclado"): nenhum `click`, só `Tab`, `Shift+Tab`, `Enter` e espaço pelo `page.keyboard`. Os
  * robôs fazem o papel dos celulares. Dentro dela, os menores T11 e T12 da E5 (spec §6.9): depois de
  * JOGAR, um segundo Enter não começa outra rodada; depois de TIRAR, o Enter não reabre a janela.
  */
@@ -94,9 +94,9 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
 
   // escalar: Enter numa, espaço na outra (o espaço numa tecla focada é dela)
   await page.keyboard.press("Space");
-  await expect(tecla(page, "ESCALAR Pedro")).toHaveAttribute("aria-pressed", "true");
+  await expect(tecla(page, "REMOVER Pedro")).toBeVisible();
   await enterEm(page, tecla(page, "ESCALAR Ana"), { voltar: true });
-  await expect(tecla(page, "ESCALAR Ana")).toHaveAttribute("aria-pressed", "true");
+  await expect(tecla(page, "REMOVER Ana")).toBeVisible();
 
   // JOGAR pelo Enter; os robôs respondem e a rodada fecha com a Ana na frente
   const jogar = tecla(page, "JOGAR");
@@ -122,14 +122,14 @@ test("CEN-58 · a noite inteira na mesa só com teclado", async ({ page }) => {
   await expect(titulo(page)).toHaveText("ANA VENCEU!");
   await expect(tecla(page, "PARAR")).toHaveCount(0);
 
-  // JOGAR OUTRA VEZ pelo Enter e PARAR pelo Esc
+  // JOGAR OUTRA VEZ e PARAR pelo Enter
   await enterEm(page, tecla(page, "JOGAR OUTRA VEZ"), { voltar: true });
   await expect(tecla(page, "PARAR")).toBeVisible();
-  await page.keyboard.press("Escape");
+  await enterEm(page, tecla(page, "PARAR"));
   await expect(titulo(page)).toHaveText("RODADA PARADA");
 
   // TIRAR o Pedro pela lixeira; a janela abre com o foco nela
-  await enterEm(page, tecla(page, "TIRAR DO JOGO Pedro"));
+  await enterEm(page, tecla(page, "Tirar Pedro do jogo"));
   const janela = page.getByRole("alertdialog");
   await expect(janela).toBeVisible();
   await enterEm(page, janela.getByRole("button", { name: "TIRAR", exact: true }));

@@ -5,34 +5,33 @@ import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
+import { TeclaIcone } from "../componentes/TeclaIcone.tsx";
 import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
-import type { FaseMesa, LinhaJogador } from "./mesaDoOrganizador.ts";
+import type { LinhaJogador } from "./mesaDoOrganizador.ts";
 import {
   COLUNAS_JOGADORES,
-  comNome,
   consequenciaDeTirar,
   ESCALAR,
   JOGADORES,
-  PROXIMA_RODADA_ROTULO,
   perguntaTirar,
   SEM_JOGADORES,
   TIRAR,
-  TIRAR_DO_JOGO,
+  tirarDoJogo,
 } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-jogadores.css";
 
 /**
- * JOGADORES (CEN-18, 19, 65, 66; R1 §7.5): presença com o "visto por último", o par ESCALAR ou
- * REMOVER com o estado ao lado, pelo rascunho do `useEscalacao` (a tela desenha o retrato), e TIRAR
- * DO JOGO discreto com a janela TIRAR. Durante a rodada, a escalação vale para a PRÓXIMA RODADA (DO-19). O título
- * (`ID_TITULO_JOGADORES`) recebe o foco do TROCAR JOGADORES (N10); o invólucro `role="group"`, o
- * da linha focada que some e o de depois de TIRAR (E5 T12). Depois de um ACEITAR (`aceito`), o
- * foco vai à tecla de escalar da linha nova, no retrato em que ela aparecer.
+ * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo
+ * rascunho do `useEscalacao` (a tela desenha o retrato) e a lixeira com a janela TIRAR. O título
+ * (`ID_TITULO_JOGADORES`) recebe o foco do TROCAR JOGADORES (N10); o invólucro `role="group"`
+ * recebe o foco quando a linha focada some:
+ * a `ListaAcoes` e o `DisplayLista` não aceitam `ref` nem `tabIndex`; e depois de TIRAR (E5 T12),
+ * em vez de voltar à lixeira de quem saiu. Depois de um ACEITAR
+ * (`aceito`), o foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
  */
 export function BlocoJogadores({
-  fase,
   linhas,
   escalar,
   comandar,
@@ -40,8 +39,6 @@ export function BlocoJogadores({
   listaRef,
   aceito,
 }: {
-  /** A fase da mesa: durante a rodada, a escalação vale para a próxima (DO-19). */
-  fase: FaseMesa;
   linhas: readonly LinhaJogador[];
   escalar: Escalacao;
   comandar(m: MensagemCliente): boolean;
@@ -78,17 +75,10 @@ export function BlocoJogadores({
           tabIndex={-1}
           ref={listaRef}
           aria-label={JOGADORES}
-          className="organizador-lista"
+          className="organizador-lista organizador-jogadores"
         >
           {linhas.length > 0 ? (
-            <ListaAcoes
-              rotulo={JOGADORES}
-              colunas={
-                fase === "emAndamento"
-                  ? [COLUNAS_JOGADORES[0], PROXIMA_RODADA_ROTULO, COLUNAS_JOGADORES[2]]
-                  : COLUNAS_JOGADORES
-              }
-            >
+            <ListaAcoes rotulo={JOGADORES} colunas={COLUNAS_JOGADORES}>
               {linhas.map((linha) => (
                 <LinhaAcao
                   key={linha.id}
@@ -108,17 +98,13 @@ export function BlocoJogadores({
                         motivo={motivo}
                         onMudar={(ligado) => escalar.mudar(linha.id, ligado)}
                       />
-                      <button
-                        type="button"
-                        className="jogador-tirar"
-                        aria-label={comNome(TIRAR_DO_JOGO, linha.nome)}
-                        aria-disabled={motivo === undefined ? undefined : true}
-                        onClick={() => {
-                          if (motivo === undefined) setATirar(linha);
-                        }}
-                      >
-                        {TIRAR_DO_JOGO}
-                      </button>
+                      <TeclaIcone
+                        icone="remover"
+                        cor="cinzaClara"
+                        rotulo={tirarDoJogo(linha.nome)}
+                        motivo={motivo}
+                        onClick={() => setATirar(linha)}
+                      />
                     </>
                   }
                 />

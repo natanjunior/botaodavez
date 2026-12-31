@@ -1,4 +1,4 @@
-/* JOGADORES e PEDIDOS: o grupo recebe o foco quando a linha focada some. */
+/* JOGADORES, PEDIDOS e a tela JOGOS: o grupo recebe o foco quando a linha focada some. */
 .organizador-lista {
   min-width: 0;
 }
@@ -8,27 +8,35 @@
   outline-offset: 3px;
 }
 
-/* TIRAR DO JOGO: texto discreto, sublinhado, com o alvo de 44 px, afastado à direita. */
-.jogador-tirar {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  margin-inline-start: 0.75rem;
-  padding: 0 0.25rem;
-  border: 0;
-  background: none;
-  color: var(--tinta-suave);
-  font: inherit;
-  font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.jogador-tirar[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-.jogador-tirar:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid var(--foco);
-  outline-offset: 2px;
+/*
+ * JOGADORES numa linha só: na mesa de 1366 px a lista tem menos que os 40rem da `ListaAcoes` e as
+ * teclas desciam para baixo do nome. Aqui o par e a lixeira ficam ao lado a partir de 34rem, como
+ * no protótipo.
+ */
+@container (min-width: 34rem) {
+  .organizador-jogadores .acoes-grade {
+    grid-template-columns: var(--colunas-item) repeat(var(--teclas), auto);
+  }
+  .organizador-jogadores .acoes-linhas {
+    row-gap: 0.5rem;
+  }
+  .organizador-jogadores .linha-acao {
+    align-items: start;
+  }
+  .organizador-jogadores .linha-acao > .linha-vidro {
+    min-height: 3.5rem;
+  }
+  .organizador-jogadores .linha-acao > .linha-teclas,
+  .organizador-jogadores .acoes-colunas > .linha-teclas {
+    grid-column: 6 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-auto-flow: dense;
+    justify-items: start;
+    margin-left: 0.75rem;
+  }
+  .organizador-jogadores .linha-teclas > .tecla-motivo {
+    grid-column: 1 / -1;
+    order: 0;
+  }
 }

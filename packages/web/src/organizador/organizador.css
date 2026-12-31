@@ -19,11 +19,6 @@
   width: 100%;
   padding: 1rem min(1.25rem, 4vw) 2rem;
 }
-/* Recebe o foco que ficou solto (Task 12). */
-.organizador:focus-visible {
-  outline: 3px solid var(--foco);
-  outline-offset: -3px;
-}
 
 /* O nome do produto, antes da sessão; com ela, o gatilho da sidebar (abaixo de 64rem). */
 .organizador-gatilho {

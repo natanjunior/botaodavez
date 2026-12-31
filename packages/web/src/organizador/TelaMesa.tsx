@@ -22,7 +22,6 @@ import { BlocoRodada } from "./BlocoRodada.tsx";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
-import { useMainDaPagina } from "./PaginaOrganizador.tsx";
 import type { Sessao } from "./sessao.ts";
 import {
   GRAVACAO_ATRASADA,
@@ -32,7 +31,6 @@ import {
   MESA,
   SAIR,
 } from "./textos.ts";
-import { useAtalhos } from "./useAtalhos.ts";
 import { useConexaoDaMesa } from "./useConexaoDaMesa.ts";
 import { useEscalacao } from "./useEscalacao.ts";
 
@@ -76,9 +74,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const aoAceitar = useCallback((participacaoId: string) => {
     aceito.current = participacaoId;
   }, []);
-  // As teclas grandes da RODADA (o foco devolvido dela vai ao título, não a elas: E5 T11).
-  const teclaJogar = useRef<HTMLButtonElement>(null);
-  const teclaParar = useRef<HTMLButtonElement>(null);
   // A `vista` sai da memória da página a cada render; dispensar o resultado muda só a memória.
   const [, setVersao] = useState(0);
   const rodadaId = retrato?.tipo === "jogo" ? (retrato.rodada?.id ?? null) : null;
@@ -100,8 +95,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     if (el !== null) el.title = el.textContent ?? "";
   });
 
-  // A mesa só desenha o rack com a conexão aberta ou reconectando; nas outras situações, nenhum
-  // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha. A trava
+  // A mesa só desenha o rack com a conexão aberta ou reconectando. O "visto por último" não precisa de relógio próprio: cada retrato redesenha. A trava
   // da rodada passa sem retrato novo, e quem agenda o redesenho é o `BlocoRodada`.
   const noRack = situacao === "aberta" || situacao === "reconectando";
   const vista =
@@ -113,12 +107,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
           conectada,
         })
       : null;
-  const main = useMainDaPagina();
-  const { afundada } = useAtalhos({
-    espaco: vista?.jogar.atalho ? () => comandar({ tipo: "jogar" }) : null,
-    esc: vista?.parar.aparece && vista.parar.pode ? () => comandar({ tipo: "parar" }) : null,
-    main,
-  });
 
   switch (situacao) {
     case "conectando":
@@ -208,9 +196,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
           escalar={escalar}
           aoTrocarJogadores={trocarJogadores}
           aoPassarDaTrava={redesenhar}
-          teclaJogar={teclaJogar}
-          teclaParar={teclaParar}
-          afundada={afundada}
         />
         <BlocoPedidos
           pedidos={vista.pedidos}
@@ -225,7 +210,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
           semConexao={vista.semConexao}
           listaRef={listaJogadores}
           aceito={aceito}
-          fase={vista.fase}
         />
       </div>
     );

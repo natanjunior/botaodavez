@@ -17,7 +17,11 @@ export type ItemLista = {
   detalhe?: string;
   /** Número, com vírgula: sai em segmentos. */
   valor?: string;
+  /** Vários números no lugar do valor, cada um com o que ele conta embaixo (PLACAR da mesa). */
+  valores?: readonly { valor: string; unidade: string }[];
   destaque?: boolean;
+  /** Quem tem mais vitórias; a cor é de quem usa. */
+  dourado?: boolean;
   apagado?: boolean;
 };
 
@@ -26,8 +30,8 @@ const AVATAR_PEQUENO = 32;
 const POUCOS = 6;
 
 /** Destaque e apagado valem em qualquer vidro com um item dentro. */
-export function classesItem(base: string, { destaque, apagado }: ItemLista): string {
-  return `${base}${destaque ? " lista-destaque" : ""}${apagado ? " lista-apagada" : ""}`;
+export function classesItem(base: string, { destaque, dourado, apagado }: ItemLista): string {
+  return `${base}${destaque ? " lista-destaque" : ""}${dourado ? " lista-dourada" : ""}${apagado ? " lista-apagada" : ""}`;
 }
 
 /** O conteúdo de uma linha; quem usa põe a `li`. */
@@ -58,6 +62,21 @@ export function ConteudoItem({ item }: { item: ItemLista }) {
       {valor && (
         <span className="lista-valor">
           <ValorSegmentos valor={valor} />
+        </span>
+      )}
+      {item.valores && (
+        <span className="lista-valor lista-medidas">
+          {item.valores.map(({ valor: medida, unidade }) => (
+            <span key={unidade} className="lista-medida">
+              {/* segmentos só para o número com vírgula; a contagem é texto comum */}
+              {medida.includes(",") ? (
+                <ValorSegmentos valor={medida} />
+              ) : (
+                <span className="lista-numero">{medida}</span>
+              )}
+              <span className="lista-unidade">{unidade}</span>
+            </span>
+          ))}
         </span>
       )}
       {item.sinalNoFim && item.sinal && (

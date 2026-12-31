@@ -43,9 +43,7 @@ const ordem = (page: Page) =>
   page.getByRole("list", { name: "ORDEM DE CHEGADA", exact: true }).getByRole("listitem");
 
 /** O aviso da mesa pela peça: o `Aviso` repete o texto na região viva. */
-/** O apoio da RODADA da mesa (o "Aguardando <nome> (offline)" mora nele, embaixo das teclas). */
-const avisoDaMesa = (mesa: Page, texto: string) =>
-  mesa.locator(".rodada-apoio", { hasText: texto });
+const avisoDaMesa = (mesa: Page, texto: string) => mesa.locator(".aviso-texto", { hasText: texto });
 
 /** O título do resultado que a mesa mostra para o retrato fechado (vencedor ou empate). */
 function tituloDoResultado(retrato: RetratoJogo): string {

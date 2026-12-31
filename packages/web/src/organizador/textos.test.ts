@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consequenciaDeApagar, detalheDoJogo, escalacaoOffline } from "./textos.ts";
+import { consequenciaDeApagar, detalheDoJogo } from "./textos.ts";
 
 describe("textos da mesa", () => {
   it("detalheDoJogo com o código e as rodadas", () => {
@@ -7,18 +7,6 @@ describe("textos da mesa", () => {
     expect(detalheDoJogo({ ...jogo, rodadas: 5 })).toBe("K7M4Q · 5 rodadas");
     expect(detalheDoJogo({ ...jogo, rodadas: 1 })).toBe("K7M4Q · 1 rodada");
     expect(detalheDoJogo({ ...jogo, rodadas: 0 })).toBe("K7M4Q · 0 rodadas");
-  });
-
-  it("escalacaoOffline com um, dois e três nomes", () => {
-    expect(escalacaoOffline(["Natan"])).toBe(
-      "Natan está offline. Espere a volta ou troque os jogadores.",
-    );
-    expect(escalacaoOffline(["Natan", "Fer"])).toBe(
-      "Natan e Fer estão offline. Espere eles voltarem ou troque os jogadores.",
-    );
-    expect(escalacaoOffline(["Natan", "Fer", "Ana"])).toBe(
-      "Natan, Fer e Ana estão offline. Espere eles voltarem ou troque os jogadores.",
-    );
   });
 
   it("apagar diz o texto da main", () => {

@@ -48,10 +48,11 @@ export const GRAVACAO_ATRASADA = "O jogo continua, mas a gravação está atrasa
 export const GRAVACAO_FALHOU =
   "O jogo continua, mas as últimas rodadas podem não ficar gravadas. Avise quem cuida do Botão da Vez.";
 
-/** "3 vitórias · melhor 0,287"; sem o "· melhor" para quem nunca teve tempo. */
-export function detalheDoPlacar(vitorias: string, melhor: string | null): string {
-  return melhor === null ? vitorias : `${vitorias} · melhor ${melhor}`;
+/** Os rótulos dos valores da linha do PLACAR (R2 §6.7). */
+export function unidadeDeVitorias(n: number): string {
+  return n === 1 ? "VITÓRIA" : "VITÓRIAS";
 }
+export const MELHOR = "MELHOR";
 
 function maiusculas(texto: string): string {
   return texto.toLocaleUpperCase("pt-BR");
@@ -152,6 +153,11 @@ export function pediuParaEntrar(nomes: readonly string[]): string {
   return `${juntarNomes(nomes)} ${nomes.length === 1 ? "pediu" : "pediram"} para entrar`;
 }
 
+/** O nome da lixeira da linha. */
+export function tirarDoJogo(nome: string): string {
+  return `Tirar ${nome} do jogo`;
+}
+
 export function perguntaTirar(nome: string): string {
   return `Tirar ${nome} do jogo?`;
 }
@@ -235,17 +241,6 @@ export const SAIR_DA_CONTA = {
 export const COPIAR_CODIGO = "COPIAR CÓDIGO";
 export const BAIXAR_QR_CODE = "BAIXAR QR CODE";
 export const TENTAR_DE_NOVO = "TENTAR DE NOVO";
-
-export const TIRAR_DO_JOGO = "TIRAR DO JOGO";
-export const PROXIMA_RODADA_ROTULO = "PRÓXIMA RODADA";
-
-/** O apoio da RODADA quando sobram menos de 2 online na escalação (O-01). */
-export function escalacaoOffline(nomes: readonly string[]): string {
-  if (nomes.length === 1) {
-    return `${juntarNomes(nomes)} está offline. Espere a volta ou troque os jogadores.`;
-  }
-  return `${juntarNomes(nomes)} estão offline. Espere eles voltarem ou troque os jogadores.`;
-}
 
 export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
 
