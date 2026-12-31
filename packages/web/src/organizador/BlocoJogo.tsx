@@ -45,6 +45,9 @@ import "./bloco-jogo.css";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
+/** Todas as teclas do card são iguais (R2 §6.4). */
+const APARENCIA = { cor: "cinzaClara", altura: "p" } as const;
+
 /**
  * COPIAR pela Clipboard API, com o toast do `aviso`. Sem ela (ou com ela recusando), `manual`
  * liga o campo de só leitura com o link selecionado.
@@ -126,11 +129,10 @@ function NomeDoJogo({
   if (edicao === null) {
     return (
       <div className="jogo-nome">
-        <h3 className="jogo-nome-texto">{nome}</h3>
+        <h1 className="jogo-nome-texto">{nome}</h1>
         <Tecla
+          {...APARENCIA}
           ref={renomear}
-          cor="cinzaClara"
-          altura="p"
           motivo={semConexao ?? undefined}
           onClick={() => setEdicao({ texto: nome, erro: false })}
         >
@@ -151,10 +153,10 @@ function NomeDoJogo({
         onChange={(evento) => setEdicao({ ...edicao, texto: evento.target.value })}
       />
       <div className="jogo-teclas">
-        <Tecla type="submit" cor="laranja" motivo={semConexao ?? undefined}>
+        <Tecla {...APARENCIA} type="submit" motivo={semConexao ?? undefined}>
           {SALVAR}
         </Tecla>
-        <Tecla cor="cinzaClara" onClick={() => setEdicao(null)}>
+        <Tecla {...APARENCIA} onClick={() => setEdicao(null)}>
           {CANCELAR}
         </Tecla>
       </div>
@@ -194,8 +196,8 @@ function Telao({
       <div className="organizador-pilha jogo-telao">
         {falhaNaTroca === null ? null : <Aviso tipo="alerta" texto={falhaNaTroca} />}
         <Tecla
+          {...APARENCIA}
           {...travas}
-          cor="cinzaClara"
           className="jogo-tecla-larga"
           onClick={() => {
             if (link !== null) window.open(link, "_blank", "noopener,noreferrer");
@@ -204,9 +206,9 @@ function Telao({
           {ABRIR_TELAO}
         </Tecla>
         <Tecla
+          {...APARENCIA}
           {...travas}
           ref={teclaCopiar}
-          cor="cinzaClara"
           className="jogo-tecla-larga"
           onClick={() => {
             if (link !== null) void copiar(link);
@@ -215,8 +217,8 @@ function Telao({
           {COPIAR_LINK_TELAO}
         </Tecla>
         <Tecla
+          {...APARENCIA}
           {...travas}
-          cor="cinzaClara"
           className="jogo-tecla-larga"
           onClick={() => setConfirmando(true)}
         >
@@ -233,7 +235,7 @@ function Telao({
             <CampoDoLink rotulo={LINK_DO_TELAO} link={link} />
             <div className="jogo-teclas">
               <Tecla
-                cor="cinzaClara"
+                {...APARENCIA}
                 onClick={() => {
                   fecharCampo();
                   // A tecla some junto: o foco volta a quem abriu o campo.
@@ -344,24 +346,24 @@ export function BlocoJogo({
           <DisplayCodigo codigo={codigo} semLegivel />
         </div>
         <div className="jogo-entrada">
-          <QrCode valor={linkJogadores} rotulo={QR_DO_JOGO} tamanho={160} />
+          <QrCode valor={linkJogadores} rotulo={QR_DO_JOGO} tamanho={150} />
           <div className="jogo-copiar">
             <Tecla
-              altura="p"
+              {...APARENCIA}
               className="jogo-tecla-larga"
               onClick={() => void copiaLink.copiar(linkJogadores)}
             >
               {COPIAR_LINK}
             </Tecla>
             <Tecla
-              altura="p"
+              {...APARENCIA}
               className="jogo-tecla-larga"
               onClick={() => void copiaCodigo.copiar(codigo)}
             >
               {COPIAR_CODIGO}
             </Tecla>
             <Tecla
-              altura="p"
+              {...APARENCIA}
               className="jogo-tecla-larga"
               onClick={() => void baixarQr(codigo, linkJogadores).catch(() => {})}
             >
@@ -382,7 +384,7 @@ export function BlocoJogo({
         />
         <hr className="jogo-divisao" />
         <Tecla
-          cor="cinzaClara"
+          {...APARENCIA}
           className="jogo-tecla-larga"
           motivo={semConexao ?? undefined}
           onClick={() => setEncerrando(true)}

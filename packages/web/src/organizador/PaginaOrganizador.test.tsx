@@ -12,7 +12,7 @@ import { App } from "../App.tsx";
 import { criarRoteador } from "../rotas.tsx";
 import { mesaLarga } from "../teste/larguraDaMesa.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
-import { PaginaOrganizador, useTituloDaPagina } from "./PaginaOrganizador.tsx";
+import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import type { EstadoSessao, Sessao } from "./sessao.ts";
 import { trocarSessaoDaPagina } from "./sessaoDaPagina.ts";
 
@@ -158,21 +158,11 @@ test("ir de /mesa a /mesa/X não remonta a sidebar", async () => {
   }
 });
 
-function ComTitulo({ nome }: { nome: string | null }) {
-  useTituloDaPagina(nome);
-  return <p>mesa</p>;
-}
-
-test("o cabeçalho mostra o nome do produto sem mesa e o nome do jogo que a tela informa", async () => {
+test("com sessão não há título repetido em cima do conteúdo", async () => {
   trocarSessaoDaPagina(sessaoFalsa({ tipo: "com", email: "o@x.com" }));
-  montarPagina(<ComTitulo nome="Ceia" />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Ceia" })).toBeDefined();
-});
-
-test("sem nome do jogo (lista ou antes do retrato) o cabeçalho é o nome do produto", async () => {
-  trocarSessaoDaPagina(sessaoFalsa({ tipo: "com", email: "o@x.com" }));
-  montarPagina(<ComTitulo nome={null} />);
-  expect(await screen.findByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
+  montarPagina(<p>mesa</p>);
+  expect(await screen.findByText("mesa")).toBeDefined();
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
 });
 
 test("sessão carregando mostra a MESA carregando, sem login nem conteúdo", async () => {

@@ -385,3 +385,55 @@ test("depois de FECHAR, ABRIR TELÃO continua abrindo o link", async () => {
   await tocar("ABRIR TELÃO");
   expect(abrir).toHaveBeenCalledWith(LINK, "_blank", "noopener,noreferrer");
 });
+
+test("o nome do jogo aparece uma vez na página", async () => {
+  await montar();
+  expect(screen.getAllByText("Natal 2026")).toHaveLength(1);
+  expect(screen.getByRole("heading", { level: 1, name: "Natal 2026" })).toBeDefined();
+});
+
+function esperarCinzaClaraP() {
+  for (const botao of screen.getAllByRole("button")) {
+    expect(botao.classList, botao.textContent ?? "").toContain("tecla-cinza-clara");
+    expect(botao.classList, botao.textContent ?? "").toContain("tecla-p");
+  }
+}
+
+test("todas as teclas do card são cinza-clara e altura p", async () => {
+  await montar();
+  esperarCinzaClaraP();
+  // as que só aparecem depois: SALVAR, CANCELAR e o FECHAR do link à mão
+  await tocar("COPIAR LINK DO TELÃO");
+  await tocar("RENOMEAR");
+  expect(tecla("SALVAR")).toBeDefined();
+  expect(tecla("FECHAR")).toBeDefined();
+  esperarCinzaClaraP();
+});
+
+test("ENCERRAR JOGO é cinza-clara", async () => {
+  await montar();
+  expect(tecla("ENCERRAR JOGO").classList).toContain("tecla-cinza-clara");
+});
+
+test('COPIAR LINK mostra o toast "Link copiado"', async () => {
+  comClipboard(vi.fn(async () => {}));
+  await montar();
+  await tocar("COPIAR LINK");
+  expect(screen.getByText("Link copiado").closest(".toast")).not.toBeNull();
+});
+
+test("o link do QR usa a origem da main", async () => {
+  render(
+    <BlocoJogo
+      retrato={retratoJogo()}
+      api={apiFalsa()}
+      comandar={() => true}
+      nomeInvalido={null}
+      semConexao={null}
+      rodadaEmAndamento={false}
+    />,
+    { wrapper: ProvedorToast },
+  );
+  await act(async () => {});
+  expect(screen.getByText(`${window.location.origin}/K7M4Q`)).toBeDefined();
+});

@@ -241,7 +241,7 @@ test("placar com 0 vitórias e o melhor tempo", async () => {
       }),
     ),
   );
-  const lateral = document.querySelector(".mesa-coluna-principal") as HTMLElement;
+  const lateral = colunaJogo() as HTMLElement;
   const linhas = within(
     within(lateral).getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO" }),
   ).getAllByRole("listitem");
@@ -262,7 +262,7 @@ test("PLACAR da mesa mostra 1º, 1º, 3º", async () => {
       }),
     ),
   );
-  const lateral = document.querySelector(".mesa-coluna-principal") as HTMLElement;
+  const lateral = colunaJogo() as HTMLElement;
   const linhas = within(
     within(lateral).getByRole("list", { name: "VITÓRIAS · MELHOR TEMPO" }),
   ).getAllByRole("listitem");
@@ -279,13 +279,38 @@ test("placar vazio diz Ninguém entrou ainda", async () => {
   expect(screen.getByText("Ninguém entrou ainda")).toBeDefined();
 });
 
-test("o cabeçalho mostra o nome do jogo do retrato", async () => {
+test("o nome do jogo aparece uma vez na página, no h1 do card JOGO", async () => {
   const { ws } = await montar();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Botão da Vez");
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   receber(ws, envelope());
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal 2026");
+  expect(screen.getAllByText("Natal 2026")).toHaveLength(1);
+  const titulo = screen.getByRole("heading", { level: 1, name: "Natal 2026" });
+  expect(titulo.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
+  expect(screen.queryByText("Botão da Vez", { selector: "h1" })).toBeNull();
   receber(ws, envelope(retratoJogo({ nomeJogo: "Natal da família" })));
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Natal da família");
+});
+
+const blocos = (raiz: ParentNode) =>
+  [...raiz.querySelectorAll(".bloco-titulo")].map((h) => h.textContent?.replace(/ .*/, ""));
+
+test("os blocos das colunas na ordem da main: PLACAR embaixo do JOGO", async () => {
+  const { ws } = await montar();
+  receber(ws, envelope());
+  const principal = document.querySelector(".mesa-coluna-principal") as HTMLElement;
+  expect(blocos(principal)).toEqual(["RODADA", "JOGADORES"]);
+  expect(blocos(colunaJogo() as HTMLElement)).toEqual(["JOGO", "PLACAR"]);
+  // no computador a coluna JOGO vem antes, como está na tela
+  expect(rack()?.firstElementChild).toBe(colunaJogo());
+});
+
+test("abaixo de 64rem a ordem é a da main: a coluna principal e depois JOGO e PLACAR", async () => {
+  vi.spyOn(window, "matchMedia").mockImplementation(
+    () => ({ matches: true, addEventListener() {}, removeEventListener() {} }) as never,
+  );
+  const { ws } = await montar();
+  receber(ws, envelope());
+  expect(blocos(rack() as HTMLElement)).toEqual(["RODADA", "JOGADORES", "JOGO", "PLACAR"]);
 });
 
 test("a mesa não mostra o aviso com rodada em andamento", async () => {

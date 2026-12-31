@@ -1,13 +1,4 @@
-import {
-  createContext,
-  type ReactNode,
-  type RefObject,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useRef } from "react";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { ProvedorToast } from "../componentes/Toast.tsx";
 import {
@@ -23,27 +14,12 @@ import { TelaLogin } from "./TelaLogin.tsx";
 import { MESA } from "./textos.ts";
 import "./organizador.css";
 
-type ContextoPagina = {
-  definirTitulo(nome: string | null): void;
-  main: RefObject<HTMLElement | null>;
-};
-
-const Contexto = createContext<ContextoPagina | null>(null);
-
-/** A tela informa o nome do jogo para o `h1` do cabeçalho; `null` (ou desmontar) volta ao do produto. */
-export function useTituloDaPagina(nome: string | null): void {
-  const contexto = useContext(Contexto);
-  useEffect(() => {
-    if (contexto === null) return;
-    contexto.definirTitulo(nome);
-    return () => contexto.definirTitulo(null);
-  }, [contexto, nome]);
-}
+const Contexto = createContext<RefObject<HTMLElement | null> | null>(null);
 
 /** O `main` da página, para onde vai o foco que ficou solto (Task 12). Fora da página, um ref vazio. */
 export function useMainDaPagina(): RefObject<HTMLElement | null> {
   const solto = useRef<HTMLElement | null>(null);
-  return useContext(Contexto)?.main ?? solto;
+  return useContext(Contexto) ?? solto;
 }
 
 /** O gatilho do painel da sidebar, só abaixo de 64rem (o modo da própria sidebar). */
@@ -61,27 +37,25 @@ function GatilhoDaSidebar() {
 export function PaginaOrganizador({ children }: { children: ReactNode }) {
   const estado = useSessao();
   const main = useRef<HTMLElement | null>(null);
-  const [titulo, setTitulo] = useState<string | null>(null);
-  const contexto = useMemo<ContextoPagina>(() => ({ definirTitulo: setTitulo, main }), []);
-  const cabecalho = (gatilho: boolean) => (
+  // Só antes da sessão: com ela, a sidebar já diz o produto e o card JOGO, o nome do jogo (R2 §6.3).
+  const cabecalho = (
     <header className="organizador-cabecalho">
-      {gatilho && <GatilhoDaSidebar />}
-      <h1 className="organizador-titulo">{titulo ?? NOME_PRODUTO}</h1>
+      <h1 className="organizador-titulo">{NOME_PRODUTO}</h1>
     </header>
   );
 
   return (
     <main ref={main} tabIndex={-1} className="organizador">
-      <Contexto.Provider value={contexto}>
+      <Contexto.Provider value={main}>
         {estado.tipo === "carregando" && (
           <div className="organizador-conteudo">
-            {cabecalho(false)}
+            {cabecalho}
             <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />
           </div>
         )}
         {estado.tipo === "sem" && (
           <div className="organizador-conteudo">
-            {cabecalho(false)}
+            {cabecalho}
             <TelaLogin sessao={sessaoDaPagina()} />
           </div>
         )}
@@ -91,7 +65,7 @@ export function PaginaOrganizador({ children }: { children: ReactNode }) {
               <SidebarJogos />
               <SidebarInset>
                 <div className="organizador-conteudo">
-                  {cabecalho(true)}
+                  <GatilhoDaSidebar />
                   {children}
                 </div>
               </SidebarInset>

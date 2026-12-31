@@ -22,7 +22,7 @@ import { BlocoRodada } from "./BlocoRodada.tsx";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
 import { ModuloFimMesa } from "./ModuloFimMesa.tsx";
 import { mesaDoOrganizador } from "./mesaDoOrganizador.ts";
-import { useMainDaPagina, useTituloDaPagina } from "./PaginaOrganizador.tsx";
+import { useMainDaPagina } from "./PaginaOrganizador.tsx";
 import type { Sessao } from "./sessao.ts";
 import {
   GRAVACAO_ATRASADA,
@@ -51,7 +51,7 @@ type PropsMesa = {
 /**
  * A mesa de controle (T9, spec §6.4): a conexão, os avisos do topo e o rack. Só monta com
  * sessão (o portão da `PaginaOrganizador`). No rack: RODADA, PEDIDOS PARA ENTRAR, JOGADORES, o
- * JOGO e o PLACAR; e o fim de jogo. O rascunho da escalação (`useEscalacao`)
+ * JOGO e o PLACAR (em duas colunas); e o fim de jogo. O rascunho da escalação (`useEscalacao`)
  * e o `listaRef` dos JOGADORES moram aqui: a RODADA usa os mesmos (JOGAR SEM, TROCAR JOGADORES).
  */
 export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
@@ -64,9 +64,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   });
   const { jogo, situacao, comandar, recusaGenerica, nomeInvalido, conectada, semConexao } = conexao;
   const retrato = jogo.retrato;
-  // O fim também traz o nome do jogo: o cabeçalho continua com ele (spec §6.4).
-  const nomeJogo = retrato?.tipo === "jogo" || retrato?.tipo === "fim" ? retrato.nomeJogo : null;
-  useTituloDaPagina(nomeJogo);
   const escalar = useEscalacao({
     escalacao: retrato?.tipo === "jogo" ? retrato.escalacao : SEM_ESCALACAO,
     ultimaRecusa: jogo.ultimaRecusa,
@@ -87,7 +84,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   const rodadaId = retrato?.tipo === "jogo" ? (retrato.rodada?.id ?? null) : null;
   /**
    * TROCAR JOGADORES (N10, revisa a D-74): tira o resultado da tela sem mandar `escalar` (a
-   * escalação continua e fica editável) e leva o foco ao título de JOGADORES, sem rolar.
+   * escalação continua e fica editável) e leva o foco ao título de JOGADORES (o foco rola até ele).
    */
   const trocarJogadores = useCallback(() => {
     if (rodadaId !== null) dispensarResultado(memoriaDe(chaveDaMesa(codigo)), rodadaId);
@@ -189,47 +186,54 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     conteudo = <ModuloFimMesa retrato={retrato} />;
   } else if (retrato?.tipo === "jogo" && vista !== null) {
     const pilha = isMobile ? null : <div className="mesa-avisos">{avisos}</div>;
+    const colunaJogo = (
+      <div key="jogo" className="mesa-coluna-jogo">
+        {pilha}
+        <BlocoJogo
+          retrato={retrato}
+          api={apiJogos}
+          comandar={comandar}
+          nomeInvalido={nomeInvalido}
+          semConexao={vista.semConexao}
+          rodadaEmAndamento={vista.fase === "emAndamento"}
+        />
+        <BlocoPlacar placar={vista.placar} />
+      </div>
+    );
+    const colunaPrincipal = (
+      <div key="principal" className="mesa-coluna-principal">
+        <BlocoRodada
+          vista={vista}
+          comandar={comandar}
+          escalar={escalar}
+          aoTrocarJogadores={trocarJogadores}
+          aoPassarDaTrava={redesenhar}
+          teclaJogar={teclaJogar}
+          teclaParar={teclaParar}
+          afundada={afundada}
+        />
+        <BlocoPedidos
+          pedidos={vista.pedidos}
+          comandar={comandar}
+          semConexao={vista.semConexao}
+          aoAceitar={aoAceitar}
+        />
+        <BlocoJogadores
+          linhas={vista.linhas}
+          escalar={escalar}
+          comandar={comandar}
+          semConexao={vista.semConexao}
+          listaRef={listaJogadores}
+          aceito={aceito}
+          fase={vista.fase}
+        />
+      </div>
+    );
+    // Na grade, a coluna JOGO fica à esquerda; numa coluna só, vale a ordem da `main` (R2 §6.3).
+    // Muda o DOM, e não o `order` do CSS, para o Tab seguir o que se vê.
     conteudo = (
       <div className="mesa">
-        <div className="mesa-coluna-jogo">
-          {pilha}
-          <BlocoJogo
-            retrato={retrato}
-            api={apiJogos}
-            comandar={comandar}
-            nomeInvalido={nomeInvalido}
-            semConexao={vista.semConexao}
-            rodadaEmAndamento={vista.fase === "emAndamento"}
-          />
-        </div>
-        <div className="mesa-coluna-principal">
-          <BlocoRodada
-            vista={vista}
-            comandar={comandar}
-            escalar={escalar}
-            aoTrocarJogadores={trocarJogadores}
-            aoPassarDaTrava={redesenhar}
-            teclaJogar={teclaJogar}
-            teclaParar={teclaParar}
-            afundada={afundada}
-          />
-          <BlocoPedidos
-            pedidos={vista.pedidos}
-            comandar={comandar}
-            semConexao={vista.semConexao}
-            aoAceitar={aoAceitar}
-          />
-          <BlocoJogadores
-            linhas={vista.linhas}
-            escalar={escalar}
-            comandar={comandar}
-            semConexao={vista.semConexao}
-            listaRef={listaJogadores}
-            aceito={aceito}
-            fase={vista.fase}
-          />
-          <BlocoPlacar placar={vista.placar} />
-        </div>
+        {isMobile ? [colunaPrincipal, colunaJogo] : [colunaJogo, colunaPrincipal]}
       </div>
     );
     // Com a mesa na tela, os avisos moram no topo da coluna JOGO (ou na faixa reservada).
