@@ -102,8 +102,6 @@ function nomeDe(r: RetratoJogo, resultado: Resultado, id: string): string {
   );
 }
 
-const pendente = (resultado: Resultado) =>
-  resultado.tipo === "empate" && resultado.empate === "pendente";
 const comVencedor = (resultado: Resultado) =>
   resultado.tipo === "vencedor" || (resultado.tipo === "empate" && resultado.empate === "dividido");
 
@@ -121,7 +119,6 @@ function botaoDoFim(r: RetratoJogo, resultado: Resultado | null): BotaoDoCard {
   // Empate ainda sem decisão (ou desempatado): APERTOU, neutro; o tempo é o do MEU TEMPO.
   if (venci) return fixo("apertou");
   if (situacao !== "tempo") return fixo(situacao);
-  if (!comVencedor(resultado) && !pendente(resultado)) return fixo("apertou");
   const posicao = resultado.ordem.find((i) => i.participacaoId === eu)?.posicao ?? null;
   return posicao === null ? fixo("perdeu") : fixo("perdeu", perdeuNa(posicao));
 }

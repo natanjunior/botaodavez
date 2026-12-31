@@ -436,6 +436,25 @@ describe("displayDoMomento", () => {
     expect(momento("pedro", resultado("r1")).botao).toEqual({ tipo: "fixo", estado: "apertou" });
   });
 
+  // como na main: quem marcou tempo e não venceu vê PERDEU com a posição em qualquer empate
+  it.each(["pendente", "dividido", "ignorado", "desempatado"] as const)(
+    "empate %s: quem marcou tempo e não venceu vê PERDEU · 3º",
+    (empate) => {
+      disputar("r1", { ana: t(300), pedro: t(300), fer: t(400) });
+      const retrato = ver("fer");
+      // o estado do empate é posto à mão: ignorado e desempatado já vêm com outra rodada
+      const fim = retrato.rodada?.resultado;
+      if (!fim) throw new Error("sem resultado");
+      fim.empate = empate;
+      const tela = resultado("r1");
+      expect(displayDoMomento({ tela, retrato, revelando: false }).botao).toEqual({
+        tipo: "fixo",
+        estado: "perdeu",
+        rotulo: "PERDEU · 3º",
+      });
+    },
+  );
+
   const meuTempo = (eu: string, rodadaId = "r1") => {
     const d = momento(eu, resultado(rodadaId)).display;
     if (d.tipo !== "resultado") throw new Error(d.tipo);
