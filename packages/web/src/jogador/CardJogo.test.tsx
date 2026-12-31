@@ -23,7 +23,7 @@ test("card do jogo com conectado false mostra RECONECTANDO apagada no lugar de O
   expect(container.querySelector(".luz-ligada")).not.toBeNull();
 });
 
-test("o TextoFixo do card reserva ONLINE e RECONECTANDO", () => {
+test("o card tem ONLINE e RECONECTANDO no mesmo TextoFixo", () => {
   const { container } = render(<CardJogo nomeJogo="Festa" conectado />);
   const fixo = container.querySelector(".card-jogo .texto-fixo");
   expect(fixo).not.toBeNull();

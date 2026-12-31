@@ -23,3 +23,8 @@
 .card-jogo .luz {
   flex: none;
 }
+/* A luz encosta na direita, com o respiro do nome à esquerda (spec R2 §5.2): o texto escondido
+ * não guarda lugar. O nome começa sempre no mesmo ponto; só o corte dele muda. */
+.card-jogo .texto-fixo > [aria-hidden="true"] {
+  display: none;
+}

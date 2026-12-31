@@ -1,5 +1,6 @@
 /*
- * O card da rodada do celular (spec R1 §7.4): título → botão → display, com 12 px entre eles.
+ * O card da rodada do celular (spec R1 §7.4): título → botão → display, com 12 px entre eles
+ * e mais respiro em volta do botão.
  * Nada acima do botão muda de altura: o título fica em uma linha e o display mora embaixo.
  */
 .card-rodada {
@@ -23,9 +24,13 @@
   outline: 3px solid var(--foco);
   outline-offset: -3px;
 }
-/* 50svh, entre o 60svh de hoje e o 46svh da R1 (spec R1 §7.4) */
+/*
+ * 50svh, entre o 60svh de hoje e o 46svh da R1 (spec R1 §7.4). Com os 12 px do card, o aro fica a
+ * 30 px do título e do display, como no protótipo R2 (spec R2 §5.3).
+ */
 .card-rodada .botao-rodada-caixa {
   width: min(100%, 50svh, 420px);
+  margin-block: 1.125rem;
 }
 .card-rodada-display {
   display: flex;

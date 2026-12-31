@@ -195,7 +195,8 @@ export function CardRodada(p: {
   const rotulo = botao.tipo === "fixo" ? botao.rotulo : undefined;
   const onApertar = botao.tipo === "rodada" && doMotor ? motor.apertar : undefined;
 
-  // Ao ser escalado e ao começar a rodada, o foco vai ao botão (§6.13), sem rolar
+  // Ao ser escalado e ao começar a rodada, o foco vai ao botão (§6.13); se ele estiver fora da
+  // tela, o navegador rola até ele
   const chaveFoco =
     tela.tipo === "escalado"
       ? "escalado"

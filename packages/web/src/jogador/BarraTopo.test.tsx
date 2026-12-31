@@ -28,6 +28,15 @@ test("tecla do avatar tem Menu de Natan, aria-haspopup dialog e 44 px", () => {
   const estilo = regra(".barra-topo-avatar");
   expect(estilo).toContain("width: 2.75rem;");
   expect(estilo).toContain("height: 2.75rem;");
-  // a barra mede 48 px
-  expect(regra(".barra-topo")).toContain("height: 3rem;");
+  // a barra mede 56 px
+  expect(regra(".barra-topo")).toContain("height: 56px;");
+});
+
+test("a barra fica presa no topo", () => {
+  render(<BarraTopo eu={null} />);
+  expect(screen.getByRole("banner").classList.contains("barra-topo")).toBe(true);
+  // a posição na tela se confere na captura; o jsdom não faz layout
+  const estilo = regra(".barra-topo");
+  expect(estilo).toContain("position: sticky;");
+  expect(estilo).toContain("top: 0;");
 });
