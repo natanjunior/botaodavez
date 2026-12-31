@@ -117,9 +117,8 @@ function botaoDoFim(r: RetratoJogo, resultado: Resultado | null): BotaoDoCard {
   const situacao = minha?.situacao ?? "naoApertou";
   const venci = resultado.vencedores.includes(eu);
   if (venci && comVencedor(resultado)) return fixo("venceu");
-  // Empate ainda sem decisão (ou desempatado): o meu tempo, neutro (D-66).
-  if (venci && resultado.tipo === "empate" && resultado.empate !== "ignorado")
-    return fixo("apertou", emSegundos(minha?.ms ?? null));
+  // Empate ainda sem decisão (ou desempatado): APERTOU, neutro; o tempo é o do MEU TEMPO.
+  if (venci) return fixo("apertou");
   if (situacao !== "tempo") return fixo(situacao);
   if (!comVencedor(resultado) && !pendente(resultado)) return fixo("apertou");
   const posicao = resultado.ordem.find((i) => i.participacaoId === eu)?.posicao ?? null;

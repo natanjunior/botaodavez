@@ -32,6 +32,7 @@ const PRAZO_NAO_APERTOU_MS = 20_000;
 
 const botao = (page: Page) => page.locator("button.botao-rodada");
 const tituloDoDisplay = (page: Page) => page.locator(".mensagem-titulo");
+const confrontoDoCard = (page: Page) => page.locator(".card-rodada-confronto");
 const painelDoCard = (page: Page) => page.locator(".card-rodada .mensagem-titulo");
 
 test.afterEach(() => {
@@ -131,7 +132,7 @@ for (const tamanho of TAMANHOS) {
       if (bia === undefined) throw new Error("Sem a Bia");
 
       await mesa.escalar(["Bia", "Caio"]);
-      await expect(tituloDoDisplay(page)).toHaveText("Bia × Caio vão disputar");
+      await expect(confrontoDoCard(page)).toHaveText("Bia × Caio vão disputar");
       await conferirBotao(page, "sala com escalação", referencia);
 
       await mesa.escalar([EU, "Bia"]);
@@ -368,7 +369,7 @@ for (const tamanho of TAMANHOS) {
       await robosNaSala(codigo, mesa, nomes);
 
       await mesa.escalar(nomes);
-      await expect(tituloDoDisplay(page)).toContainText("vão disputar");
+      await expect(confrontoDoCard(page)).toContainText("vão disputar");
       await conferirBotao(page, "sala com 9 escalados", referencia);
 
       await mesa.escalar([meuNome, ...nomes]);
@@ -410,7 +411,7 @@ test.describe("375x548", () => {
     if (bia === undefined) throw new Error("Sem a Bia");
 
     await mesa.escalar(["Bia", "Caio"]);
-    await expect(tituloDoDisplay(page)).toHaveText("Bia × Caio vão disputar");
+    await expect(confrontoDoCard(page)).toHaveText("Bia × Caio vão disputar");
     await medir("sala com escalação");
     await mesa.escalar([EU, "Bia"]);
     await esperarEstado(page, "espera");

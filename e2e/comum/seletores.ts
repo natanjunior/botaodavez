@@ -39,6 +39,9 @@ export const painelDoCard = (page: Page): Locator => page.locator(".card-rodada 
 export const tempoDoPainel = (page: Page): Locator =>
   page.locator(".card-rodada .mensagem-valor .sr-only");
 
+/** "Ana × Pedro vão disputar" no card do celular. */
+export const confrontoDoCard = (page: Page): Locator => page.locator(".card-rodada-confronto");
+
 /** A luz RECONECTANDO do card do jogo do celular (no lugar do aviso "Reconectando…"). */
 export const reconectando = (page: Page): Locator =>
   page.locator(".card-jogo").getByText("RECONECTANDO", { exact: true });

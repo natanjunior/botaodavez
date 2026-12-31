@@ -410,3 +410,20 @@ test("fora desta com o naoApertou da própria página no servidor continua fora 
   expect(screen.getByText("Você ficou fora desta rodada")).toBeTruthy();
   expect(textoDoBotao()).toBe("NÃO APERTOU");
 });
+
+test("o confronto é uma linha no vidro, sem ícone, e é anunciado", () => {
+  const m = montar(SALA, retrato({ escalacao: ["ana", "maria"] }));
+  const conferir = () => {
+    const linha = display()?.querySelector(".card-rodada-confronto");
+    expect(linha?.textContent).toBe("Ana × Vó Maria vão disputar");
+    expect(display()?.querySelector(".mensagem-icone")).toBeNull();
+  };
+  conferir();
+  avancar(100);
+  expect(display()?.querySelector('[role="status"]')?.textContent).toBe(
+    "Ana × Vó Maria vão disputar.",
+  );
+  chegou();
+  m.trocar(RODADA, retrato({ escalacao: ["ana", "maria"], rodada: rodada() }));
+  conferir();
+});

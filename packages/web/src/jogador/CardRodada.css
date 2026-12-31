@@ -38,3 +38,11 @@
   gap: 0.75rem;
   min-width: 0;
 }
+
+/* "Ana × Pedro vão disputar": centrado no vidro; só nomes compridos quebram. */
+.card-rodada-confronto {
+  padding: 0.875rem 0.625rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+  color: var(--display-tinta);
+}

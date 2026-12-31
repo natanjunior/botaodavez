@@ -17,6 +17,7 @@ import { criarJogoE2e, jogadorRobo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
 import {
   apoio,
+  confrontoDoCard,
   escalados,
   minhaLinha,
   painelDoCard,
@@ -123,7 +124,7 @@ test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em
     await expect(tecla(pedro, "QUEIMOU!")).toBeVisible();
     // até o resultado, o confronto embaixo do botão (os RIVAIS saíram, spec R1 §7.4). A Ana só
     // toca depois (o verde dela dura 10 s): o resultado tiraria o confronto da tela
-    await expect(titulo(pedro)).toHaveText("Ana × Pedro vão disputar");
+    await expect(confrontoDoCard(pedro)).toHaveText("Ana × Pedro vão disputar");
     await noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
     await expect.poll(async () => (await lerSonda(pedro)).sons).toContain("queimou");
     const queimou = await observador.esperar((r) => r.rodada?.respostas[idPedro] !== undefined);

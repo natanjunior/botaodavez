@@ -2,7 +2,14 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
-import { esperarVerde, minhaLinha, painelDoCard, tecla, titulo } from "../comum/seletores.ts";
+import {
+  confrontoDoCard,
+  esperarVerde,
+  minhaLinha,
+  painelDoCard,
+  tecla,
+  titulo,
+} from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -110,7 +117,7 @@ test("CEN-29 · tocar no amarelo queima e mostra o confronto", async ({ browser 
   await expect(tecla(pedro, "JÁ!")).toHaveCount(0);
   expect(mesa.retrato().rodada?.respostas[id]).toEqual(queimou);
   // até o resultado, o confronto embaixo do botão (os RIVAIS saíram, spec R1 §7.4)
-  await expect(titulo(pedro)).toHaveText("Ana × Pedro vão disputar");
+  await expect(confrontoDoCard(pedro)).toHaveText("Ana × Pedro vão disputar");
   mesa.fechar();
 });
 

@@ -21,6 +21,7 @@ import { type Esquema, errosDoAxe, esquema, TAGS_DO_AXE } from "../comum/axe.ts"
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
 import {
   abrirMenu,
+  confrontoDoCard,
   esperarVerde,
   noMenu,
   painelDoCard,
@@ -179,7 +180,7 @@ test("CEN-58, 59 · aguardando, recusado, sala, escalado e espectador", async ({
   // espectador: a rodada é do Pedro e da Bia, que caem logo depois do JOGAR (a trava do servidor
   // só corta quem está online: a rodada fica em andamento)
   await mesa.escalar(["Pedro", "Bia"]);
-  await expect(titulo(ana)).toHaveText("Pedro × Bia vão disputar");
+  await expect(confrontoDoCard(ana)).toHaveText("Pedro × Bia vão disputar");
   await mesa.jogar();
   pedro.fechar();
   bia.fechar();
@@ -372,7 +373,7 @@ test("CEN-60 · a trava de tela fica ativa durante a rodada e solta na sala", as
 
   // a mesa escala outros: a Ana volta para a sala e a trava solta
   await mesa.escalar(["Zeca", "Bia"]);
-  await expect(titulo(ana)).toHaveText("Zeca × Bia vão disputar");
+  await expect(confrontoDoCard(ana)).toHaveText("Zeca × Bia vão disputar");
   await expect.poll(trava).toBe("solta");
   if (!real) {
     const contagem = await ana.evaluate(

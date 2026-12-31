@@ -3,9 +3,10 @@ import { type Ref, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Som } from "../aparelho/sons.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { BotaoRodada, type EstadoBotao } from "../componentes/BotaoRodada.tsx";
-import { DisplayNumero } from "../componentes/Display.tsx";
+import { DisplayNumero, Moldura } from "../componentes/Display.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
+import { frase, useAnuncio } from "../componentes/useAnuncio.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { Confete } from "./Confete.tsx";
 import { type DisplayDoCard, displayDoMomento, type TelaDoCard } from "./displayDoMomento.ts";
@@ -101,6 +102,21 @@ function MotorDaRevelacao(p: {
   return null;
 }
 
+/** Quem vai disputar, numa linha no vidro (spec R2 5.5), anunciado como as outras mensagens. */
+function Confronto({ texto }: { texto: string }) {
+  const anuncio = useAnuncio(frase([texto]));
+  return (
+    <Moldura largo>
+      <span className="sr-only" role="status">
+        {anuncio}
+      </span>
+      <p className="card-rodada-confronto" aria-hidden="true">
+        {texto}
+      </p>
+    </Moldura>
+  );
+}
+
 /** O display principal do momento, embaixo do botão (spec R1 §7.4). */
 function Display({ display, retrato }: { display: DisplayDoCard; retrato: RetratoJogo }) {
   switch (display.tipo) {
@@ -120,7 +136,7 @@ function Display({ display, retrato }: { display: DisplayDoCard; retrato: Retrat
       );
     case "confronto":
       return display.destaque === null ? (
-        <DisplayMensagem tom="aguardando" titulo={display.texto} />
+        <Confronto texto={display.texto} />
       ) : (
         <DisplayMensagem tom="aviso" titulo={display.destaque} apoio={display.texto} />
       );

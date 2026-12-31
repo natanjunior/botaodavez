@@ -292,11 +292,11 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("empate pendente: o meu tempo neutro e EMPATE!", () => {
+  it("empate pendente: APERTOU neutro e EMPATE!", () => {
     disputar("r1", { ana: t(300), pedro: t(300), fer: t(400) });
     expect(momento("ana", resultado("r1"))).toEqual({
       titulo: "RODADA 1",
-      botao: { tipo: "fixo", estado: "apertou", rotulo: "0,300" },
+      botao: { tipo: "fixo", estado: "apertou" },
       display: {
         tipo: "resultado",
         painel: { tom: "empate", titulo: EMPATE, apoio: `Ana × Pedro · ${EMPATE_APOIO}` },
@@ -427,13 +427,9 @@ describe("displayDoMomento", () => {
     ).toBe(true);
   });
 
-  it("empate pendente: botão APERTOU com o meu tempo no rótulo", () => {
+  it("empate pendente: o botão diz só APERTOU, como na main", () => {
     disputar("r1", { ana: t(312), pedro: t(312) });
-    expect(momento("pedro", resultado("r1")).botao).toEqual({
-      tipo: "fixo",
-      estado: "apertou",
-      rotulo: "0,312",
-    });
+    expect(momento("pedro", resultado("r1")).botao).toEqual({ tipo: "fixo", estado: "apertou" });
   });
 
   const meuTempo = (eu: string, rodadaId = "r1") => {
