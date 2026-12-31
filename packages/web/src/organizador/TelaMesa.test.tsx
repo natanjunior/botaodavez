@@ -208,7 +208,7 @@ test("avisos de gravação atrasada e falhou, e somem com ok", async () => {
 });
 
 test("retrato fim troca o rack pelo FIM DE JOGO", async () => {
-  const { ws } = await montar();
+  const { ws, history } = await montar();
   receber(ws, envelope());
   expect(rack()).not.toBeNull();
   receber(
@@ -229,6 +229,8 @@ test("retrato fim troca o rack pelo FIM DE JOGO", async () => {
   );
   expect(screen.getByText("FIM DE JOGO!")).toBeDefined();
   expect(rack()).toBeNull();
+  act(() => screen.getByRole("button", { name: "VOLTAR AOS JOGOS" }).click());
+  await waitFor(() => expect(history.location.pathname).toBe("/mesa"));
 });
 
 test("placar com 0 vitórias e o melhor tempo", async () => {

@@ -22,8 +22,7 @@ const FORMA_DE_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 /**
  * Entrar como organizador (T7, CEN-01): e-mail e senha, sem cadastro (D-54, D-70). O erro fica
- * entre a senha e ENTRAR até a próxima tentativa, e o de e-mail marca o campo (DO-25); quem troca
- * esta tela pelo conteúdo é o portão.
+ * embaixo do formulário até a próxima tentativa; quem troca esta tela pelo conteúdo é o portão.
  */
 export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
   const [email, setEmail] = useState("");
@@ -60,7 +59,6 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
               tipo="email"
               autoComplete="username"
               value={email}
-              aria-invalid={erro === "email" || undefined}
               onChange={(e) => setEmail(e.target.value)}
             />
             <CampoTexto
@@ -70,13 +68,6 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
             />
-            {/* o erro entre o último campo e ENTRAR, onde o olho já está (DO-25) */}
-            {erro !== null && (
-              <Aviso
-                tipo="alerta"
-                texto={erro === "email" ? EMAIL_INVALIDO : textoDoErroEntrar(erro)}
-              />
-            )}
             <Tecla
               type="submit"
               cor="laranja"
@@ -89,6 +80,12 @@ export function TelaLogin({ sessao }: { sessao: Pick<Sessao, "entrar"> }) {
             </Tecla>
           </form>
           {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
+          {erro !== null && (
+            <Aviso
+              tipo="alerta"
+              texto={erro === "email" ? EMAIL_INVALIDO : textoDoErroEntrar(erro)}
+            />
+          )}
           <p className="organizador-ajuda">{AJUDA_CONTA}</p>
         </div>
       </Bloco>

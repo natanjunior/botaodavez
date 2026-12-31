@@ -39,6 +39,7 @@ export function textoDoErroEntrar(erro: Exclude<ResultadoEntrar, "ok">): string 
   return ERROS_ENTRAR[erro];
 }
 export const SAIR = "SAIR";
+export const VOLTAR_AOS_JOGOS = "VOLTAR AOS JOGOS";
 export const MESA = "MESA";
 export const JOGO_NAO_EXISTE = "Não achamos esse jogo.";
 
@@ -240,9 +241,6 @@ export const SAIR_DA_CONTA = {
 
 export const COPIAR_CODIGO = "COPIAR CÓDIGO";
 export const BAIXAR_QR_CODE = "BAIXAR QR CODE";
-export const TENTAR_DE_NOVO = "TENTAR DE NOVO";
-
-export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
 
 export const CODIGO_COPIADO = "Código copiado";
 export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";

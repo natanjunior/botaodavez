@@ -26,7 +26,7 @@ import { useIsMobile } from "@/componentes/ui/use-mobile";
 /*
  * Gerado pelo shadcn/ui (`sidebar`, new-york) e ajustado (spec R1 §7.2): sem o cookie
  * `sidebar_state` (a sidebar abre sempre aberta, sem memória) e sem o atalho Ctrl/Cmd+B (a mesa
- * tem os atalhos dela, D-75); o gatilho é um `<button>` sem o `Button` do shadcn; o
+ * não tem atalhos, R2 §6.5); o gatilho é um `<button>` sem o `Button` do shadcn; o
  * `SidebarInset` é `<div>` (a página já tem o `<main>`); o limite do modo largo é o do
  * `useIsMobile` (64rem), e as variantes `md:` do gerado viraram `lg:` (64rem) para casar com ele;
  * sem a variante dark do Tailwind nem as classes do pacote de animação do shadcn; textos em pt-BR.

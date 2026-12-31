@@ -1,7 +1,6 @@
 /**
  * A RODADA na mesa de verdade (CEN-20, 22, 24, 36, 38, 40, 42, 43, 44, 49): os robôs respondem
- * pelo WebSocket como os celulares responderiam, e a mesa joga, para e fecha pelas teclas da tela
- * e pelos atalhos (D-75).
+ * pelo WebSocket como os celulares responderiam, e a mesa joga, para e fecha pelas teclas da tela.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
 import { lerSonda } from "../comum/apoio-jogo.ts";

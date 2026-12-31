@@ -128,8 +128,8 @@ test("CEN-54 · ENCERRAR mostra o FIM DE JOGO na mesa com os tempos e no telão 
 
   await encerrarPelaMesa(page);
 
-  await expect(linha(page, "VITÓRIAS · MELHOR TEMPO", "Ana")).toContainText("0,250");
-  await expect(linha(page, "VITÓRIAS · MELHOR TEMPO", "Pedro")).toContainText("0,300");
+  await expect(linha(page, "PLACAR", "Ana")).toContainText("0,250");
+  await expect(linha(page, "PLACAR", "Pedro")).toContainText("0,300");
   await expect(lista(page, "MELHOR TEMPO DA NOITE")).toContainText("0,250");
 
   await expect(telao.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();

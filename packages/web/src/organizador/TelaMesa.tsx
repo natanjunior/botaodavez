@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
@@ -53,6 +54,7 @@ type PropsMesa = {
  * e o `listaRef` dos JOGADORES moram aqui: a RODADA usa os mesmos (JOGAR SEM, TROCAR JOGADORES).
  */
 export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsMesa) {
+  const navegar = useNavigate();
   const apiJogos = useMemo(() => api ?? criarApiJogos({ sessao }), [api, sessao]);
   const conexao = useConexaoDaMesa({
     codigo,
@@ -107,6 +109,8 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
           conectada,
         })
       : null;
+
+  const voltar = () => void navegar({ to: "/mesa" });
 
   switch (situacao) {
     case "conectando":
@@ -171,7 +175,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
 
   let conteudo: ReactNode = null;
   if (retrato?.tipo === "fim") {
-    conteudo = <ModuloFimMesa retrato={retrato} />;
+    conteudo = <ModuloFimMesa retrato={retrato} aoVoltar={voltar} />;
   } else if (retrato?.tipo === "jogo" && vista !== null) {
     const pilha = isMobile ? null : <div className="mesa-avisos">{avisos}</div>;
     const colunaJogo = (

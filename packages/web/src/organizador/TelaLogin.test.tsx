@@ -126,16 +126,3 @@ test("o formulário do login tem noValidate", () => {
   montar(async () => "ok");
   expect(screen.getByLabelText("E-MAIL").closest("form")?.noValidate).toBe(true);
 });
-
-test("DO-25 · erro entre a senha e ENTRAR, e-mail inválido marca o campo", async () => {
-  montar(async () => "ok");
-  const usuario = await preencher("sem-arroba", "segredo");
-  await usuario.click(tecla());
-  const erro = screen.getByText("Confere o e-mail: falta o @ ou o final.", {
-    selector: ".aviso-texto",
-  });
-  const senha = screen.getByLabelText("SENHA");
-  expect(senha.compareDocumentPosition(erro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(erro.compareDocumentPosition(tecla()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByLabelText("E-MAIL").getAttribute("aria-invalid")).toBe("true");
-});
