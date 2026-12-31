@@ -143,31 +143,34 @@ test("Carregando… antes do primeiro retrato", async () => {
   expect(rack()).toBeNull();
 });
 
-test("jogo apagado e inexistente sem VOLTAR AOS JOGOS", async () => {
-  const { ws } = await montar();
+test("jogo apagado diz e volta aos jogos", async () => {
+  const { ws, history } = await montar();
   receber(ws, envelope());
   act(() => ws.fecharDoServidor(4410));
   const aviso = (await screen.findByText("Esse jogo foi apagado.", AVISO)).closest(".aviso");
   expect(aviso).not.toBeNull();
   expect(rack()).toBeNull();
-  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
+  act(() => screen.getByRole("button", { name: "VOLTAR AOS JOGOS" }).click());
+  await waitFor(() => expect(history.location.pathname).toBe("/mesa"));
 });
 
-test("Não achamos esse jogo. no 4404", async () => {
+test("Não achamos esse jogo. no 4404, com VOLTAR AOS JOGOS", async () => {
   const { ws } = await montar();
   act(() => ws.fecharDoServidor(4404));
   expect(await screen.findByText("Não achamos esse jogo.", AVISO)).toBeDefined();
-  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
+  expect(screen.getByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeDefined();
 });
 
-test("O-12 · 4400 mostra Algo deu errado com RECARREGAR", async () => {
+test("4400 mostra Algo deu errado com VOLTAR AOS JOGOS", async () => {
   const { ws } = await montar();
   act(() => ws.fecharDoServidor(4400));
   const aviso = (await screen.findByText("Algo deu errado. Recarrega a página.", AVISO)).closest(
     ".aviso",
   );
-  expect(within(aviso as HTMLElement).getByRole("button", { name: "RECARREGAR" })).toBeDefined();
-  expect(screen.queryByRole("button", { name: "VOLTAR AOS JOGOS" })).toBeNull();
+  expect(
+    within(aviso as HTMLElement).getByRole("button", { name: "VOLTAR AOS JOGOS" }),
+  ).toBeDefined();
+  expect(screen.queryByRole("button", { name: "RECARREGAR" })).toBeNull();
 });
 
 test("Reconectando… no topo", async () => {

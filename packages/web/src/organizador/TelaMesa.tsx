@@ -8,12 +8,7 @@ import { Tecla } from "../componentes/Tecla.tsx";
 import { useIsMobile } from "../componentes/ui/use-mobile.ts";
 import { TelaAtualizeOApp, TelaSemConexao } from "../conexao/TelaDaConexao.tsx";
 import { chaveDaMesa, dispensarResultado, memoriaDe } from "../jogador/memoriaDaPagina.ts";
-import {
-  ERRO_PROGRAMA,
-  RECARREGAR,
-  RECONECTANDO,
-  SEM_CONEXAO_COMPUTADOR,
-} from "../jogador/textos.ts";
+import { ERRO_PROGRAMA, RECONECTANDO, SEM_CONEXAO_COMPUTADOR } from "../jogador/textos.ts";
 import { type ApiJogos, criarApiJogos } from "./api.ts";
 import { BlocoJogadores } from "./BlocoJogadores.tsx";
 import { BlocoJogo } from "./BlocoJogo.tsx";
@@ -31,6 +26,7 @@ import {
   JOGO_NAO_EXISTE,
   MESA,
   SAIR,
+  VOLTAR_AOS_JOGOS,
 } from "./textos.ts";
 import { useConexaoDaMesa } from "./useConexaoDaMesa.ts";
 import { useEscalacao } from "./useEscalacao.ts";
@@ -111,6 +107,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
       : null;
 
   const voltar = () => void navegar({ to: "/mesa" });
+  const teclaVoltar = <Tecla onClick={voltar}>{VOLTAR_AOS_JOGOS}</Tecla>;
 
   switch (situacao) {
     case "conectando":
@@ -137,21 +134,13 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
       }
       return <DisplayLista rotulo={MESA} itens={[]} vazio="" carregando />;
     case "naoExiste":
-      // Sem VOLTAR AOS JOGOS: a sidebar ao lado (ou o gatilho dela) faz o papel.
-      return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} />;
+      return <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} acao={teclaVoltar} />;
     case "apagado":
       // O servidor também fecha com 4410 quando o cérebro do jogo é desligado sem o jogo ter
       // sido apagado; até a E7, a mesa diz "apagado" nesse caso raro (spec §6.4).
-      return <Aviso tipo="alerta" texto={JOGO_APAGADO} />;
+      return <Aviso tipo="alerta" texto={JOGO_APAGADO} acao={teclaVoltar} />;
     case "erroPrograma":
-      // 4400 (D-97a, O-12): o mesmo "Algo deu errado" do celular, com RECARREGAR.
-      return (
-        <Aviso
-          tipo="alerta"
-          texto={ERRO_PROGRAMA}
-          acao={<Tecla onClick={() => window.location.reload()}>{RECARREGAR}</Tecla>}
-        />
-      );
+      return <Aviso tipo="alerta" texto={ERRO_PROGRAMA} acao={teclaVoltar} />;
   }
 
   const avisos: ReactNode[] = [];
