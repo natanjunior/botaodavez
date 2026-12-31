@@ -959,6 +959,19 @@ test("VOLTAR na tela de trocar volta ao jogo sem mandar nada", async () => {
   expect(ws.enviadas).toHaveLength(enviadas);
 });
 
+test("TROCAR de novo na tela de trocar só fecha o painel, e o SALVAR continua esperando", async () => {
+  const { ws, usuario } = await noJogo();
+  await pedirNome(usuario, "Aninha");
+  await abrirTrocar(usuario);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Menu de Ana" })),
+  );
+  expect(screen.getByRole<HTMLInputElement>("textbox", { name: "NOME" }).value).toBe("Aninha");
+  receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
+  expect(formulario()).toBeNull();
+});
+
 test("a rodada toma o lugar da tela de trocar, que não volta depois", async () => {
   const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
   await abrirTrocar(usuario);

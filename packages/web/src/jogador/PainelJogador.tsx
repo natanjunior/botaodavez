@@ -36,8 +36,8 @@ const AVATAR_PAINEL = 52;
 /**
  * O painel lateral do avatar (D-99a, D-102a): entra pela direita, cobre ~80% da largura e some
  * inteiro ao fechar (✕, Esc, véu). Mora num pedaço preguiçoso (`carregarPainel`), com o CSS dele.
- * Não edita nada e não fecha sozinho quando a rodada começa (spec R2 §5.7); as janelas "Sair do
- * jogo?" e Sobre, abertas aqui dentro, fecham junto com ele.
+ * Não edita nada e não fecha sozinho quando a rodada começa (spec R2 §5.7); a janela "Sair do
+ * jogo?" fecha junto com ele. SOBRE fecha o painel e abre o Sobre sobre o jogo (spec R2 §5.8).
  */
 export function PainelJogador({
   aberto,
@@ -50,6 +50,7 @@ export function PainelJogador({
   setMudo,
   jogo,
   aoTrocarNome,
+  trocandoNome = false,
   refAvatar,
 }: {
   aberto: boolean;
@@ -62,12 +63,14 @@ export function PainelJogador({
   setMudo(mudo: boolean): void;
   jogo: Pick<Jogo, "enviar">;
   aoTrocarNome(): void;
+  /** A tela de trocar já está aberta: tocar de novo só fecha o painel. */
+  trocandoNome?: boolean;
   refAvatar: RefObject<HTMLButtonElement | null>;
 }) {
   const [saindo, setSaindo] = useState(false);
   const [sobre, setSobre] = useState(false);
-  /** Fechando para a tela de trocar: o foco é do campo dela, e não volta ao avatar. */
-  const trocando = useRef(false);
+  /** Fechando para a tela de trocar ou para o Sobre: o foco é deles, e não volta ao avatar. */
+  const semFoco = useRef(false);
   const titulo = useRef<HTMLHeadingElement>(null);
 
   const minhaRodada = momento === "minhaRodada";
@@ -75,14 +78,13 @@ export function PainelJogador({
   const motivoTrocar = rodadaEmAndamento ? TROCAR_DEPOIS : undefined;
   const motivoSair = semServidor ? SEM_CONEXAO_SERVIDOR : undefined;
 
-  // Fechado, as janelas não voltam ao reabrir.
+  // Fechado, a janela do SAIR não volta ao reabrir.
   useEffect(() => {
     if (aberto) {
-      trocando.current = false;
+      semFoco.current = false;
       return;
     }
     setSaindo(false);
-    setSobre(false);
   }, [aberto]);
   // Na minha rodada não há SAIR; sem conexão o `sair` se perderia.
   useEffect(() => {
@@ -90,85 +92,94 @@ export function PainelJogador({
   }, [minhaRodada, motivoSair]);
 
   return (
-    <Sheet
-      open={aberto}
-      onOpenChange={(abrir) => {
-        if (!abrir) aoFechar();
-      }}
-    >
-      <SheetContent
-        side="right"
-        showCloseButton={false}
-        aria-describedby={undefined}
-        className="painel-jogador w-[80%] gap-4"
-        onOpenAutoFocus={(evento) => {
-          // o Radix focaria o primeiro focável (o ✕)
-          evento.preventDefault();
-          titulo.current?.focus();
-        }}
-        onCloseAutoFocus={(evento) => {
-          evento.preventDefault();
-          if (!trocando.current) refAvatar.current?.focus();
+    <>
+      <Sheet
+        open={aberto}
+        onOpenChange={(abrir) => {
+          if (!abrir) aoFechar();
         }}
       >
-        <div className="painel-jogador-topo">
-          <Avatar dados={eu.avatar} tamanho={AVATAR_PAINEL} />
-          <SheetTitle ref={titulo} tabIndex={-1} className="painel-jogador-nome">
-            {eu.nome}
-          </SheetTitle>
-          <SheetClose className="painel-jogador-fechar" aria-label={FECHAR_MENU}>
-            <XIcon className="size-6" aria-hidden />
-          </SheetClose>
-        </div>
-        <div className="painel-jogador-som">
-          <span className="rotulo-impresso">{SOM}</span>
-          <AcaoEstado
-            ligado={!mudo}
-            acoes={ACOES_SOM}
-            estados={ESTADOS_SOM}
-            onMudar={(ligado) => setMudo(!ligado)}
-          />
-        </div>
-        <div className="painel-jogador-teclas">
-          {/* o motivo fica embaixo de cada tecla */}
-          <div>
-            <Tecla
-              cor="cinzaClara"
-              motivo={motivoTrocar}
-              onClick={() => {
-                trocando.current = true;
-                aoTrocarNome();
-              }}
-            >
-              {TROCAR_NOME}
-            </Tecla>
+        <SheetContent
+          side="right"
+          showCloseButton={false}
+          aria-describedby={undefined}
+          className="painel-jogador w-[80%] gap-4"
+          onOpenAutoFocus={(evento) => {
+            // o Radix focaria o primeiro focável (o ✕)
+            evento.preventDefault();
+            titulo.current?.focus();
+          }}
+          onCloseAutoFocus={(evento) => {
+            evento.preventDefault();
+            if (!semFoco.current) refAvatar.current?.focus();
+          }}
+        >
+          <div className="painel-jogador-topo">
+            <Avatar dados={eu.avatar} tamanho={AVATAR_PAINEL} />
+            <SheetTitle ref={titulo} tabIndex={-1} className="painel-jogador-nome">
+              {eu.nome}
+            </SheetTitle>
+            <SheetClose className="painel-jogador-fechar" aria-label={FECHAR_MENU}>
+              <XIcon className="size-6" aria-hidden />
+            </SheetClose>
           </div>
-          {/* nunca na escalação nem na rodada (D-86) */}
-          {momento === "livre" && <TeclaInstalar />}
-          <div>
-            <Tecla cor="superficie" onClick={() => setSobre(true)}>
-              {SOBRE}
-            </Tecla>
+          <div className="painel-jogador-som">
+            <span className="rotulo-impresso">{SOM}</span>
+            <AcaoEstado
+              ligado={!mudo}
+              acoes={ACOES_SOM}
+              estados={ESTADOS_SOM}
+              onMudar={(ligado) => setMudo(!ligado)}
+            />
           </div>
-          {/* na minha rodada não há como sair, como na `main` */}
-          {!minhaRodada && (
-            <div className="painel-jogador-sair">
-              <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
-                {SAIR_DO_JOGO}
+          <div className="painel-jogador-teclas">
+            {/* o motivo fica embaixo de cada tecla */}
+            <div>
+              <Tecla
+                cor="cinzaClara"
+                motivo={motivoTrocar}
+                onClick={() => {
+                  semFoco.current = !trocandoNome;
+                  aoTrocarNome();
+                }}
+              >
+                {TROCAR_NOME}
               </Tecla>
             </div>
-          )}
-        </div>
-      </SheetContent>
-      <Sobre aberto={aberto && sobre} onFechar={() => setSobre(false)} />
-      <Confirmacao
-        aberta={aberto && saindo && motivoSair === undefined}
-        onFechar={() => setSaindo(false)}
-        titulo={SAIR_JOGO.titulo}
-        consequencia={SAIR_JOGO.consequencia}
-        textoConfirmar={SAIR_JOGO.confirmar}
-        onConfirmar={() => jogo.enviar({ tipo: "sair" })}
-      />
-    </Sheet>
+            {/* nunca na escalação nem na rodada (D-86) */}
+            {momento === "livre" && <TeclaInstalar />}
+            <div>
+              <Tecla
+                cor="superficie"
+                onClick={() => {
+                  semFoco.current = true;
+                  setSobre(true);
+                  aoFechar();
+                }}
+              >
+                {SOBRE}
+              </Tecla>
+            </div>
+            {/* na minha rodada não há como sair, como na `main` */}
+            {!minhaRodada && (
+              <div className="painel-jogador-sair">
+                <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
+                  {SAIR_DO_JOGO}
+                </Tecla>
+              </div>
+            )}
+          </div>
+        </SheetContent>
+        <Confirmacao
+          aberta={aberto && saindo && motivoSair === undefined}
+          onFechar={() => setSaindo(false)}
+          titulo={SAIR_JOGO.titulo}
+          consequencia={SAIR_JOGO.consequencia}
+          textoConfirmar={SAIR_JOGO.confirmar}
+          onConfirmar={() => jogo.enviar({ tipo: "sair" })}
+        />
+      </Sheet>
+      <Sobre aberto={sobre} onFechar={() => setSobre(false)} voltarA={refAvatar} />
+    </>
   );
 }

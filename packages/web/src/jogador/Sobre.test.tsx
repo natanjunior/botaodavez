@@ -6,7 +6,7 @@ import { Sobre } from "./Sobre.tsx";
 
 test("título, quem criou e o crédito com os links; FECHAR fecha", async () => {
   const onFechar = vi.fn();
-  render(<Sobre aberto onFechar={onFechar} />);
+  render(<Sobre aberto onFechar={onFechar} voltarA={{ current: null }} />);
   const janela = screen.getByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" });
   const paragrafos = [...janela.querySelectorAll("p")].map((p) => p.textContent);
   expect(paragrafos).toEqual([
@@ -21,6 +21,6 @@ test("título, quem criou e o crédito com os links; FECHAR fecha", async () => 
 });
 
 test("fechado, não desenha nada", () => {
-  render(<Sobre aberto={false} onFechar={vi.fn()} />);
+  render(<Sobre aberto={false} onFechar={vi.fn()} voltarA={{ current: null }} />);
   expect(screen.queryByRole("dialog")).toBeNull();
 });

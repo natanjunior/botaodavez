@@ -1,5 +1,5 @@
 import { Dialog } from "radix-ui";
-import { useRef } from "react";
+import type { RefObject } from "react";
 import { CREDITOS } from "../componentes/avatar/estilos.ts";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { FECHAR, SOBRE_TITULO } from "./textos.ts";
@@ -18,10 +18,18 @@ function Link({ href, children }: { href: string; children: string }) {
 
 /**
  * O Sobre (spec R2 §5.8): a janela da `Confirmacao` sem pergunta, por isso um `Dialog` (o toque no
- * véu também fecha). Sem `Trigger`, o foco volta a quem abriu por aqui.
+ * véu também fecha). Abre sobre o jogo, com o painel já fechado: sem `Trigger`, o foco vai para
+ * `voltarA` (a tecla do avatar).
  */
-export function Sobre({ aberto, onFechar }: { aberto: boolean; onFechar(): void }) {
-  const origem = useRef<Element | null>(null);
+export function Sobre({
+  aberto,
+  onFechar,
+  voltarA,
+}: {
+  aberto: boolean;
+  onFechar(): void;
+  voltarA: RefObject<HTMLElement | null>;
+}) {
   return (
     <Dialog.Root open={aberto} onOpenChange={(abrir) => !abrir && onFechar()}>
       <Dialog.Portal>
@@ -29,12 +37,9 @@ export function Sobre({ aberto, onFechar }: { aberto: boolean; onFechar(): void 
           <Dialog.Content
             className="bloco janela sobre"
             aria-describedby={undefined}
-            onOpenAutoFocus={() => {
-              origem.current = document.activeElement;
-            }}
             onCloseAutoFocus={(evento) => {
               evento.preventDefault();
-              if (origem.current instanceof HTMLElement) origem.current.focus();
+              voltarA.current?.focus();
             }}
           >
             <Dialog.Title className="bloco-titulo sobre-titulo">{SOBRE_TITULO}</Dialog.Title>

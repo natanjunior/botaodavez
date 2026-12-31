@@ -226,8 +226,10 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   }, [focarAvatar]);
 
   function abrirTrocarNome() {
-    telaEsperando.current = false;
     setPainelAberto(false);
+    // já aberta: um SALVAR esperando o retrato continua valendo
+    if (trocarNomeAberto) return;
+    telaEsperando.current = false;
     setTrocarNomeAberto(true);
   }
 
@@ -462,6 +464,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
           setMudo={setMudo}
           jogo={jogo}
           aoTrocarNome={abrirTrocarNome}
+          trocandoNome={trocarNomeAberto}
           refAvatar={refAvatar}
         />
       )}

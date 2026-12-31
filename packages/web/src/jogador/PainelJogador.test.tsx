@@ -209,21 +209,16 @@ test("não mostra o código do jogo nem a frase do iPhone", () => {
   expect(screen.queryByText(/modo silencioso/)).toBeNull();
 });
 
-test("SOBRE é tecla de superfície, abre o modal e FECHAR devolve o foco a ela", async () => {
+test("SOBRE é tecla de superfície, fecha o painel e abre o modal sobre o jogo", async () => {
   const p = montar();
   expect(tecla("SOBRE").classList.contains("tecla-superficie")).toBe(true);
   await p.usuario.click(tecla("SOBRE"));
+  expect(p.aoFechar).toHaveBeenCalledTimes(1);
+  act(() => p.mudar({ aberto: false }));
+  // o painel sai e o Sobre fica
+  await waitFor(() => expect(document.querySelector(".painel-jogador")).toBeNull());
   expect(screen.getByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).not.toBeNull();
   await p.usuario.click(tecla("FECHAR"));
-  expect(screen.queryByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).toBeNull();
-  await waitFor(() => expect(document.activeElement).toBe(tecla("SOBRE")));
-  expect(p.aoFechar).not.toHaveBeenCalled();
-});
-
-test("o Sobre fecha junto com o painel e não volta ao reabrir", async () => {
-  const p = montar();
-  await p.usuario.click(tecla("SOBRE"));
-  act(() => p.mudar({ aberto: false }));
-  p.mudar({ aberto: true });
-  expect(screen.queryByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(document.activeElement).toBe(p.refAvatar.current));
 });
