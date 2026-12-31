@@ -221,11 +221,12 @@ for (const tamanho of TAMANHOS) {
       await esperarEstado(page, "naoApertou", PRAZO_NAO_APERTOU_MS);
       await conferirBotao(page, "não apertou", referencia);
 
-      // parada: a mesa PARA no verde
+      // parada: a mesa PARA no verde; o botão mostra o que eu fiz, como na main (J-09)
       await mesa.jogar();
       await esperarVerde(page);
       await mesa.parar();
-      await esperarEstado(page, "parada");
+      await expect(painelDoCard(page)).toHaveText("RODADA PARADA");
+      await esperarEstado(page, "naoApertou");
       await conferirBotao(page, "parada", referencia);
       mesa.fechar();
     });
@@ -287,7 +288,9 @@ for (const tamanho of TAMANHOS) {
       await mesa.escalar(["Bia", "Caio"]);
       await esperarEstado(page, "aguarde");
       await mesa.jogar();
-      await esperarEstado(page, "assistindo");
+      // quem assiste segue no AGUARDE: o título é que diz que a rodada começou
+      await expect(page.locator(".card-rodada-titulo")).toHaveText(/^RODADA \d+$/);
+      await esperarEstado(page, "aguarde");
       await conferirBotao(page, "assistindo", referencia);
 
       // escalado durante a rodada que ele assiste: a linha "Você foi escalado para a próxima" no

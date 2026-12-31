@@ -111,12 +111,12 @@ test("CEN-17 · aceito no meio da rodada vira espectador", async ({ browser }) =
   await mesa.aceitar("Zeca");
 
   await expect(zeca.getByRole("heading", { name: "RODADA 1", exact: true })).toBeVisible();
-  // quem assiste: o confronto com uma linha por jogador e o botão apagado em ASSISTINDO, sem
+  // quem assiste: o confronto com uma linha por jogador e o botão apagado em AGUARDE, sem
   // toque (spec R1 §7.4; os RIVAIS saíram, DJ-15)
   await expect(
     zeca.getByRole("list", { name: "Ana × Bia", exact: true }).getByRole("listitem"),
   ).toHaveCount(2);
-  await expect(tecla(zeca, "ASSISTINDO")).toHaveAttribute("aria-disabled", "true");
+  await expect(tecla(zeca, "AGUARDE")).toHaveAttribute("aria-disabled", "true");
   await expect(tecla(zeca, "JÁ!")).toHaveCount(0);
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
   expect(mesa.retrato().rodada?.escalados).not.toContain(mesa.idDe("Zeca"));

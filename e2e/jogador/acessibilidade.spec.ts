@@ -188,7 +188,7 @@ test("CEN-58, 59 · aguardando, recusado, sala, escalado e espectador", async ({
   await expect(
     ana.getByRole("list", { name: "Pedro × Bia", exact: true }).getByRole("listitem"),
   ).toHaveCount(2);
-  await expect(tecla(ana, "ASSISTINDO")).toHaveAttribute("aria-disabled", "true");
+  await expect(tecla(ana, "AGUARDE")).toHaveAttribute("aria-disabled", "true");
   erros.push(...(await axe(ana, "espectador")));
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
 

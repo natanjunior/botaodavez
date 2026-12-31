@@ -76,13 +76,18 @@ test.describe("1366x768", () => {
     await expect(tecla(page, "JOGAR")).not.toHaveAttribute("aria-disabled", "true");
     await tecla(page, "JOGAR").click();
     await semRolar(page, "PARAR", "em andamento");
+    const parar = await caixa(page, "PARAR");
 
     // aguardando quem caiu
     await ana.responder({ tipo: "tempo", ms: 300 });
     await bia.responder({ tipo: "tempo", ms: 400 });
     await caio.cair();
+    await expect(page.getByRole("button", { name: /^FECHAR SEM / })).toBeVisible();
+    await semRolar(page, "PARAR", "aguardando");
+    mesmaCaixa(await caixa(page, "PARAR"), parar, "PARAR no início e aguardando");
     await page.getByRole("button", { name: /^FECHAR SEM / }).click();
     await expect(titulo(page)).toHaveText("ANA VENCEU!");
+    await semRolar(page, "JOGAR OUTRA VEZ", "resultado");
     await ladoALado(page, "JOGAR OUTRA VEZ", "TROCAR JOGADORES", "resultado");
 
     // empate pendente
@@ -92,6 +97,7 @@ test.describe("1366x768", () => {
     await bia.responder({ tipo: "tempo", ms: 300 });
     await caio.responder({ tipo: "naoApertou" });
     await expect(titulo(page)).toHaveText("EMPATE!");
+    await semRolar(page, "DESEMPATAR", "empate");
     await ladoALado(page, "DESEMPATAR", "OS DOIS GANHAM", "empate");
 
     // parada
@@ -99,6 +105,7 @@ test.describe("1366x768", () => {
     await tecla(page, "JOGAR OUTRA VEZ").click();
     await tecla(page, "PARAR").click();
     await expect(titulo(page)).toHaveText("RODADA PARADA");
+    await semRolar(page, "JOGAR OUTRA VEZ", "parada");
     await ladoALado(page, "JOGAR OUTRA VEZ", "TROCAR JOGADORES", "parada");
   });
 

@@ -168,9 +168,7 @@ test("a janela cabe em 320×640, com o campo e as duas teclas", async ({ page })
   await abrir(page);
   await page.locator("#montagem").getByRole("button", { name: "APAGAR JOGO" }).click();
   const janela = page.getByRole("alertdialog");
-  await expect(janela).toContainText(
-    "O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer",
-  );
+  await expect(janela).toContainText("Isso apaga as 40 rodadas para sempre");
   const medida = await janela.evaluate((el) => {
     const { left, right, top, bottom } = el.getBoundingClientRect();
     return { left, right, top, bottom, sobra: el.scrollWidth - el.clientWidth };
@@ -201,7 +199,7 @@ test("letra do sistema em 200%: nada vaza do vidro nem da linha", async ({ page 
   await page.addStyleTag({ content: "html { font-size: 32px }" });
   const cortadas = await page
     .locator("#montagem")
-    .locator(".linha-acao, .display-vidro, .linha-teclas, .tecla")
+    .locator(".linha-acao, .display-vidro, .linha-teclas, .tecla, .acao-estado, .acao-etiqueta")
     .evaluateAll((els) =>
       els
         .filter((el) => el.scrollWidth > el.clientWidth + 1)
@@ -255,7 +253,7 @@ test("CEN-19 · tirar do jogo some com a linha, e o foco continua na lista", asy
   await page.getByRole("alertdialog").getByRole("button", { name: "TIRAR" }).click();
   await expect(lista.getByRole("listitem")).toHaveCount(antes - 1);
   // A primeira tecla da lista que sobrou.
-  await expect(lista.getByRole("button", { name: "ESCALAR Pedro", exact: true })).toBeFocused();
+  await expect(lista.getByRole("button", { name: "REMOVER Pedro", exact: true })).toBeFocused();
 });
 
 test("sem erro de acessibilidade com a janela aberta", async ({ page }) => {
