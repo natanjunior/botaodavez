@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNaMesa, semRodada } from "../aparelho/momento.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
@@ -86,15 +86,9 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   }, [codigo, rodadaId]);
   const redesenhar = useCallback(() => setVersao((v) => v + 1), []);
   const isMobile = useIsMobile();
-  const faixa = useRef<HTMLDivElement>(null);
-  // Na faixa de uma linha (abaixo de 64rem), o texto inteiro dos avisos fica no `title`.
-  useLayoutEffect(() => {
-    const el = faixa.current;
-    if (el !== null) el.title = el.textContent ?? "";
-  });
-
-  // A mesa só desenha o rack com a conexão aberta ou reconectando. O "visto por último" não precisa de relógio próprio: cada retrato redesenha. A trava
-  // da rodada passa sem retrato novo, e quem agenda o redesenho é o `BlocoRodada`.
+  // A mesa só desenha o rack com a conexão aberta ou reconectando. O "visto por último" não precisa
+  // de relógio próprio: cada retrato redesenha. A trava da rodada passa sem retrato novo, e quem
+  // agenda o redesenho é o `BlocoRodada`.
   const noRack = situacao === "aberta" || situacao === "reconectando";
   const vista =
     noRack && retrato?.tipo === "jogo"
@@ -166,10 +160,8 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   if (retrato?.tipo === "fim") {
     conteudo = <ModuloFimMesa retrato={retrato} aoVoltar={voltar} />;
   } else if (retrato?.tipo === "jogo" && vista !== null) {
-    const pilha = isMobile ? null : <div className="mesa-avisos">{avisos}</div>;
     const colunaJogo = (
       <div key="jogo" className="mesa-coluna-jogo">
-        {pilha}
         <BlocoJogo
           retrato={retrato}
           api={apiJogos}
@@ -212,17 +204,6 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
       <div className="mesa">
         {isMobile ? [colunaPrincipal, colunaJogo] : [colunaJogo, colunaPrincipal]}
       </div>
-    );
-    // Com a mesa na tela, os avisos moram no topo da coluna JOGO (ou na faixa reservada).
-    return (
-      <>
-        {isMobile && (
-          <div ref={faixa} className="mesa-faixa">
-            {avisos}
-          </div>
-        )}
-        {conteudo}
-      </>
     );
   }
 

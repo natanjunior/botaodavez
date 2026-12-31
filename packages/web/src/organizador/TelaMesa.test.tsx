@@ -179,20 +179,12 @@ test("Reconectando… no topo", async () => {
   expect(screen.queryByText("Reconectando…", AVISO)).toBeNull();
   act(() => ws.fecharDoServidor(1006));
   const aviso = await screen.findByText("Reconectando…", AVISO);
-  // no topo da coluna JOGO: a coluna principal (RODADA) não se mexe
-  expect(rack()).not.toBeNull();
-  expect(aviso.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
-});
-
-test("os avisos de gravação e reconectando ficam dentro da coluna JOGO", async () => {
-  const { ws } = await montar();
-  receber(ws, envelope(retratoJogo(), "atrasada"));
-  const gravacao = screen.getByText("O jogo continua, mas a gravação está atrasada.", AVISO);
-  expect(gravacao.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
-  act(() => ws.fecharDoServidor(1006));
-  const reconectando = await screen.findByText("Reconectando…", AVISO);
-  expect(reconectando.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
-  expect(document.querySelector(".mesa-coluna-principal .aviso")).toBeNull();
+  // no topo: antes do rack, que continua na tela com o último retrato
+  const rackAtual = rack();
+  expect(rackAtual).not.toBeNull();
+  expect(
+    aviso.compareDocumentPosition(rackAtual as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
 });
 
 test("avisos de gravação atrasada e falhou, e somem com ok", async () => {
@@ -324,8 +316,8 @@ test("a mesa não mostra o aviso com rodada em andamento", async () => {
   const { ws } = await montar();
   receber(ws, envelope());
   const aviso = screen.getByText(versaoNova, AVISO);
-  // no topo da coluna JOGO
-  expect(aviso.closest(".mesa-coluna-jogo")).toBe(colunaJogo());
+  // no topo da página, fora das colunas
+  expect(aviso.closest(".mesa")).toBeNull();
   const rodada = {
     id: "r1",
     numero: 1,

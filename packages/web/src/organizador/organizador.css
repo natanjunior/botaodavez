@@ -1,9 +1,8 @@
 /*
  * A página do organizador (R1 §7.5, R2 §6.3): a sidebar e, ao lado, o conteúdo na largura toda.
- * A mesa é uma grade de duas colunas acima de 64rem: a coluna JOGO (~26rem, com os avisos no
- * topo, o JOGO e o PLACAR) e a principal (RODADA, PEDIDOS, JOGADORES). Abaixo de 64rem, uma coluna
- * com a principal antes, e os avisos numa faixa de uma linha reservada acima. Só arranjo, no passo
- * de 8 px; a cor é das peças.
+ * A mesa é uma grade de duas colunas acima de 64rem: a coluna JOGO (~26rem, com o JOGO e o
+ * PLACAR) e a principal (RODADA, PEDIDOS, JOGADORES). Abaixo de 64rem, uma coluna com a principal
+ * antes. Os avisos ficam no topo da página. Só arranjo, no passo de 8 px; a cor é das peças.
  */
 .organizador {
   display: block;
@@ -39,7 +38,7 @@
   font-weight: 600;
   line-height: 1.2;
 }
-/* A mesa: avisos e as duas colunas. */
+/* A mesa: as duas colunas. */
 .mesa {
   display: flex;
   flex-direction: column;
@@ -47,33 +46,11 @@
   min-width: 0;
 }
 .mesa-coluna-jogo,
-.mesa-coluna-principal,
-.mesa-avisos {
+.mesa-coluna-principal {
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-}
-.mesa-avisos:empty {
-  display: none;
-}
-/* Abaixo de 64rem: uma linha reservada, o texto cortado e inteiro no `title` e no leitor. */
-.mesa-faixa {
-  display: flex;
-  gap: 0.5rem;
-  height: 3rem;
-  min-width: 0;
-  overflow: hidden;
-}
-.mesa-faixa > * {
-  flex: 1 1 0;
-  min-width: 0;
-  white-space: nowrap;
-}
-.mesa-faixa .aviso-texto {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* Complementar ao `(max-width: 64rem)` do `useIsMobile`: em 1024 px vale só o modo estreito. */
 @media (width > 64rem) {

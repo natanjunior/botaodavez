@@ -1,11 +1,9 @@
 /**
  * As teclas da RODADA da mesa (spec R2 §6.5): o JOGAR sozinho na largura toda, o motivo colado
- * embaixo, e nada de a página rolar enquanto se escala. Os dois avisos ficam em testes separados,
- * cada um com a sua página, para não somar dois `routeWebSocket` sobre o mesmo `/ws/`.
+ * embaixo, e nada de a página rolar enquanto se escala.
  */
 import { expect, type Page } from "@playwright/test";
 import { entrarPelaMesa, jogarCom, linhaDoJogador, mesaNova, test } from "../comum/apoio-mesa.ts";
-import { controlarRede } from "../comum/rede.ts";
 import type { Robo } from "../comum/robo.ts";
 import { tecla, titulo } from "../comum/seletores.ts";
 
@@ -107,44 +105,6 @@ test.describe("1366x768", () => {
     await expect(titulo(page)).toHaveText("RODADA PARADA");
     await semRolar(page, "JOGAR OUTRA VEZ", "parada");
     await ladoALado(page, "JOGAR OUTRA VEZ", "TROCAR JOGADORES", "parada");
-  });
-
-  test("1366x768 · aviso de gravação não empurra as teclas", async ({ page }) => {
-    let atrasada = false;
-    await page.routeWebSocket(/\/ws\//, (pagina) => {
-      const servidor = pagina.connectToServer();
-      servidor.onMessage((mensagem) => {
-        if (typeof mensagem !== "string" || !atrasada) return pagina.send(mensagem);
-        const envelope = JSON.parse(mensagem) as { tipo: string; gravacao?: unknown };
-        if (envelope.tipo === "retrato") envelope.gravacao = "atrasada";
-        pagina.send(JSON.stringify(envelope));
-      });
-      pagina.onMessage((mensagem) => servidor.send(mensagem));
-    });
-    const codigo = await mesaNova(page);
-    await entrarPelaMesa(page, codigo, "Ana");
-    await entrarPelaMesa(page, codigo, "Bia");
-    const base = await caixa(page, "JOGAR");
-
-    atrasada = true;
-    // um retrato novo, já com a gravação atrasada
-    await tecla(page, "ESCALAR Ana").click();
-    await expect(page.locator(".mesa-avisos .aviso-texto")).toBeVisible();
-    mesmaCaixa(await caixa(page, "JOGAR"), base, "gravação atrasada");
-  });
-
-  test("1366x768 · reconectando não empurra as teclas", async ({ page }) => {
-    const rede = await controlarRede(page);
-    const codigo = await mesaNova(page);
-    await entrarPelaMesa(page, codigo, "Ana");
-    await entrarPelaMesa(page, codigo, "Bia");
-    await jogarCom(page, ["Ana", "Bia"]);
-    const base = await caixa(page, "PARAR");
-
-    await rede.cair();
-    await expect(page.locator(".mesa-avisos .aviso-texto").first()).toBeVisible();
-    mesmaCaixa(await caixa(page, "PARAR"), base, "reconectando");
-    await rede.voltar();
   });
 
   test("N10 · TROCAR JOGADORES leva o foco a JOGADORES e mantém a escalação", async ({ page }) => {
