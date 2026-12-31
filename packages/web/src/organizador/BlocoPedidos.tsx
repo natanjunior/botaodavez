@@ -13,6 +13,7 @@ import {
   RECUSAR,
 } from "./textos.ts";
 import "./bloco-jogadores.css";
+import "./lista.css";
 
 /**
  * Quem pediu agora: os ids que não estavam no retrato anterior. O primeiro retrato (abrir ou

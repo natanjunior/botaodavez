@@ -29,6 +29,7 @@ import {
   textoDoErroApi,
 } from "./textos.ts";
 import "../componentes/Bloco.css";
+import "./lista.css";
 import "./tela-jogos.css";
 
 /** Abertos primeiro, encerrados depois; dentro de cada grupo, a ordem do servidor. */

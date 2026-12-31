@@ -18,12 +18,6 @@ export function vistoPorUltimo(ms: number, agora: number): string {
   return `visto por último em ${dia} às ${hora}`;
 }
 
-/** "Nenhuma rodada" · "1 rodada" · "12 rodadas". */
-export function rodadasDoJogo(n: number): string {
-  if (n === 0) return "Nenhuma rodada";
-  return n === 1 ? "1 rodada" : `${n} rodadas`;
-}
-
 /** "Ana" · "Ana e Pedro" · "Ana, Pedro e Bia". */
 export function juntarNomes(nomes: readonly string[]): string {
   if (nomes.length <= 1) return nomes[0] ?? "";

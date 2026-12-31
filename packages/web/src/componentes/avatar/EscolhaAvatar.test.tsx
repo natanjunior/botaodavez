@@ -104,3 +104,10 @@ test("sortear avisa o leitor de tela, também na segunda vez", async () => {
   expect(aviso.textContent?.trim()).toBe("Novo avatar sorteado");
   expect(aviso.textContent).not.toBe(primeiro);
 });
+
+test("o desenho mede 44 px, para os cantos não serem cortados em 360 px", () => {
+  montar("Pipoca");
+  for (const radio of screen.getAllByRole("radio")) {
+    expect(radio.querySelector<HTMLElement>(".avatar")?.style.width).toBe("44px");
+  }
+});

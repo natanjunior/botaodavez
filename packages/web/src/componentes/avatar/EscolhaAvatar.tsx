@@ -50,7 +50,7 @@ export function EscolhaAvatar({
                 className={classesTecla({ cor: "cinzaClara", pressionada: escolhido })}
               >
                 <TampaTecla>
-                  <Avatar dados={{ estilo, semente }} tamanho={46} />
+                  <Avatar dados={{ estilo, semente }} tamanho={44} />
                   {escolhido && (
                     <span className="avatar-visto">
                       <Icone nome="certo" tamanho={16} />

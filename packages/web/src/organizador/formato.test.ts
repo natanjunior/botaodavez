@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { juntarNomes, rodadasDoJogo, vistoPorUltimo } from "./formato.ts";
+import { juntarNomes, vistoPorUltimo } from "./formato.ts";
 
 test("D-77 · visto por último no mesmo dia", () => {
   const ms = new Date(2026, 11, 24, 21, 40).getTime();
@@ -17,12 +17,6 @@ test("D-77 · visto por último em outro dia", () => {
   expect(vistoPorUltimo(new Date(2027, 0, 2, 9, 0).getTime(), janeiro)).toBe(
     "visto por último em 02/01 às 09:00",
   );
-});
-
-test("rodadas no singular e no plural", () => {
-  expect(rodadasDoJogo(0)).toBe("Nenhuma rodada");
-  expect(rodadasDoJogo(1)).toBe("1 rodada");
-  expect(rodadasDoJogo(12)).toBe("12 rodadas");
 });
 
 test("juntarNomes com um, dois e três", () => {

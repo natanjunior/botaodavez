@@ -138,7 +138,7 @@ export function Entradas() {
             rotulo="Nome ou código do jogo"
             defaultValue="Natal 2026"
             autoComplete="off"
-            ajuda="O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer."
+            ajuda="Isso apaga as 40 rodadas para sempre."
           />
           <CampoTexto rotulo="Travado" defaultValue="Aninha" disabled />
           <CampoTexto rotulo="E-mail" tipo="email" placeholder="voce@exemplo.com" />

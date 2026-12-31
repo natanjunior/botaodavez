@@ -21,6 +21,7 @@ import {
 } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-jogadores.css";
+import "./lista.css";
 
 /**
  * JOGADORES (CEN-18, 19, 65, 66): presença com o "visto por último", ESCALAR/REMOVER pelo

@@ -1,6 +1,6 @@
 /*
  * A página do organizador (R1 §7.5, R2 §6.3): a sidebar e, ao lado, o conteúdo na largura toda.
- * A mesa é uma grade de duas colunas a partir de 64rem: a coluna JOGO (~26rem, com os avisos no
+ * A mesa é uma grade de duas colunas acima de 64rem: a coluna JOGO (~26rem, com os avisos no
  * topo, o JOGO e o PLACAR) e a principal (RODADA, PEDIDOS, JOGADORES). Abaixo de 64rem, uma coluna
  * com a principal antes, e os avisos numa faixa de uma linha reservada acima. Só arranjo, no passo
  * de 8 px; a cor é das peças.

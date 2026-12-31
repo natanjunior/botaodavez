@@ -58,6 +58,16 @@ test("rota /mesa/K7M4Q sem sessão mostra o login", async () => {
   expect(screen.queryByText("K7M4Q")).toBeNull();
 });
 
+test("rota /mesa/<código inválido> avisa e VOLTAR AOS JOGOS leva a /mesa", async () => {
+  const com: EstadoSessao = { tipo: "com", email: "organizador@exemplo.com" };
+  trocarSessaoDaPagina({ ...SEM_SESSAO, estado: () => com });
+  const roteador = criarRoteador(createMemoryHistory({ initialEntries: ["/mesa/abc"] }));
+  render(<App roteador={roteador} />);
+  expect(await screen.findByText("Não achamos esse jogo.")).toBeDefined();
+  screen.getByRole("button", { name: "VOLTAR AOS JOGOS" }).click();
+  await waitFor(() => expect(roteador.state.location.pathname).toBe("/mesa"));
+});
+
 test("rota /t/K7M4Q sem segredo mostra o link inválido", async () => {
   abrir("/t/K7M4Q");
   expect(

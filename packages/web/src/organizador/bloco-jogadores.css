@@ -1,13 +1,3 @@
-/* JOGADORES, PEDIDOS e a tela JOGOS: o grupo recebe o foco quando a linha focada some. */
-.organizador-lista {
-  min-width: 0;
-}
-.organizador-lista:focus-visible {
-  border-radius: 2px;
-  outline: 3px solid var(--foco);
-  outline-offset: 3px;
-}
-
 /*
  * JOGADORES numa linha só: na mesa de 1366 px a lista tem menos que os 40rem da `ListaAcoes` e as
  * teclas desciam para baixo do nome. Aqui o par e a lixeira ficam ao lado a partir de 34rem, como

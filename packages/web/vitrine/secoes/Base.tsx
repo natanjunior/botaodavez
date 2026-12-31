@@ -75,7 +75,7 @@ function DemoSidebar() {
       >
         <Sidebar collapsible="none">
           <SidebarHeader>
-            <p className="font-semibold">MEUS JOGOS</p>
+            <p className="font-semibold">Botão da Vez</p>
           </SidebarHeader>
           <SidebarContent>
             <SidebarGroup>

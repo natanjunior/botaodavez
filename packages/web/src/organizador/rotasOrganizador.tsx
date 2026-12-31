@@ -7,12 +7,13 @@ import { normalizarCodigo } from "@bdv/domain";
 import { getRouteApi, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
+import { Tecla } from "../componentes/Tecla.tsx";
 import { criarApiJogos } from "./api.ts";
 import { PaginaOrganizador } from "./PaginaOrganizador.tsx";
 import { sessaoDaPagina } from "./sessaoDaPagina.ts";
 import { TelaJogos } from "./TelaJogos.tsx";
 import { TelaMesa } from "./TelaMesa.tsx";
-import { JOGO_NAO_EXISTE } from "./textos.ts";
+import { JOGO_NAO_EXISTE, VOLTAR_AOS_JOGOS } from "./textos.ts";
 // os utilitários do Tailwind da mesa saem no CSS deste pedaço, não no inicial
 import "./utilitarios.css";
 
@@ -55,7 +56,11 @@ export function RotaMesa() {
   }, [codigo, normalizado, navegar]);
 
   return normalizado === null ? (
-    <Aviso tipo="alerta" texto={JOGO_NAO_EXISTE} />
+    <Aviso
+      tipo="alerta"
+      texto={JOGO_NAO_EXISTE}
+      acao={<Tecla onClick={() => void navegar({ to: "/mesa" })}>{VOLTAR_AOS_JOGOS}</Tecla>}
+    />
   ) : (
     // remonta a cada código: a conexão e o rascunho da mesa são de um jogo só
     <TelaMesa key={normalizado} codigo={normalizado} sessao={sessaoDaPagina()} />
