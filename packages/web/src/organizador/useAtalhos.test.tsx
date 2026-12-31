@@ -47,9 +47,7 @@ function retratoDoDominio(passos: [Ator, Comando][]): RetratoJogo {
     [ORG, { tipo: "aceitar", participacaoId }],
   ]);
   for (const [ator, comando] of [...entrar, ...passos]) {
-    // a resposta chega depois do amarelo e do verde: qualquer tempo passa no anti-trapaça (S-05)
-    const agora = comando.tipo === "responder" ? NOITE + 12_400 : NOITE;
-    const saida = reduzir(estado, ator, comando, agora);
+    const saida = reduzir(estado, ator, comando, NOITE);
     if (!saida.ok) throw new Error(`Recusado: ${JSON.stringify(saida.recusa)}`);
     estado = saida.estado;
   }
