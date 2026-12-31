@@ -12,19 +12,38 @@ const caixas = (pecas: Locator) =>
     }),
   );
 
-test("alternância: a tecla e a chave não mudam de largura nem de altura", async ({ page }) => {
+test("ação + estado: alternar não muda a largura nem a altura", async ({ page }) => {
   await abrir(page);
   const exemplos = page.locator('#entradas [data-amostra="acao"]');
-  const medidas = exemplos.locator('.tecla, [role="switch"]');
+  const medidas = exemplos.locator(".acao-estado, .tecla, .acao-etiqueta");
   for (const largura of [320, 1440]) {
     await page.setViewportSize({ width: largura, height: 800 });
     const antes = (await caixas(medidas)).map(({ width, height }) => ({ width, height }));
-    expect(antes).toHaveLength(2);
+    expect(antes).toHaveLength(6);
     const textos = await medidas.allInnerTexts();
-    for (const tecla of await exemplos.locator("button").all()) await tecla.click();
+    for (const tecla of await exemplos.getByRole("button").all()) await tecla.click();
     expect(await medidas.allInnerTexts()).not.toEqual(textos);
     const depois = (await caixas(medidas)).map(({ width, height }) => ({ width, height }));
     expect(depois, `${largura} px`).toEqual(antes);
+  }
+});
+
+test("ação + estado: a etiqueta fica colada na tecla, com a mesma altura", async ({ page }) => {
+  await abrir(page);
+  for (const largura of [320, 1440]) {
+    await page.setViewportSize({ width: largura, height: 800 });
+    const pares = page.locator("#entradas .acao-estado");
+    const teclas = await caixas(pares.locator(".tecla"));
+    const etiquetas = await caixas(pares.locator(".acao-etiqueta"));
+    expect(teclas.length).toBeGreaterThan(3);
+    for (const [i, tecla] of teclas.entries()) {
+      const etiqueta = etiquetas[i];
+      if (!etiqueta) throw new Error("tecla sem etiqueta");
+      expect(Math.abs(etiqueta.x - (tecla.x + tecla.width))).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(etiqueta.y - tecla.y)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(etiqueta.height - tecla.height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(tecla.height - 56)).toBeLessThanOrEqual(0.5);
+    }
   }
 });
 
@@ -132,7 +151,7 @@ test("letra do sistema em 200% não corta nem vaza em 390 px", async ({ page }) 
   await page.addStyleTag({ content: "html { font-size: 32px }" });
   const cortadas = await page
     .locator("#entradas")
-    .locator(".tecla, .tecla-tampa, .ajuste, .codigo, .bloco")
+    .locator(".tecla, .tecla-tampa, .acao-estado, .acao-etiqueta, .ajuste, .codigo, .bloco")
     .evaluateAll((els) =>
       els
         .filter(

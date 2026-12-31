@@ -300,14 +300,20 @@ test("CEN-58, 59 · painel do avatar aberto sem erro do axe em claro e escuro", 
 
   const painel = await abrirMenu(ana);
   await expect(painel.getByRole("heading", { name: "Ana", exact: true })).toBeVisible();
-  await expect(painel.getByRole("switch", { name: "Som" })).toBeVisible();
-  await expect(noMenu(ana, "TROCAR NOME")).toBeVisible();
+  await expect(noMenu(ana, "DESLIGAR SOM")).toBeVisible();
+  await expect(noMenu(ana, "TROCAR NOME E AVATAR")).toBeVisible();
+  await expect(noMenu(ana, "SOBRE")).toBeVisible();
   await expect(noMenu(ana, "SAIR DO JOGO")).toBeVisible();
   // o painel inteiro à vista: a análise não pega a animação de entrada pela metade
   await expect(painel).toHaveAttribute("data-state", "open");
   await painel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 
   expect(await errosDoAxe(ana, "painel do avatar")).toEqual([]);
+  await noMenu(ana, "SOBRE").click();
+  const sobre = ana.getByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" });
+  await expect(sobre).toBeVisible();
+  await sobre.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  expect(await errosDoAxe(ana, "sobre")).toEqual([]);
   mesa.fechar();
 });
 

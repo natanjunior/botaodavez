@@ -293,18 +293,15 @@ test("CEN-14 · CEN-15 · CEN-16 · CEN-19 · CEN-23 · CEN-63 · CEN-64 · CEN-
 
     // 5. a Ana vira "Aninha" pelo TROCAR NOME: o mesmo jogador, com o nome novo na mesa, no telão
     // e nos outros celulares (CEN-64)
-    const painel = await abrirMenu(ana);
-    await noMenu(ana, "TROCAR NOME").click();
+    await abrirMenu(ana);
+    await noMenu(ana, "TROCAR NOME E AVATAR").click();
     await campoNome(ana).fill("Aninha");
-    await noMenu(ana, "SALVAR").click();
+    await tecla(ana, "SALVAR").click();
     await observador.esperar((r) =>
       r.jogadores.some((j) => j.participacaoId === idAna && j.nome === "Aninha"),
     );
-    // o painel volta ao menu com o nome novo; fechado, a tecla do avatar também o diz
-    await expect(painel.getByRole("heading", { name: "Aninha", exact: true })).toBeVisible();
+    // a tela de trocar volta ao jogo, com o nome novo na tecla do avatar
     await expect(campoNome(ana)).toHaveCount(0);
-    await ana.keyboard.press("Escape");
-    await expect(painel).toHaveCount(0);
     await expect(tecla(ana, "Menu de Aninha")).toBeVisible();
     await expect(linhaDoJogador(mesa, "Aninha")).toBeVisible();
     await expect(linhaDoJogador(mesa, "Ana")).toHaveCount(0);

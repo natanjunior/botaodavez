@@ -7,21 +7,21 @@ import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "../componentes/ui/sheet.tsx";
 import type { Jogo } from "../conexao/useJogo.ts";
+import { Sobre } from "./Sobre.tsx";
 import { TeclaInstalar } from "./TeclaInstalar.tsx";
-import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import {
   ACOES_SOM,
-  DICA_SILENCIOSO_IPHONE,
   ESTADOS_SOM,
   FECHAR_MENU,
-  jogoCodigo,
   SAIR_DO_JOGO,
   SAIR_JOGO,
   SEM_CONEXAO_SERVIDOR,
+  SOBRE,
   SOM,
   TROCAR_DEPOIS,
   TROCAR_NOME,
 } from "./textos.ts";
+import "../componentes/Rotulo.css";
 import "./painel.css";
 
 /**
@@ -31,86 +31,63 @@ import "./painel.css";
  */
 export type MomentoPainel = "livre" | "escalado" | "minhaRodada";
 
-const AVATAR_PAINEL = 56;
+const AVATAR_PAINEL = 52;
 
 /**
  * O painel lateral do avatar (D-99a, D-102a): entra pela direita, cobre ~80% da largura e some
  * inteiro ao fechar (✕, Esc, véu). Mora num pedaço preguiçoso (`carregarPainel`), com o CSS dele.
- * Quem decide abrir e fechar é a `TelaJogo` (ela fecha sozinha quando a minha rodada começa); a
- * janela "Sair do jogo?" aberta aqui dentro fecha junto.
+ * Não edita nada e não fecha sozinho quando a rodada começa (spec R2 §5.7); as janelas "Sair do
+ * jogo?" e Sobre, abertas aqui dentro, fecham junto com ele.
  */
 export function PainelJogador({
   aberto,
   aoFechar,
   eu,
-  codigo,
   momento,
+  rodadaEmAndamento,
   semServidor,
   mudo,
   setMudo,
   jogo,
-  aoPedirRenomear,
+  aoTrocarNome,
   refAvatar,
 }: {
   aberto: boolean;
   aoFechar(): void;
   eu: { nome: string; avatar: DadosAvatar };
-  codigo: string;
   momento: MomentoPainel;
+  rodadaEmAndamento: boolean;
   semServidor: boolean;
   mudo: boolean;
   setMudo(mudo: boolean): void;
-  jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
-  aoPedirRenomear(pedido: PedidoRenomear): void;
+  jogo: Pick<Jogo, "enviar">;
+  aoTrocarNome(): void;
   refAvatar: RefObject<HTMLButtonElement | null>;
 }) {
-  const [formulario, setFormulario] = useState(false);
   const [saindo, setSaindo] = useState(false);
-  /** O `renomear` mandado daqui, esperando o retrato com o nome e o avatar novos. */
-  const [pedido, setPedido] = useState<PedidoRenomear | null>(null);
-  /** O pedido é do formulário aberto: depois de VOLTAR, o retrato dele não fecha o reaberto. */
-  const formularioEsperando = useRef(false);
-  const [focarTrocar, setFocarTrocar] = useState(false);
+  const [sobre, setSobre] = useState(false);
+  /** Fechando para a tela de trocar: o foco é do campo dela, e não volta ao avatar. */
+  const trocando = useRef(false);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const teclaTrocar = useRef<HTMLButtonElement>(null);
 
   const minhaRodada = momento === "minhaRodada";
-  const motivoTrocar = minhaRodada ? TROCAR_DEPOIS : undefined;
+  // como na `main`: com rodada em andamento, mesmo sem mim, a troca fica para depois
+  const motivoTrocar = rodadaEmAndamento ? TROCAR_DEPOIS : undefined;
   const motivoSair = semServidor ? SEM_CONEXAO_SERVIDOR : undefined;
-  // `navigator.platform` está obsoleto; o iPad novo se diz Mac e fica sem a dica
-  const iphone = /iPhone|iPad/.test(navigator.userAgent);
 
-  // Fechado (pela pessoa ou sozinho, quando a rodada começa): a janela e o formulário não voltam
-  // ao reabrir.
+  // Fechado, as janelas não voltam ao reabrir.
   useEffect(() => {
-    if (aberto) return;
+    if (aberto) {
+      trocando.current = false;
+      return;
+    }
     setSaindo(false);
-    setFormulario(false);
+    setSobre(false);
   }, [aberto]);
-  // Na minha rodada o formulário não cabe; sem conexão o `sair` se perderia.
-  useEffect(() => {
-    if (minhaRodada) setFormulario(false);
-  }, [minhaRodada]);
+  // Na minha rodada não há SAIR; sem conexão o `sair` se perderia.
   useEffect(() => {
     if (minhaRodada || motivoSair !== undefined) setSaindo(false);
   }, [minhaRodada, motivoSair]);
-
-  // O retrato trouxe o nome e o avatar pedidos: volta ao menu, com o foco no TROCAR NOME.
-  useEffect(() => {
-    if (pedido === null) return;
-    if (eu.nome !== pedido.nome || !mesmoAvatar(eu.avatar, pedido.avatar)) return;
-    setPedido(null);
-    if (formulario && formularioEsperando.current) {
-      setFormulario(false);
-      setFocarTrocar(true);
-    }
-  }, [eu, pedido, formulario]);
-
-  useEffect(() => {
-    if (!focarTrocar) return;
-    setFocarTrocar(false);
-    teclaTrocar.current?.focus();
-  }, [focarTrocar]);
 
   return (
     <Sheet
@@ -131,7 +108,7 @@ export function PainelJogador({
         }}
         onCloseAutoFocus={(evento) => {
           evento.preventDefault();
-          refAvatar.current?.focus();
+          if (!trocando.current) refAvatar.current?.focus();
         }}
       >
         <div className="painel-jogador-topo">
@@ -143,63 +120,47 @@ export function PainelJogador({
             <XIcon className="size-6" aria-hidden />
           </SheetClose>
         </div>
-        <p className="painel-jogador-codigo">{jogoCodigo(codigo)}</p>
-        {formulario ? (
-          <TrocarNome
-            dentroDoPainel
-            atual={eu}
-            jogo={jogo}
-            aoPedir={(p) => {
-              formularioEsperando.current = true;
-              setPedido(p);
-              aoPedirRenomear(p);
-            }}
-            aoFechar={() => {
-              setFormulario(false);
-              setFocarTrocar(true);
-            }}
+        <div className="painel-jogador-som">
+          <span className="rotulo-impresso">{SOM}</span>
+          <AcaoEstado
+            ligado={!mudo}
+            acoes={ACOES_SOM}
+            estados={ESTADOS_SOM}
+            onMudar={(ligado) => setMudo(!ligado)}
           />
-        ) : (
-          <>
-            <div className="painel-jogador-som">
-              <span>{SOM}</span>
-              <AcaoEstado
-                ligado={!mudo}
-                acoes={ACOES_SOM}
-                estados={ESTADOS_SOM}
-                onMudar={(ligado) => setMudo(!ligado)}
-              />
+        </div>
+        <div className="painel-jogador-teclas">
+          {/* o motivo fica embaixo de cada tecla */}
+          <div>
+            <Tecla
+              cor="cinzaClara"
+              motivo={motivoTrocar}
+              onClick={() => {
+                trocando.current = true;
+                aoTrocarNome();
+              }}
+            >
+              {TROCAR_NOME}
+            </Tecla>
+          </div>
+          {/* nunca na escalação nem na rodada (D-86) */}
+          {momento === "livre" && <TeclaInstalar />}
+          <div>
+            <Tecla cor="superficie" onClick={() => setSobre(true)}>
+              {SOBRE}
+            </Tecla>
+          </div>
+          {/* na minha rodada não há como sair, como na `main` */}
+          {!minhaRodada && (
+            <div className="painel-jogador-sair">
+              <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
+                {SAIR_DO_JOGO}
+              </Tecla>
             </div>
-            {iphone && <p className="painel-jogador-dica">{DICA_SILENCIOSO_IPHONE}</p>}
-            <div className="painel-jogador-teclas">
-              {/* o motivo fica embaixo de cada tecla */}
-              <div>
-                <Tecla
-                  ref={teclaTrocar}
-                  cor="cinzaClara"
-                  motivo={motivoTrocar}
-                  onClick={() => {
-                    formularioEsperando.current = false;
-                    setFormulario(true);
-                  }}
-                >
-                  {TROCAR_NOME}
-                </Tecla>
-              </div>
-              {/* nunca na escalação nem na rodada (D-86) */}
-              {momento === "livre" && <TeclaInstalar />}
-              {/* na minha rodada não há como sair, como na `main` */}
-              {!minhaRodada && (
-                <div className="painel-jogador-sair">
-                  <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
-                    {SAIR_DO_JOGO}
-                  </Tecla>
-                </div>
-              )}
-            </div>
-          </>
-        )}
+          )}
+        </div>
       </SheetContent>
+      <Sobre aberto={aberto && sobre} onFechar={() => setSobre(false)} />
       <Confirmacao
         aberta={aberto && saindo && motivoSair === undefined}
         onFechar={() => setSaindo(false)}

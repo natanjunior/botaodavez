@@ -11,7 +11,6 @@ import { SEMENTES_SUGERIDAS, sortearSemente } from "./avatarInicial.ts";
 import { motivoDoNome } from "./formato.ts";
 import {
   CAMPO_NOME,
-  CANCELAR,
   NOME_INVALIDO,
   nomeEmUso,
   SALVAR,
@@ -28,23 +27,20 @@ export function mesmoAvatar(a: DadosAvatar, b: DadosAvatar): boolean {
 }
 
 /**
- * O bloco TROCAR NOME no lugar do módulo do meio (CEN-64, spec §6.3). SALVAR manda `renomear`,
- * avisa a `TelaJogo` do pedido e fica carregando até a resposta; quem fecha o bloco é ela, quando o retrato traz o nome e o avatar
- * novos. As recusas aparecem aqui, só as que chegaram depois do envio (§6.2).
+ * A tela TROCAR NOME E AVATAR (CEN-64, spec R2 §5.9). SALVAR manda `renomear`, avisa a `TelaJogo`
+ * do pedido e fica carregando até a resposta; quem fecha a tela é ela, quando o retrato traz o nome
+ * e o avatar novos. As recusas aparecem aqui, só as que chegaram depois do envio (§6.2).
  */
 export function TrocarNome({
   atual,
   jogo,
   aoPedir,
   aoFechar,
-  dentroDoPainel = false,
 }: {
   atual: { nome: string; avatar: DadosAvatar };
   jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
   aoPedir(pedido: PedidoRenomear): void;
   aoFechar(): void;
-  /** No painel do avatar (spec R1 §7.4): VOLTAR para o menu no lugar de CANCELAR. */
-  dentroDoPainel?: boolean;
 }) {
   const [nome, setNome] = useState(atual.nome);
   const [avatar, setAvatar] = useState<DadosAvatar>(atual.avatar);
@@ -54,7 +50,7 @@ export function TrocarNome({
   const { marcarEnvio, limpar, recusa } = useRecusaDoComando(jogo.ultimaRecusa, jogo.ultimoErro);
   const campo = useRef<HTMLDivElement>(null);
 
-  // A tecla TROCAR NOME some com o bloco aberto: o foco vai para o campo.
+  // O painel que abriu a tela já fechou: o foco vai para o campo.
   useEffect(() => {
     campo.current?.querySelector("input")?.focus();
   }, []);
@@ -135,7 +131,7 @@ export function TrocarNome({
         />
         <div className="jogador-teclas">
           <Tecla cor="cinzaClara" onClick={aoFechar}>
-            {dentroDoPainel ? VOLTAR : CANCELAR}
+            {VOLTAR}
           </Tecla>
           <Tecla type="submit" cor="laranja" motivo={motivo} carregando={carregando}>
             {SALVAR}

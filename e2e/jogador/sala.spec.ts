@@ -60,20 +60,19 @@ test("CEN-64 · trocar o nome fora da rodada; a mesa vê Aninha", async ({ brows
   const page = await jogadorNaSala(browser, mesa, codigo, "Ana");
   const id = mesa.idDe("Ana");
 
-  const painel = await abrirMenu(page);
-  await noMenu(page, "TROCAR NOME").click();
-  await painel.getByRole("textbox", { name: "NOME" }).fill("Aninha");
-  await noMenu(page, "SALVAR").click();
+  await abrirMenu(page);
+  await noMenu(page, "TROCAR NOME E AVATAR").click();
+  // o painel fecha e a tela de trocar toma o lugar do jogo
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "NOME" }).fill("Aninha");
+  await tecla(page, "SALVAR").click();
 
   await mesa.esperar((r) =>
     r.jogadores.some((j) => j.participacaoId === id && j.nome === "Aninha"),
   );
-  // o painel volta ao menu, com o nome novo no topo e na tecla do avatar
-  await expect(painel.getByRole("heading", { name: "Aninha", exact: true })).toBeVisible();
-  await expect(painel.getByRole("textbox", { name: "NOME" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await expect(painel).toHaveCount(0);
-  await expect(tecla(page, "Menu de Aninha")).toBeVisible();
+  // de volta ao jogo, com o nome novo na tecla do avatar
+  await expect(page.getByRole("textbox", { name: "NOME" })).toHaveCount(0);
+  await expect(tecla(page, "Menu de Aninha")).toBeFocused();
   await expect(linha(page, "Aninha")).toBeVisible();
   mesa.fechar();
 });

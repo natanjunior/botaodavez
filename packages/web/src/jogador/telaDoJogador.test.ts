@@ -6,7 +6,7 @@ import {
   memoriaDe,
   registrarRetrato,
 } from "./memoriaDaPagina.ts";
-import { type Tela, telaDoJogador } from "./telaDoJogador.ts";
+import { telaDoJogador } from "./telaDoJogador.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
@@ -64,9 +64,12 @@ function viver(retratos: Retrato[]) {
 function tela(
   retrato: Retrato | null,
   memoria: MemoriaJogo,
-  { fechamento = null }: { fechamento?: number | null } = {},
+  {
+    fechamento = null,
+    trocarNomeAberto = false,
+  }: { fechamento?: number | null; trocarNomeAberto?: boolean } = {},
 ) {
-  return telaDoJogador({ retrato, fechamento, memoria });
+  return telaDoJogador({ retrato, fechamento, memoria, trocarNomeAberto });
 }
 
 afterEach(esquecerMemorias);
@@ -217,15 +220,13 @@ describe("telaDoJogador", () => {
     expect(viver([retratoJogo({ escalacao: ["pedro"] })])).toEqual({ tipo: "sala" });
   });
 
-  it("telaDoJogador não tem mais o tipo trocarNome", () => {
-    // o TROCAR NOME mora no painel do avatar (spec R1 §7.4): não é mais uma tela
-    // @ts-expect-error o tipo saiu da `Tela`
-    const antiga: Tela = { tipo: "trocarNome" };
-    expect(antiga.tipo).toBe("trocarNome");
-    // a sala, o escalado e o resultado seguem os de sempre
-    expect(viver([retratoJogo({ escalacao: [] })])).toEqual({ tipo: "sala" });
-    esquecerMemorias();
-    expect(viver([retratoJogo()])).toEqual({ tipo: "escalado" });
+  it("TROCAR NOME aberto troca a tela, menos com rodada em andamento", () => {
+    const m = memoriaDe("K7M4Q");
+    expect(tela(retratoJogo(), m, { trocarNomeAberto: true })).toEqual({ tipo: "trocarNome" });
+    registrarRetrato(m, retratoJogo({ rodada: rodada() }), { conexao: 1, chegada: 0 });
+    expect(tela(retratoJogo({ rodada: rodada() }), m, { trocarNomeAberto: true }).tipo).toBe(
+      "rodada",
+    );
   });
 
   it("escalado durante a rodada vê o resultado com escaladoParaProxima", () => {

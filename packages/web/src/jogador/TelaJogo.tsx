@@ -1,4 +1,4 @@
-import { type DadosAvatar, normalizarCodigo, type Retrato } from "@bdv/domain";
+import { normalizarCodigo, type Retrato } from "@bdv/domain";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
@@ -27,7 +27,7 @@ import { ModuloFim } from "./ModuloFim.tsx";
 import { memoriaDe, registrarRetrato } from "./memoriaDaPagina.ts";
 import type { MomentoPainel, PainelJogador } from "./PainelJogador.tsx";
 import { TelaEntrar } from "./TelaEntrar.tsx";
-import type { PedidoRenomear } from "./TrocarNome.tsx";
+import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import { type RetratoJogo, type Tela, telaDoJogador } from "./telaDoJogador.ts";
 import {
   ATUALIZE_O_APP_TEXTO,
@@ -115,15 +115,11 @@ function ehTelaDoCard(t: Tela): t is TelaDoCard {
   return TIPOS_DO_CARD.has(t.tipo);
 }
 
-function mesmoAvatar(a: DadosAvatar, b: DadosAvatar): boolean {
-  return a.estilo === b.estilo && a.semente === b.semente;
-}
-
 /**
- * O que o painel oferece (spec R1 §7.4, "O painel por momento"): na minha rodada, TROCAR NOME e
- * SAIR travam; na escalação, o INSTALAR some (D-86), também no resultado com a escalação mantida.
+ * O que o painel oferece (spec R1 §7.4, "O painel por momento"): na minha rodada, o SAIR some; na
+ * escalação, o INSTALAR some (D-86), também no resultado com a escalação mantida.
  */
-function momentoDoPainel(t: TelaDoCard, r: RetratoJogo): MomentoPainel {
+function momentoDoPainel(t: Tela, r: RetratoJogo): MomentoPainel {
   if (t.tipo === "rodada") return "minhaRodada";
   return r.eu !== null && r.escalacao.includes(r.eu) ? "escalado" : "livre";
 }
@@ -140,7 +136,12 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   /** O título do card da rodada: o foco devolvido vai para ele (nunca para a lista JOGADORES). */
   const tituloCard = useRef<HTMLHeadingElement>(null);
   const refAvatar = useRef<HTMLButtonElement>(null);
-  /** O `renomear` mandado pelo painel, esperando o retrato com o nome e o avatar novos. */
+  const [trocarNomeAberto, setTrocarNomeAberto] = useState(false);
+  /** O pedido é da tela aberta: depois de VOLTAR, o retrato dele não fecha a reaberta. */
+  const telaEsperando = useRef(false);
+  /** Depois de a tela de trocar fechar, o foco vai para a tecla do avatar. */
+  const [focarAvatar, setFocarAvatar] = useState(false);
+  /** O `renomear` mandado pela tela de trocar, esperando o retrato com o nome e o avatar novos. */
   const [pedidoRenomear, setPedidoRenomear] = useState<PedidoRenomear | null>(null);
   /**
    * O pedaço do painel, depois do primeiro toque no avatar. Sem `React.lazy`: o `lazy` guardaria
@@ -180,6 +181,7 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
     retrato: jogo.retrato,
     fechamento: jogo.fechamento,
     memoria: memoriaDe(codigo),
+    trocarNomeAberto,
   });
   const retrato = jogo.retrato;
   const retratoJogo = retrato?.tipo === "jogo" ? retrato : null;
@@ -190,24 +192,50 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
   // o título do card, para o foco nunca cair na lista JOGADORES (spec R1 §7.3).
   useFocoDevolvido({ lista: tituloCard, titulo: tituloCard, chave: retrato });
 
-  // A rodada em que estou escalado começa: o painel fecha sozinho (o botão tem de estar à mão), e
-  // a pessoa pode reabri-lo. Fora da tela do jogo também fecha: voltar não reabre o esquecido.
-  const minhaRodada = tela.tipo === "rodada" && !tela.foraDesta ? tela.rodadaId : null;
-  useEffect(() => {
-    if (minhaRodada !== null) setPainelAberto(false);
-  }, [minhaRodada]);
-  const naTelaDoJogo = !encerrado && retratoJogo !== null && ehTelaDoCard(tela);
+  // Fora da tela do jogo, o painel fecha: voltar não reabre o esquecido.
+  const naTelaDoJogo =
+    !encerrado && retratoJogo !== null && (ehTelaDoCard(tela) || tela.tipo === "trocarNome");
   useEffect(() => {
     if (!naTelaDoJogo) setPainelAberto(false);
   }, [naTelaDoJogo]);
 
-  // O retrato trouxe o meu nome e avatar pedidos: guarda o que veio nele (o painel volta ao menu).
+  // Uma rodada em andamento toma o lugar da tela de trocar, que não volta depois dela; sair da tela
+  // do jogo (tirado, fim) também a fecha.
+  const rodadaAssumiu =
+    tela.tipo === "rodada" || tela.tipo === "espectador" || (retrato !== null && !retratoJogo);
+  useEffect(() => {
+    if (rodadaAssumiu) setTrocarNomeAberto(false);
+  }, [rodadaAssumiu]);
+
+  // O retrato trouxe o meu nome e avatar pedidos: fecha a tela e guarda o que veio nele.
   useEffect(() => {
     if (pedidoRenomear === null || eu === null) return;
     if (eu.nome !== pedidoRenomear.nome || !mesmoAvatar(eu.avatar, pedidoRenomear.avatar)) return;
     guardarPerfil({ nome: eu.nome, avatar: eu.avatar });
     setPedidoRenomear(null);
-  }, [eu, pedidoRenomear]);
+    if (trocarNomeAberto && telaEsperando.current) {
+      setTrocarNomeAberto(false);
+      setFocarAvatar(true);
+    }
+  }, [eu, pedidoRenomear, trocarNomeAberto]);
+
+  useEffect(() => {
+    if (!focarAvatar) return;
+    setFocarAvatar(false);
+    refAvatar.current?.focus();
+  }, [focarAvatar]);
+
+  function abrirTrocarNome() {
+    telaEsperando.current = false;
+    setPainelAberto(false);
+    setTrocarNomeAberto(true);
+  }
+
+  // Não apaga o `pedidoRenomear`: o comando já saiu, e o perfil grava quando o retrato confirmar.
+  function fecharTrocarNome() {
+    setTrocarNomeAberto(false);
+    setFocarAvatar(true);
+  }
 
   // D-64: só o escalado (ou quem está na rodada) mantém a tela acesa. No formulário de erro
   // (4404/4410, `jogoEncerrado`), o retrato `jogo` guardado pelo `useJogo` é velho: solta.
@@ -365,7 +393,18 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
       );
   }
 
-  if (retratoJogo === null || !ehTelaDoCard(tela)) return null;
+  if (retratoJogo === null || (!ehTelaDoCard(tela) && tela.tipo !== "trocarNome")) return null;
+  const avisoDoPainel = (
+    <Aviso
+      tipo="info"
+      texto={ATUALIZE_O_APP_TEXTO}
+      acao={
+        <Tecla cor="cinzaEscura" onClick={() => window.location.reload()}>
+          {RECARREGAR}
+        </Tecla>
+      }
+    />
+  );
   // Nada acima do botão muda de altura entre os momentos (spec R1 §4): os avisos moram embaixo
   // do card da rodada, e a conexão, na luz do card do jogo.
   return (
@@ -376,41 +415,53 @@ function JogoConectado({ codigo, WebSocket, urlServidor }: { codigo: string } & 
         refAvatar={refAvatar}
         aberto={painelAberto}
       />
-      <CardJogo nomeJogo={retratoJogo.nomeJogo} conectado={conectado} />
-      <CardRodada
-        codigo={codigo}
-        tela={tela}
-        retrato={retratoJogo}
-        jogo={jogo}
-        tocar={tocar}
-        confeteExtra={confeteExtra}
-        refTitulo={tituloCard}
-      />
-      {versao}
-      {falhaPainel && (
-        <Aviso
-          tipo="info"
-          texto={ATUALIZE_O_APP_TEXTO}
-          acao={
-            <Tecla cor="cinzaEscura" onClick={() => window.location.reload()}>
-              {RECARREGAR}
-            </Tecla>
-          }
-        />
+      {ehTelaDoCard(tela) ? (
+        <>
+          <CardJogo nomeJogo={retratoJogo.nomeJogo} conectado={conectado} />
+          <CardRodada
+            codigo={codigo}
+            tela={tela}
+            retrato={retratoJogo}
+            jogo={jogo}
+            tocar={tocar}
+            confeteExtra={confeteExtra}
+            refTitulo={tituloCard}
+          />
+          {versao}
+          {falhaPainel && avisoDoPainel}
+          <ListaJogadores retrato={retratoJogo} />
+        </>
+      ) : (
+        <>
+          {eu !== null && (
+            <TrocarNome
+              atual={{ nome: eu.nome, avatar: eu.avatar }}
+              jogo={jogo}
+              aoPedir={(pedido) => {
+                telaEsperando.current = true;
+                setPedidoRenomear(pedido);
+              }}
+              aoFechar={fecharTrocarNome}
+            />
+          )}
+          {/* a barra daqui não tem a luz do card do jogo */}
+          {aviso}
+          {versao}
+          {falhaPainel && avisoDoPainel}
+        </>
       )}
-      <ListaJogadores retrato={retratoJogo} />
       {Painel !== null && eu !== null && (
         <Painel
           aberto={painelAberto}
           aoFechar={() => setPainelAberto(false)}
           eu={eu}
-          codigo={retratoJogo.codigo}
           momento={momentoDoPainel(tela, retratoJogo)}
+          rodadaEmAndamento={retratoJogo.rodada?.estado === "emAndamento"}
           semServidor={!conectado}
           mudo={mudo}
           setMudo={setMudo}
           jogo={jogo}
-          aoPedirRenomear={setPedidoRenomear}
+          aoTrocarNome={abrirTrocarNome}
           refAvatar={refAvatar}
         />
       )}

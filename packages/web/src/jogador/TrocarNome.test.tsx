@@ -49,7 +49,7 @@ const teclaSalvar = () => screen.getByRole("button", { name: "SALVAR" });
 
 test("CEN-64 · SALVAR manda renomear e o bloco fica aberto", async () => {
   const { enviar, aoPedir, aoFechar, usuario } = montar();
-  expect(screen.getByRole("heading", { name: "TROCAR NOME" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "TROCAR NOME E AVATAR" })).toBeDefined();
   expect(campoNome().value).toBe("Ana");
   await usuario.clear(campoNome());
   await usuario.type(campoNome(), "Aninha ");
@@ -57,7 +57,7 @@ test("CEN-64 · SALVAR manda renomear e o bloco fica aberto", async () => {
   expect(enviar).toHaveBeenCalledWith({ tipo: "renomear", nome: "Aninha", avatar: AVATAR });
   expect(aoPedir).toHaveBeenCalledWith({ nome: "Aninha", avatar: AVATAR });
   expect(aoFechar).not.toHaveBeenCalled();
-  expect(screen.getByRole("heading", { name: "TROCAR NOME" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "TROCAR NOME E AVATAR" })).toBeDefined();
 });
 
 test("SALVAR com nome e avatar iguais aos atuais fecha sem mandar", async () => {
@@ -118,28 +118,12 @@ test("SALVAR travada com o motivo do nome, como na entrada", async () => {
   expect(enviar).not.toHaveBeenCalled();
 });
 
-test("CANCELAR chama aoFechar sem mandar nada", async () => {
+test("VOLTAR chama aoFechar sem mandar nada, e o campo começa focado", async () => {
   const { enviar, aoFechar, usuario } = montar();
-  await usuario.click(screen.getByRole("button", { name: "CANCELAR" }));
+  expect(document.activeElement).toBe(campoNome());
+  await usuario.click(screen.getByRole("button", { name: "VOLTAR" }));
   expect(aoFechar).toHaveBeenCalledTimes(1);
   expect(enviar).not.toHaveBeenCalled();
-});
-
-test("dentro do painel, VOLTAR no lugar de CANCELAR e o campo focado", async () => {
-  const aoFechar = vi.fn();
-  render(
-    <TrocarNome
-      atual={{ nome: "Ana", avatar: AVATAR }}
-      jogo={{ enviar: vi.fn(() => true), ultimaRecusa: null, ultimoErro: null }}
-      aoPedir={vi.fn()}
-      aoFechar={aoFechar}
-      dentroDoPainel
-    />,
-  );
-  expect(screen.queryByRole("button", { name: "CANCELAR" })).toBeNull();
-  expect(document.activeElement).toBe(campoNome());
-  await userEvent.setup().click(screen.getByRole("button", { name: "VOLTAR" }));
-  expect(aoFechar).toHaveBeenCalledTimes(1);
 });
 
 test("recusa do renomear não aparece no formulário de entrar", async () => {

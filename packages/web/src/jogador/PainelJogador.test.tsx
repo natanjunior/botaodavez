@@ -1,15 +1,13 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { type MomentoPainel, PainelJogador } from "./PainelJogador.tsx";
-import { DICA_SILENCIOSO_IPHONE, SEM_CONEXAO_SERVIDOR, TROCAR_DEPOIS } from "./textos.ts";
+import { SEM_CONEXAO_SERVIDOR, TROCAR_DEPOIS } from "./textos.ts";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1";
-const ANDROID =
-  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36";
 const AVATAR: DadosAvatar = { estilo: "fun-emoji", semente: "Ana" };
 
 beforeEach(() => localStorage.clear());
@@ -22,15 +20,14 @@ type Opcoes = {
   momento?: MomentoPainel;
   semServidor?: boolean;
   mudo?: boolean;
-  /** O meu nome no retrato. */
-  nome?: string;
+  rodadaEmAndamento?: boolean;
 };
 
 function montar(inicial: Opcoes = {}) {
   const aoFechar = vi.fn();
   const setMudo = vi.fn();
   const enviar = vi.fn(() => true);
-  const aoPedirRenomear = vi.fn();
+  const aoTrocarNome = vi.fn();
   const refAvatar = createRef<HTMLButtonElement>();
   function painel(o: Opcoes) {
     return (
@@ -41,14 +38,14 @@ function montar(inicial: Opcoes = {}) {
         <PainelJogador
           aberto={o.aberto ?? true}
           aoFechar={aoFechar}
-          eu={{ nome: o.nome ?? "Ana", avatar: AVATAR }}
-          codigo="KHEAM"
+          eu={{ nome: "Ana", avatar: AVATAR }}
           momento={o.momento ?? "livre"}
+          rodadaEmAndamento={o.rodadaEmAndamento ?? o.momento === "minhaRodada"}
           semServidor={o.semServidor ?? false}
           mudo={o.mudo ?? false}
           setMudo={setMudo}
-          jogo={{ enviar, ultimaRecusa: null, ultimoErro: null }}
-          aoPedirRenomear={aoPedirRenomear}
+          jogo={{ enviar }}
+          aoTrocarNome={aoTrocarNome}
           refAvatar={refAvatar}
         />
       </>
@@ -59,7 +56,7 @@ function montar(inicial: Opcoes = {}) {
     aoFechar,
     setMudo,
     enviar,
-    aoPedirRenomear,
+    aoTrocarNome,
     refAvatar,
     usuario: userEvent.setup(),
     mudar: (o: Opcoes) => r.rerender(painel({ ...inicial, ...o })),
@@ -120,15 +117,21 @@ test("INSTALAR some no escalado e na minha rodada", () => {
 
 test("na minha rodada, TROCAR NOME travada com o motivo, sem SAIR; Som livre", async () => {
   const p = montar({ momento: "minhaRodada" });
-  travadaCom(tecla("TROCAR NOME"), TROCAR_DEPOIS);
+  travadaCom(tecla("TROCAR NOME E AVATAR"), TROCAR_DEPOIS);
   expect(screen.queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
-  await p.usuario.click(tecla("TROCAR NOME"));
-  expect(screen.queryByRole("textbox", { name: "NOME" })).toBeNull();
+  await p.usuario.click(tecla("TROCAR NOME E AVATAR"));
+  expect(p.aoTrocarNome).not.toHaveBeenCalled();
   expect(screen.queryByRole("alertdialog")).toBeNull();
   const chave = tecla("DESLIGAR SOM");
   expect(chave.getAttribute("aria-disabled")).toBeNull();
   await p.usuario.click(chave);
   expect(p.setMudo).toHaveBeenCalledWith(true);
+});
+
+test("com rodada em andamento sem mim, TROCAR NOME E AVATAR travada e SAIR livre", () => {
+  montar({ rodadaEmAndamento: true });
+  travadaCom(tecla("TROCAR NOME E AVATAR"), TROCAR_DEPOIS);
+  expect(tecla("SAIR DO JOGO").getAttribute("aria-disabled")).toBeNull();
 });
 
 test("sem servidor, SAIR travada com Sem conexão com o servidor", async () => {
@@ -141,35 +144,13 @@ test("sem servidor, SAIR travada com Sem conexão com o servidor", async () => {
   travadaCom(tecla("SAIR DO JOGO"), SEM_CONEXAO_SERVIDOR);
 });
 
-test("TROCAR NOME abre o formulário no painel e VOLTAR volta ao menu", async () => {
+test("TROCAR NOME E AVATAR navega para a tela de trocar", async () => {
   const p = montar();
-  await p.usuario.click(tecla("TROCAR NOME"));
-  expect(screen.getByRole("textbox", { name: "NOME" })).not.toBeNull();
-  expect(screen.queryByRole("button", { name: "CANCELAR" })).toBeNull();
-  // o formulário fica no lugar do menu, dentro do painel
-  expect(screen.queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
-  expect(screen.getByRole("dialog").contains(screen.getByRole("textbox"))).toBe(true);
-  await p.usuario.click(tecla("VOLTAR"));
-  expect(screen.queryByRole("textbox", { name: "NOME" })).toBeNull();
-  expect(document.activeElement).toBe(tecla("TROCAR NOME"));
+  await p.usuario.click(tecla("TROCAR NOME E AVATAR"));
+  expect(p.aoTrocarNome).toHaveBeenCalledTimes(1);
+  // o painel não edita nada
+  expect(screen.queryByRole("textbox")).toBeNull();
   expect(p.enviar).not.toHaveBeenCalled();
-  expect(p.aoFechar).not.toHaveBeenCalled();
-});
-
-test("SALVAR no painel manda renomear e o retrato com o nome novo volta ao menu", async () => {
-  const p = montar();
-  await p.usuario.click(tecla("TROCAR NOME"));
-  const campo = screen.getByRole("textbox", { name: "NOME" });
-  await p.usuario.clear(campo);
-  await p.usuario.type(campo, "Bia");
-  await p.usuario.click(tecla("SALVAR"));
-  expect(p.enviar).toHaveBeenCalledWith({ tipo: "renomear", nome: "Bia", avatar: AVATAR });
-  expect(p.aoPedirRenomear).toHaveBeenCalledWith({ nome: "Bia", avatar: AVATAR });
-  // ainda esperando o retrato: o formulário fica
-  expect(screen.queryByRole("textbox", { name: "NOME" })).not.toBeNull();
-  p.mudar({ nome: "Bia" });
-  expect(screen.queryByRole("textbox", { name: "NOME" })).toBeNull();
-  expect(document.activeElement).toBe(tecla("TROCAR NOME"));
 });
 
 test("a Confirmacao do SAIR fecha quando o painel fecha sozinho", async () => {
@@ -190,18 +171,59 @@ test("SAIR confirmado manda sair", async () => {
   expect(p.enviar).toHaveBeenCalledWith({ tipo: "sair" });
 });
 
-test("dica do iPhone só com userAgent de iPhone", () => {
-  const agente = vi.spyOn(navigator, "userAgent", "get").mockReturnValue(ANDROID);
-  const p = montar();
-  expect(screen.queryByText(DICA_SILENCIOSO_IPHONE)).toBeNull();
-  agente.mockReturnValue(IPHONE);
-  p.mudar({ aberto: false });
-  p.mudar({ aberto: true });
-  expect(screen.getByText(DICA_SILENCIOSO_IPHONE)).not.toBeNull();
-});
-
-test("mostra o avatar, o nome e o código do jogo", () => {
+test("mostra o avatar e o nome", () => {
   montar();
   expect(titulo()).not.toBeNull();
-  expect(screen.getByText("Jogo KHEAM")).not.toBeNull();
+});
+
+test("ordem: SOM, TROCAR NOME E AVATAR, INSTALAR, SOBRE, SAIR DO JOGO", () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+  montar();
+  const teclas = within(screen.getByRole("dialog"))
+    .getAllByRole("button")
+    .map((b) => b.getAttribute("aria-label") ?? b.textContent);
+  expect(teclas).toEqual([
+    "Fechar menu",
+    expect.stringContaining("DESLIGAR SOM"),
+    "TROCAR NOME E AVATAR",
+    "INSTALAR O APP",
+    "SOBRE",
+    "SAIR DO JOGO",
+  ]);
+  expect(screen.getByText("SOM").compareDocumentPosition(tecla("DESLIGAR SOM"))).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+});
+
+test("SOM é o par ação + estado", () => {
+  montar();
+  const par = tecla("DESLIGAR SOM").closest(".acao-estado");
+  expect(par?.querySelector(".acao-etiqueta")?.textContent).toContain("SOM LIGADO");
+  expect(screen.queryByRole("switch")).toBeNull();
+});
+
+test("não mostra o código do jogo nem a frase do iPhone", () => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(IPHONE);
+  montar();
+  expect(screen.queryByText(/^Jogo /)).toBeNull();
+  expect(screen.queryByText(/modo silencioso/)).toBeNull();
+});
+
+test("SOBRE é tecla de superfície, abre o modal e FECHAR devolve o foco a ela", async () => {
+  const p = montar();
+  expect(tecla("SOBRE").classList.contains("tecla-superficie")).toBe(true);
+  await p.usuario.click(tecla("SOBRE"));
+  expect(screen.getByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).not.toBeNull();
+  await p.usuario.click(tecla("FECHAR"));
+  expect(screen.queryByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).toBeNull();
+  await waitFor(() => expect(document.activeElement).toBe(tecla("SOBRE")));
+  expect(p.aoFechar).not.toHaveBeenCalled();
+});
+
+test("o Sobre fecha junto com o painel e não volta ao reabrir", async () => {
+  const p = montar();
+  await p.usuario.click(tecla("SOBRE"));
+  act(() => p.mudar({ aberto: false }));
+  p.mudar({ aberto: true });
+  expect(screen.queryByRole("dialog", { name: "SOBRE O BOTÃO DA VEZ" })).toBeNull();
 });

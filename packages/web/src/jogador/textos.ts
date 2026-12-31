@@ -75,9 +75,8 @@ export const ENTRAR_NO_JOGO = "ENTRAR NO JOGO";
 export const ENTRAR = "ENTRAR";
 export const ENTRAR_COMO_OUTRA = "NÃO É VOCÊ? ENTRAR COMO OUTRA PESSOA";
 export const TROCAR = "TROCAR";
-export const TROCAR_NOME = "TROCAR NOME";
+export const TROCAR_NOME = "TROCAR NOME E AVATAR";
 export const SALVAR = "SALVAR";
-export const CANCELAR = "CANCELAR";
 export const SAIR_DO_JOGO = "SAIR DO JOGO";
 export const SAIR = "SAIR";
 export const RECARREGAR = "RECARREGAR";
@@ -117,17 +116,17 @@ export function vitorias(n: number): string {
   return n === 1 ? "1 vitória" : `${n} vitórias`;
 }
 
+/** O Sobre, aberto pelo painel do avatar (spec R2 §5.8). */
+export const SOBRE = "SOBRE";
+export const SOBRE_TITULO = "SOBRE O BOTÃO DA VEZ";
+
 /** A barra do topo e o painel do jogador (spec R1 §7). */
 export function menuDe(nome: string): string {
   return `Menu de ${nome}`;
 }
-export function jogoCodigo(codigo: string): string {
-  return `Jogo ${codigo}`;
-}
-export const SOM = "Som";
+export const SOM = "SOM";
 export const FECHAR_MENU = "Fechar menu";
 export const VOLTAR = "VOLTAR";
-export const DICA_SILENCIOSO_IPHONE = "No iPhone, tire do modo silencioso para ouvir.";
 export const ONLINE = "ONLINE";
 export const LUZ_RECONECTANDO = "RECONECTANDO";
 

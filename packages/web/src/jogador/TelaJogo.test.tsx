@@ -534,7 +534,6 @@ test("a barra mostra o meu avatar e o Som do painel guarda a escolha", async () 
   expect(tecla.getAttribute("aria-expanded")).toBe("false");
   const menu = await abrirMenu(usuario);
   expect(within(menu).getByRole("heading", { name: "Ana" })).toBeDefined();
-  expect(within(menu).getByText(`Jogo ${CODIGO}`)).toBeDefined();
   await usuario.click(within(menu).getByRole("button", { name: "DESLIGAR SOM" }));
   expect(within(menu).getByRole("button", { name: "LIGAR SOM" })).toBeDefined();
   expect(localStorage.getItem("bdv:mudo")).toBe("1");
@@ -796,14 +795,14 @@ test("o avatar abre o painel durante a minha rodada", async () => {
   // o Som sempre à mão; TROCAR NOME travada com o motivo; SAIR e INSTALAR somem (D-86)
   expect(within(menu).getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
   travadaCom(
-    within(menu).getByRole("button", { name: "TROCAR NOME" }),
+    within(menu).getByRole("button", { name: "TROCAR NOME E AVATAR" }),
     "Dá para trocar depois da rodada",
   );
   // na minha rodada a main não mostrava o SAIR DO JOGO
   expect(within(menu).queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
 });
 
-test("assistindo, TROCAR NOME e SAIR do painel ficam livres", async () => {
+test("assistindo, TROCAR NOME E AVATAR travada (como na main) e SAIR livre", async () => {
   const { ws, usuario } = await noJogo();
   receber(
     ws,
@@ -813,39 +812,19 @@ test("assistindo, TROCAR NOME e SAIR do painel ficam livres", async () => {
     }),
   );
   const menu = await abrirMenu(usuario);
-  expect(
-    within(menu).getByRole("button", { name: "TROCAR NOME" }).getAttribute("aria-disabled"),
-  ).toBeNull();
+  travadaCom(
+    within(menu).getByRole("button", { name: "TROCAR NOME E AVATAR" }),
+    "Dá para trocar depois da rodada",
+  );
   expect(
     within(menu).getByRole("button", { name: "SAIR DO JOGO" }).getAttribute("aria-disabled"),
   ).toBeNull();
 });
 
-test("o painel fecha sozinho quando a minha rodada começa", async () => {
+test("o painel não fecha sozinho quando a rodada começa", async () => {
   const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
   await abrirMenu(usuario);
   receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(screen.getByRole("heading", { name: "RODADA 1" })).toBeDefined();
-  // e volta a abrir na mesma rodada, se a pessoa quiser
-  await abrirMenu(usuario);
-  receber(
-    ws,
-    retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada({ respondeu: ["pedro"] }) }),
-  );
-  expect(screen.getByRole("dialog")).toBeDefined();
-});
-
-test("a rodada que começa sem mim não fecha o painel", async () => {
-  const { ws, usuario } = await noJogo();
-  await abrirMenu(usuario);
-  receber(
-    ws,
-    retratoJogo({
-      escalacao: ["pedro", "maria"],
-      rodada: rodada({ escalados: ["pedro", "maria"] }),
-    }),
-  );
   expect(screen.getByRole("dialog")).toBeDefined();
 });
 
@@ -915,23 +894,40 @@ function ultimaEnviada(ws: WebSocketFalso): unknown {
   return texto === undefined ? undefined : JSON.parse(texto);
 }
 
-/** O formulário TROCAR NOME aberto no painel. */
-const formulario = () => screen.queryByRole("heading", { name: "TROCAR NOME" });
+/** A tela de trocar nome e avatar. */
+const formulario = () => screen.queryByRole("heading", { name: "TROCAR NOME E AVATAR" });
 
-async function pedirNome(usuario: ReturnType<typeof userEvent.setup>, nome: string) {
+async function abrirTrocar(usuario: ReturnType<typeof userEvent.setup>) {
   const menu = await abrirMenu(usuario);
-  await usuario.click(within(menu).getByRole("button", { name: "TROCAR NOME" }));
-  const campo = within(menu).getByRole("textbox", { name: "NOME" });
-  await usuario.clear(campo);
-  await usuario.type(campo, nome);
-  await usuario.click(within(menu).getByRole("button", { name: "SALVAR" }));
+  await usuario.click(within(menu).getByRole("button", { name: "TROCAR NOME E AVATAR" }));
 }
 
-test("o retrato com o nome novo volta ao menu e atualiza o perfil", async () => {
+async function pedirNome(usuario: ReturnType<typeof userEvent.setup>, nome: string) {
+  await abrirTrocar(usuario);
+  const campo = screen.getByRole("textbox", { name: "NOME" });
+  await usuario.clear(campo);
+  await usuario.type(campo, nome);
+  await usuario.click(screen.getByRole("button", { name: "SALVAR" }));
+}
+
+test("TROCAR NOME E AVATAR leva à tela de trocar, com o painel fechado e o foco no nome", async () => {
+  const { usuario } = await noJogo();
+  await abrirTrocar(usuario);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(formulario()).not.toBeNull();
+  // é uma página: o card da rodada e a lista saem, a barra fica
+  expect(document.querySelector("section.card-rodada")).toBeNull();
+  expect(screen.queryByRole("list", { name: "JOGADORES" })).toBeNull();
+  const campo = screen.getByRole("textbox", { name: "NOME" });
+  await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(document.activeElement).toBe(campo);
+});
+
+test("o retrato com o nome novo volta ao jogo e atualiza o perfil", async () => {
   const { ws, usuario } = await noJogo();
   await pedirNome(usuario, "Aninha");
   expect(ultimaEnviada(ws)).toEqual({ tipo: "renomear", nome: "Aninha", avatar: ANA.avatar });
-  // o retrato antigo de novo (outro motivo): o formulário continua aberto
+  // o retrato antigo de novo (outro motivo): a tela continua
   receber(ws, retratoJogo());
   expect(formulario()).not.toBeNull();
   expect(lerPerfil()).toBeNull();
@@ -939,9 +935,8 @@ test("o retrato com o nome novo volta ao menu e atualiza o perfil", async () => 
   receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
   expect(formulario()).toBeNull();
   expect(lerPerfil()).toEqual({ nome: "Aninha", avatar: ANA.avatar });
-  // o foco volta para a tecla que abriu o formulário
   await waitFor(() =>
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "TROCAR NOME" })),
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Menu de Aninha" })),
   );
 });
 
@@ -954,18 +949,24 @@ test("nome digitado com espaços sobrando fecha quando o retrato traz o normaliz
   expect(lerPerfil()).toEqual({ nome: "Ana Clara", avatar: ANA.avatar });
 });
 
-test("TROCAR NOME no painel não tira o card da rodada, e VOLTAR não manda nada", async () => {
-  const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
-  const menu = await abrirMenu(usuario);
-  await usuario.click(within(menu).getByRole("button", { name: "TROCAR NOME" }));
-  expect(formulario()).not.toBeNull();
-  // o card continua montado atrás do painel, com o mesmo botão
-  expect(document.querySelector("section.card-rodada")).not.toBeNull();
-  expect(botaoDaRodada().textContent).toContain("JÁ VAI COMEÇAR");
+test("VOLTAR na tela de trocar volta ao jogo sem mandar nada", async () => {
+  const { ws, usuario } = await noJogo();
+  await abrirTrocar(usuario);
   const enviadas = ws.enviadas.length;
-  await usuario.click(within(menu).getByRole("button", { name: "VOLTAR" }));
+  await usuario.click(screen.getByRole("button", { name: "VOLTAR" }));
   expect(formulario()).toBeNull();
+  expect(document.querySelector("section.card-rodada")).not.toBeNull();
   expect(ws.enviadas).toHaveLength(enviadas);
+});
+
+test("a rodada toma o lugar da tela de trocar, que não volta depois", async () => {
+  const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
+  await abrirTrocar(usuario);
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
+  expect(formulario()).toBeNull();
+  expect(botaoDaRodada()).toBeDefined();
+  receber(ws, retratoJogo({ escalacao: ["ana", "pedro"] }));
+  expect(formulario()).toBeNull();
 });
 
 test("CEN-16 · SAIR DO JOGO pede confirmação e manda sair", async () => {
@@ -1343,7 +1344,7 @@ test("o retrato do pedido cancelado não fecha o formulário reaberto", async ()
   const { ws, usuario } = await noJogo();
   await pedirNome(usuario, "Aninha");
   await usuario.click(screen.getByRole("button", { name: "VOLTAR" }));
-  await usuario.click(screen.getByRole("button", { name: "TROCAR NOME" }));
+  await abrirTrocar(usuario);
   receber(ws, retratoJogo({ jogadores: [{ ...ANA, nome: "Aninha" }, PEDRO, MARIA] }));
   expect(formulario()).not.toBeNull();
   expect(lerPerfil()).toEqual({ nome: "Aninha", avatar: ANA.avatar });
