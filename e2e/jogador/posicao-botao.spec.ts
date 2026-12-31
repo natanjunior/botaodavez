@@ -319,6 +319,8 @@ for (const tamanho of TAMANHOS) {
     test("com a página rolada, o foco não deixa o botão embaixo da barra", async ({ page }) => {
       const { codigo, mesa } = await celularNaSala(page);
       await robosNaSala(codigo, mesa, ["Bia", "Caio", "Duda", "Enzo"]);
+      // a lista ainda pode estar chegando: sem as linhas, a página não tem altura para rolar
+      await expect(page.getByTitle("Enzo", { exact: true })).toBeVisible();
       // o topo do botão fica a 10 px do alto da janela, por baixo da barra de 56 px
       await page.evaluate(() => {
         const alvo = document.querySelector("button.botao-rodada");
