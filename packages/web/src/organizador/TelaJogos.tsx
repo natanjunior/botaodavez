@@ -183,9 +183,9 @@ export function TelaJogos({ api, aoAbrir }: { api: ApiJogos; aoAbrir(codigo: str
   return (
     <section className="jogos" aria-labelledby={idTitulo}>
       <div className="jogos-topo">
-        <h2 id={idTitulo} className="jogos-titulo">
+        <h1 id={idTitulo} className="jogos-titulo">
           {JOGOS}
-        </h2>
+        </h1>
         <Tecla cor="laranja" carregando={criando} onClick={() => void criar()}>
           {NOVO_JOGO}
         </Tecla>

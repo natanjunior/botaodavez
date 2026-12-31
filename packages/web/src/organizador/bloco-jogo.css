@@ -31,6 +31,8 @@
 .jogo-copiar {
   display: grid;
   flex: 1 1 7rem;
+  /* as três na altura da mais alta: com pouca largura, o texto quebra (R2 §6.4) */
+  grid-auto-rows: 1fr;
   gap: 0.625rem;
 }
 .jogo-tecla-larga {

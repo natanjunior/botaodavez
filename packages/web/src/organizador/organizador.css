@@ -80,7 +80,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (min-width: 64rem) {
+/* Complementar ao `(max-width: 64rem)` do `useIsMobile`: em 1024 px vale só o modo estreito. */
+@media (width > 64rem) {
   .mesa {
     display: grid;
     /* 26rem no computador de 1366 px; encolhe até 22rem, o mínimo para as teclas ficarem ao lado do QR. */

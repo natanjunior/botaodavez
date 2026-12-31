@@ -69,6 +69,11 @@ async function confirmar(usuario: ReturnType<typeof userEvent.setup>, texto: str
 
 const linhas = () => within(screen.getByRole("list", { name: "JOGOS" })).getAllByRole("listitem");
 
+test("o título JOGOS é o h1 da tela", async () => {
+  await montar();
+  expect(screen.getByRole("heading", { level: 1, name: "JOGOS" })).toBeDefined();
+});
+
 test("NOVO JOGO fica na linha do título", async () => {
   await comJogos();
   const titulo = screen.getByRole("heading", { name: "JOGOS" });
