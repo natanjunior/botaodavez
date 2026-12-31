@@ -67,23 +67,8 @@
   flex-direction: column;
   gap: 0.375rem;
 }
-/*
- * O par cabe numa linha também em 360 px: letra e respiro menores que os do par solto, e a etiqueta
- * fica com a sobra. Se ainda assim quebrar (letra grande), a tecla ocupa a linha dela inteira.
- */
 .painel-jogador-som > .acao-estado {
   width: 100%;
-}
-.painel-jogador-som .tecla {
-  font-size: 1rem;
-}
-.painel-jogador-som .tecla-tampa {
-  padding-inline: 0.5rem;
-}
-.painel-jogador-som .acao-etiqueta {
-  flex-grow: 999;
-  padding-inline: 0.375rem;
-  font-size: 0.875rem;
 }
 
 .painel-jogador-teclas {
