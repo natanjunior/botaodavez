@@ -535,10 +535,8 @@ test("a barra mostra o meu avatar e o Som do painel guarda a escolha", async () 
   const menu = await abrirMenu(usuario);
   expect(within(menu).getByRole("heading", { name: "Ana" })).toBeDefined();
   expect(within(menu).getByText(`Jogo ${CODIGO}`)).toBeDefined();
-  const som = within(menu).getByRole("switch", { name: "Som" });
-  expect(som.getAttribute("aria-checked")).toBe("true");
-  await usuario.click(som);
-  expect(som.getAttribute("aria-checked")).toBe("false");
+  await usuario.click(within(menu).getByRole("button", { name: "DESLIGAR SOM" }));
+  expect(within(menu).getByRole("button", { name: "LIGAR SOM" })).toBeDefined();
   expect(localStorage.getItem("bdv:mudo")).toBe("1");
 });
 
@@ -796,7 +794,7 @@ test("o avatar abre o painel durante a minha rodada", async () => {
   receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
   const menu = await abrirMenu(usuario);
   // o Som sempre à mão; TROCAR NOME e SAIR travadas com o motivo; INSTALAR some (D-86)
-  expect(within(menu).getByRole("switch", { name: "Som" })).toBeDefined();
+  expect(within(menu).getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
   travadaCom(
     within(menu).getByRole("button", { name: "TROCAR NOME" }),
     "Dá para trocar depois desta rodada",

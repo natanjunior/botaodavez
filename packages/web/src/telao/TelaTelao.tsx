@@ -4,6 +4,7 @@ import { AvisoVersao } from "../aparelho/AvisoVersao.tsx";
 import { livreNoTelao, semRodada } from "../aparelho/momento.ts";
 import { useAudioLiberado, useSons } from "../aparelho/sons.ts";
 import { useWakeLock } from "../aparelho/useWakeLock.ts";
+import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import type { MetaMensagem } from "../conexao/conexao.ts";
@@ -17,6 +18,7 @@ import {
   ACOES_SOM,
   CARREGANDO,
   ERRO_PROGRAMA,
+  ESTADOS_SOM,
   NOME_PRODUTO,
   RECARREGAR,
   RECONECTANDO,
@@ -221,10 +223,12 @@ function TelaoConectado({
   const controles = (
     <div className="telao-controles">
       {liberado ? (
-        // o mudo: uma tecla só, com a ação (a peça ação + estado saiu, D-98)
-        <Tecla cor="cinzaClara" onClick={() => setMudo(!mudo)}>
-          {mudo ? ACOES_SOM[0] : ACOES_SOM[1]}
-        </Tecla>
+        <AcaoEstado
+          ligado={!mudo}
+          acoes={ACOES_SOM}
+          estados={ESTADOS_SOM}
+          onMudar={(ligado) => setMudo(!ligado)}
+        />
       ) : (
         // DT-10: em destaque até liberar o áudio, dentro da margem segura
         <div className="telao-ligar-som">

@@ -107,11 +107,11 @@ const comVencedor = (resultado: Resultado) =>
 
 /** O botão no fim da rodada (resultado ou parada). */
 function botaoDoFim(r: RetratoJogo, resultado: Resultado | null): BotaoDoCard {
-  if (!escaladoNaRodada(r)) return fixo("assistindo");
+  if (!escaladoNaRodada(r)) return fixo("aguarde");
   const minha = minhaResposta(r);
-  // Na parada ninguém perde nem vence: só o que eu fiz, e "PARADA" se não deu tempo (J-09).
+  // Na parada ninguém perde nem vence: só o que eu fiz (J-09).
   if (resultado === null || resultado.tipo === "parada")
-    return minha === null ? fixo("parada") : fixo(estadoDaResposta(minha.situacao));
+    return fixo(estadoDaResposta(minha?.situacao ?? "naoApertou"));
   const eu = r.eu ?? "";
   const situacao = minha?.situacao ?? "naoApertou";
   const venci = resultado.vencedores.includes(eu);
@@ -245,7 +245,7 @@ export function displayDoMomento(e: {
       });
       return {
         titulo,
-        botao: fixo("assistindo"),
+        botao: fixo("aguarde"),
         display: { tipo: "assistindo", linhas },
         ...semProxima,
       };
@@ -258,7 +258,7 @@ export function displayDoMomento(e: {
         return {
           titulo,
           botao: !escaladoNaRodada(r)
-            ? fixo("assistindo")
+            ? fixo("aguarde")
             : fixo(estadoDaResposta(minha?.situacao ?? "naoApertou")),
           // J-13: "E O RESULTADO É…" quando ninguém venceu ou deu empate
           display: {

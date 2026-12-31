@@ -1,12 +1,6 @@
-import { type CSSProperties, useId, useState } from "react";
+import { type CSSProperties, useId } from "react";
 import { Bloco } from "@/componentes/Bloco";
 import { Tecla } from "@/componentes/Tecla";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/componentes/ui/dropdown-menu";
 import { Input } from "@/componentes/ui/input";
 import { Separator } from "@/componentes/ui/separator";
 import {
@@ -30,8 +24,6 @@ import {
   SidebarProvider,
 } from "@/componentes/ui/sidebar";
 import { Skeleton } from "@/componentes/ui/skeleton";
-import { Switch } from "@/componentes/ui/switch";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/componentes/ui/tooltip";
 
 const CORPOS = [
   { corpo: "bege", nome: "Bege" },
@@ -70,17 +62,6 @@ function DemoSheet() {
           </SheetContent>
         </Sheet>
       ))}
-    </div>
-  );
-}
-
-function DemoSwitch({ inicial, rotulo }: { inicial: boolean; rotulo: string }) {
-  const id = useId();
-  const [ligado, setLigado] = useState(inicial);
-  return (
-    <div className="flex items-center gap-2">
-      <Switch id={id} checked={ligado} onCheckedChange={setLigado} />
-      <label htmlFor={id}>{rotulo}</label>
     </div>
   );
 }
@@ -124,46 +105,19 @@ function DemoSidebar() {
 function Demonstracoes() {
   const idCampo = useId();
   return (
-    <TooltipProvider>
+    <div className="vt-pilha">
+      <DemoSheet />
+      <Separator />
       <div className="vt-pilha">
-        <DemoSheet />
-        <div className="vt-fileira">
-          <DemoSwitch inicial rotulo="Som ligado" />
-          <DemoSwitch inicial={false} rotulo="Som desligado" />
-        </div>
-        <div className="vt-fileira">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Tecla altura="p" cor="branca">
-                DICA
-              </Tecla>
-            </TooltipTrigger>
-            <TooltipContent>Aperte espaço para jogar</TooltipContent>
-          </Tooltip>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Tecla altura="p" cor="branca">
-                MENU
-              </Tecla>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem>Renomear</DropdownMenuItem>
-              <DropdownMenuItem variant="destructive">Apagar jogo</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <Separator />
-        <div className="vt-pilha">
-          <Skeleton className="h-4 w-48 max-w-full" />
-          <Skeleton className="h-4 w-32 max-w-full" />
-        </div>
-        <div>
-          <label htmlFor={idCampo}>Nome do jogo</label>
-          <Input id={idCampo} defaultValue="Natal da família" />
-        </div>
-        <DemoSidebar />
+        <Skeleton className="h-4 w-48 max-w-full" />
+        <Skeleton className="h-4 w-32 max-w-full" />
       </div>
-    </TooltipProvider>
+      <div>
+        <label htmlFor={idCampo}>Nome do jogo</label>
+        <Input id={idCampo} defaultValue="Natal da família" />
+      </div>
+      <DemoSidebar />
+    </div>
   );
 }
 

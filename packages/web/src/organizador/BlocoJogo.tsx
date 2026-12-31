@@ -276,7 +276,7 @@ function Telao({
 /**
  * A coluna JOGO da mesa (R1 §7.5; F1, CEN-02, 03, 54), na ordem: o nome com RENOMEAR, o código
  * (um só), o QR com COPIAR LINK, COPIAR CÓDIGO e BAIXAR QR CODE, o endereço em texto, o contêiner
- * TELÃO e, depois da divisão, ENCERRAR JOGO em perigo. O link dos celulares é `<origem>/<codigo>`.
+ * TELÃO e, depois da divisão, ENCERRAR JOGO. O link dos celulares é `<origem>/<codigo>`.
  */
 export function BlocoJogo({
   retrato,
@@ -396,7 +396,7 @@ export function BlocoJogo({
         />
         <hr className="jogo-divisao" />
         <Tecla
-          cor="perigo"
+          cor="cinzaClara"
           className="jogo-tecla-larga"
           motivo={semConexao ?? undefined}
           onClick={() => setEncerrando(true)}

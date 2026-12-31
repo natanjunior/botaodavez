@@ -113,10 +113,10 @@ test("COPIAR CÓDIGO copia o código do retrato", async () => {
   expect(screen.getByText("Código copiado", AVISO)).toBeDefined();
 });
 
-test("ENCERRAR JOGO tem a cor perigo e fica depois da divisão", async () => {
+test("ENCERRAR JOGO é cinza-clara e fica depois da divisão", async () => {
   const { container } = await montar();
   const encerrar = tecla("ENCERRAR JOGO");
-  expect(encerrar.className).toContain("tecla-perigo");
+  expect(encerrar.className).toContain("tecla-cinza-clara");
   const divisao = container.querySelector("hr.jogo-divisao");
   expect(divisao).not.toBeNull();
   expect(

@@ -131,6 +131,10 @@ export const RECUSAR = "RECUSAR";
 export const COLUNAS_PEDIDOS = ["Pedido", "Resposta"] as const;
 export const JOGADORES = "JOGADORES";
 export const COLUNAS_JOGADORES = ["Jogador", "Escalação", "Jogo"] as const;
+export const ESCALAR = {
+  acoes: ["ESCALAR", "REMOVER"],
+  estados: ["NÃO ESCALADO", "ESCALADO"],
+} as const;
 export const SEM_JOGADORES = "Ninguém entrou ainda. Mostre o QR para a família.";
 export const TIRAR = "TIRAR";
 
@@ -217,11 +221,6 @@ export function estadoDoJogo(j: { encerrado: boolean; rodadas: number }): string
   return `aberto · ${j.rodadas === 1 ? "1 rodada" : `${j.rodadas} rodadas`}`;
 }
 
-/** O nome do ⋯ de cada jogo da sidebar. */
-export function maisOpcoesDe(nome: string): string {
-  return `Mais opções de ${nome}`;
-}
-
 export const SAIR_DA_CONTA = {
   titulo: "Sair da conta neste aparelho?",
   consequencia: "Os jogos continuam. Para voltar, entre com e-mail e senha.",
@@ -231,14 +230,6 @@ export const SAIR_DA_CONTA = {
 export const COPIAR_CODIGO = "COPIAR CÓDIGO";
 export const BAIXAR_QR_CODE = "BAIXAR QR CODE";
 export const TENTAR_DE_NOVO = "TENTAR DE NOVO";
-
-export const TECLA_ESCALAR = "ESCALAR";
-export const ESCALADO_TECLA = "✓ ESCALADO";
-
-/** O nome acessível fixo da tecla de alternância: "ESCALAR Ana" (M15). */
-export function escalarNome(nome: string): string {
-  return `${TECLA_ESCALAR} ${nome}`;
-}
 
 export const TIRAR_DO_JOGO = "TIRAR DO JOGO";
 export const PROXIMA_RODADA_ROTULO = "PRÓXIMA RODADA";
@@ -250,9 +241,6 @@ export function escalacaoOffline(nomes: readonly string[]): string {
   }
   return `${juntarNomes(nomes)} estão offline. Espere eles voltarem ou troque os jogadores.`;
 }
-
-export const DICA_ATALHO_ESPACO = "Atalho: barra de espaço";
-export const DICA_ATALHO_ESC = "Atalho: Esc";
 
 export const VITORIAS_MELHOR_TEMPO = "VITÓRIAS · MELHOR TEMPO";
 

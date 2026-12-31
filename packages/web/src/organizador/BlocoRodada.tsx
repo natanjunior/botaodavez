@@ -6,17 +6,11 @@ import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
 import { Icone } from "../componentes/Icone.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "../componentes/ui/tooltip.tsx";
 import { emSegundos } from "../jogador/formato.ts";
 import { NAO_APERTOU, ORDEM_DE_CHEGADA, posicaoN, QUEIMOU, SEM_ORDEM } from "../jogador/textos.ts";
 import { ID_TITULO_RODADA } from "./ids.ts";
 import type { EscaladoNaRodada, TeclaDaFileira, VistaMesa } from "./mesaDoOrganizador.ts";
-import { DICA_ATALHO_ESC, DICA_ATALHO_ESPACO, ESCALADOS, ESCALE_QUEM } from "./textos.ts";
+import { ESCALADOS, ESCALE_QUEM } from "./textos.ts";
 import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-rodada.css";
 
@@ -52,7 +46,7 @@ function semTeclado(): boolean {
  * iguais → apoio (o motivo da trava) → o display (ESCALADOS, ou o resultado com a ordem). A
  * `VistaMesa` decide o que vai em cada casa; a ação principal do momento fica na casa 1, e PARAR
  * fica fixo na casa 2 durante toda a rodada, com a casa 1 vazia e reservada: a tecla que o
- * organizador mira nunca muda de lugar. O atalho vira dica (`Tooltip`) e `aria-keyshortcuts`,
+ * organizador mira nunca muda de lugar. O atalho fica no `aria-keyshortcuts`,
  * só quando vale e nunca em tela de toque (D-75, O-05, DO-16).
  *
  * Quando a tecla focada some com o retrato novo (JOGAR que vira PARAR, PARAR que vira o resultado,
@@ -150,8 +144,10 @@ export function BlocoRodada({
     ]
       .filter(Boolean)
       .join(" ");
-    const botao = (
+    return (
       <Tecla
+        // uma tecla por ação: o foco de quem sumiu vai ao título, nunca à que ficou no lugar
+        key={t.acao}
         ref={ehJogar ? teclaJogar : t.acao === "parar" ? teclaParar : undefined}
         cor={t.cor}
         altura={linha === "primeira" ? "g" : "m"}
@@ -169,15 +165,6 @@ export function BlocoRodada({
       >
         {t.texto}
       </Tecla>
-    );
-    if (atalho === null) return botao;
-    return (
-      <Tooltip>
-        <TooltipTrigger asChild>{botao}</TooltipTrigger>
-        <TooltipContent className="rodada-dica">
-          {atalho === "espaco" ? DICA_ATALHO_ESPACO : DICA_ATALHO_ESC}
-        </TooltipContent>
-      </Tooltip>
     );
   }
 
@@ -233,37 +220,33 @@ export function BlocoRodada({
       }}
     >
       <Bloco titulo={vista.titulo} idTitulo={ID_TITULO_RODADA}>
-        <TooltipProvider delayDuration={300}>
-          <div className="rodada-corpo">
-            <div className="rodada-fileira">
-              {casa(fileira.casa1, 1)}
-              {casa(fileira.casa2, 2)}
-              {fileira.segunda.map((t) => (
-                <div
-                  key={`${t.acao}:${t.ids?.join(",") ?? ""}`}
-                  className="rodada-casa rodada-casa-segunda"
-                >
-                  {tecla(t, "segunda")}
-                </div>
-              ))}
-            </div>
-            {apoio !== null && (
-              <p id={idApoio} className="rodada-apoio">
-                <Icone nome="alerta" tamanho={20} />
-                <span>{apoio}</span>
-              </p>
-            )}
-            {jogar.consequencia !== null && fase !== "emAndamento" && (
-              <p id={idConsequencia} className="rodada-consequencia">
-                {jogar.consequencia}
-              </p>
-            )}
-            {empate?.voltouAPendente != null && (
-              <Aviso tipo="info" texto={empate.voltouAPendente} />
-            )}
-            {display}
+        <div className="rodada-corpo">
+          <div className="rodada-fileira">
+            {casa(fileira.casa1, 1)}
+            {casa(fileira.casa2, 2)}
+            {fileira.segunda.map((t) => (
+              <div
+                key={`${t.acao}:${t.ids?.join(",") ?? ""}`}
+                className="rodada-casa rodada-casa-segunda"
+              >
+                {tecla(t, "segunda")}
+              </div>
+            ))}
           </div>
-        </TooltipProvider>
+          {apoio !== null && (
+            <p id={idApoio} className="rodada-apoio">
+              <Icone nome="alerta" tamanho={20} />
+              <span>{apoio}</span>
+            </p>
+          )}
+          {jogar.consequencia !== null && fase !== "emAndamento" && (
+            <p id={idConsequencia} className="rodada-consequencia">
+              {jogar.consequencia}
+            </p>
+          )}
+          {empate?.voltouAPendente != null && <Aviso tipo="info" texto={empate.voltouAPendente} />}
+          {display}
+        </div>
       </Bloco>
     </div>
   );

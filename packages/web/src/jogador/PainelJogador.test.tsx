@@ -102,15 +102,14 @@ test("Esc, ✕ e o véu fecham", async () => {
   expect(p.aoFechar).toHaveBeenCalledTimes(3);
 });
 
-test("a chave do Som liga o mudo", async () => {
+test("o par do Som liga o mudo", async () => {
   const p = montar({ mudo: false });
-  const chave = screen.getByRole("switch", { name: "Som" });
-  expect(chave.getAttribute("aria-checked")).toBe("true");
-  await p.usuario.click(chave);
+  expect(screen.getByRole("status").textContent).toBe("SOM LIGADO");
+  await p.usuario.click(tecla("DESLIGAR SOM"));
   expect(p.setMudo).toHaveBeenCalledWith(true);
   p.mudar({ mudo: true });
-  expect(chave.getAttribute("aria-checked")).toBe("false");
-  await p.usuario.click(chave);
+  expect(screen.getByRole("status").textContent).toBe("SOM DESLIGADO");
+  await p.usuario.click(tecla("LIGAR SOM"));
   expect(p.setMudo).toHaveBeenLastCalledWith(false);
 });
 
@@ -132,8 +131,8 @@ test("na minha rodada, TROCAR NOME e SAIR travadas com o motivo; Som livre", asy
   await p.usuario.click(tecla("SAIR DO JOGO"));
   expect(screen.queryByRole("textbox", { name: "NOME" })).toBeNull();
   expect(screen.queryByRole("alertdialog")).toBeNull();
-  const chave = screen.getByRole("switch", { name: "Som" });
-  expect(chave.hasAttribute("disabled")).toBe(false);
+  const chave = tecla("DESLIGAR SOM");
+  expect(chave.getAttribute("aria-disabled")).toBeNull();
   await p.usuario.click(chave);
   expect(p.setMudo).toHaveBeenCalledWith(true);
 });

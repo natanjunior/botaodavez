@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
 import { expect, test, vi } from "vitest";
-import { type CorTecla, Tecla } from "./Tecla";
+import { Tecla } from "./Tecla";
 import { TeclaIcone } from "./TeclaIcone";
 import { TextoFixo } from "./TextoFixo";
 
@@ -162,85 +161,6 @@ test("pressionada é só visual: não inventa atributo ARIA", () => {
   const tecla = screen.getByRole("button", { name: "SOM" });
   expect(tecla.classList.contains("tecla-pressionada")).toBe(true);
   expect(tecla.hasAttribute("aria-pressed")).toBe(false);
-});
-
-const TODAS_AS_CORES: readonly CorTecla[] = [
-  "laranja",
-  "preta",
-  "cinzaEscura",
-  "cinzaClara",
-  "branca",
-  "perigo",
-];
-
-test.each(TODAS_AS_CORES)(
-  "tecla travada tem a classe de travada e o motivo embaixo em qualquer cor: %s",
-  (cor) => {
-    const { container } = render(
-      <Tecla cor={cor} motivo="Dá para sair depois desta rodada">
-        SAIR
-      </Tecla>,
-    );
-    const tecla = screen.getByRole("button", { name: "SAIR" });
-    expect(tecla.classList.contains("tecla-travada")).toBe(true);
-    expect(tecla.getAttribute("aria-disabled")).toBe("true");
-    const motivo = container.querySelector(".tecla-motivo");
-    expect(motivo?.textContent).toBe("Dá para sair depois desta rodada");
-    // Embaixo: logo depois do botão.
-    expect(tecla.nextElementSibling).toBe(motivo);
-  },
-);
-
-test("travada sem motivo também tem a classe; carregando e livre não", () => {
-  const { rerender } = render(<Tecla disabled>EDITAR</Tecla>);
-  const tecla = () => screen.getByRole("button", { name: "EDITAR" });
-  expect(tecla().classList.contains("tecla-travada")).toBe(true);
-  rerender(<Tecla aria-disabled>EDITAR</Tecla>);
-  expect(tecla().classList.contains("tecla-travada")).toBe(true);
-  rerender(<Tecla carregando>EDITAR</Tecla>);
-  expect(tecla().classList.contains("tecla-travada")).toBe(false);
-  rerender(<Tecla>EDITAR</Tecla>);
-  expect(tecla().classList.contains("tecla-travada")).toBe(false);
-});
-
-test("cor perigo tem a classe tecla-perigo", () => {
-  render(<Tecla cor="perigo">ENCERRAR JOGO</Tecla>);
-  const tecla = screen.getByRole("button", { name: "ENCERRAR JOGO" });
-  expect(tecla.classList.contains("tecla-perigo")).toBe(true);
-  expect(tecla.classList.contains("tecla-laranja")).toBe(false);
-});
-
-function Alternancia() {
-  const [ligada, setLigada] = useState(false);
-  return (
-    <Tecla pressionada={ligada} aria-pressed={ligada} onClick={() => setLigada(!ligada)}>
-      SOM
-    </Tecla>
-  );
-}
-
-test("pressionada tem aria-pressed=true", async () => {
-  render(<Alternancia />);
-  const tecla = screen.getByRole("button", { name: "SOM", pressed: false });
-  expect(tecla.classList.contains("tecla-pressionada")).toBe(false);
-  await userEvent.click(tecla);
-  expect(screen.getByRole("button", { name: "SOM", pressed: true })).toBe(tecla);
-  expect(tecla.getAttribute("aria-pressed")).toBe("true");
-  expect(tecla.classList.contains("tecla-pressionada")).toBe(true);
-  // Afundada nunca pinta de cor da rodada: só a cor da própria tecla.
-  expect(
-    [...tecla.classList].filter((classe) => /amarelo|verde|vermelho|dourado|azul/.test(classe)),
-  ).toEqual([]);
-});
-
-test("aria-label passado vira o nome acessível com aria-pressed", () => {
-  render(
-    <Tecla cor="cinzaClara" pressionada aria-pressed aria-label="ESCALAR Ana">
-      <span aria-hidden="true">✓ ESCALADO</span>
-    </Tecla>,
-  );
-  const tecla = screen.getByRole("button", { name: "ESCALAR Ana", pressed: true });
-  expect(tecla.classList.contains("tecla-pressionada")).toBe(true);
 });
 
 test("tecla de ícone tem nome acessível", async () => {

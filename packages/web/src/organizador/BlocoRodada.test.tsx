@@ -432,21 +432,19 @@ describe("BlocoRodada · empate", () => {
 });
 
 describe("BlocoRodada · teclas", () => {
-  test("o selo ESPAÇO não existe e a dica só aparece com o atalho valendo", async () => {
+  test("o selo ESPAÇO não existe: o atalho fica só no aria-keyshortcuts, e só valendo", () => {
     jogoCom(["ana", "pedro"]);
     escalar(["ana", "pedro"]);
     montar();
     expect(tecla("JOGAR").getAttribute("aria-keyshortcuts")).toBe("Space");
     expect(screen.queryByText("ESPAÇO")).toBeNull();
     expect(document.querySelector("kbd")).toBeNull();
-    act(() => tecla("JOGAR").focus());
-    expect((await screen.findAllByText("Atalho: barra de espaço")).length).toBeGreaterThan(0);
     jogar("r1");
     cleanup();
     montar();
     expect(tecla("PARAR").getAttribute("aria-keyshortcuts")).toBe("Escape");
     expect(screen.queryByText("ESC")).toBeNull();
-    // travada (só um escalado): sem atalho e sem dica
+    // travada (só um escalado): sem atalho
     cleanup();
     jogoCom(["ana", "pedro"]);
     escalar(["ana"]);

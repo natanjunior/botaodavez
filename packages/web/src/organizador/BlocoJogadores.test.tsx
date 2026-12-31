@@ -31,15 +31,15 @@ test("ESCALAR manda escalar com a escalação inteira nova", async () => {
   receberRetrato(ws, { jogadores: TODOS, escalacao: ["p"] });
   const lista = screen.getByRole("list", { name: "JOGADORES" });
   expect(within(lista).getAllByRole("listitem")).toHaveLength(3);
-  expect(screen.getByRole("button", { name: "ESCALAR Pedro", pressed: true })).toBeDefined();
+  expect(tecla("REMOVER Pedro")).toBeDefined();
   await tocar("ESCALAR Ana");
   expect(comandos(ws)).toEqual([escalou(["p", "a"])]);
 });
 
-test("ESCALAR afundada tira só aquele, na ordem", async () => {
+test("REMOVER tira só aquele, na ordem", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: TODOS, escalacao: ["b", "a", "p"] });
-  await tocar("ESCALAR Ana");
+  await tocar("REMOVER Ana");
   expect(comandos(ws)).toEqual([escalou(["b", "p"])]);
 });
 
@@ -232,40 +232,20 @@ test("sem conexão, ESCALAR e TIRAR DO JOGO travam com o motivo", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-test("ESCALAR é uma tecla só com aria-pressed e vira ✓ ESCALADO", async () => {
+test("o par diz a ação na tecla e o estado ao lado", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: [ANA, PEDRO], escalacao: ["p"] });
-  const linhaAna = within(screen.getByRole("list", { name: "JOGADORES" })).getAllByRole(
-    "listitem",
-  )[0] as HTMLElement;
-  // uma tecla de escalar e o TIRAR DO JOGO, sem o par REMOVER | ESCALADO
-  expect(
-    within(linhaAna)
-      .getAllByRole("button")
-      .map((b) => b.querySelector("[aria-hidden='true']")?.textContent ?? b.textContent),
-  ).toEqual(["ESCALAR", "TIRAR DO JOGO"]);
-  expect(tecla("ESCALAR Ana").getAttribute("aria-pressed")).toBe("false");
-  expect(tecla("ESCALAR Pedro").getAttribute("aria-pressed")).toBe("true");
-  expect(tecla("ESCALAR Pedro").querySelector("[aria-hidden='true']")?.textContent).toBe(
-    "✓ ESCALADO",
-  );
-  // o nome vem do conteúdo, sem aria-label diferente do texto à vista
-  expect(tecla("ESCALAR Pedro").hasAttribute("aria-label")).toBe(false);
-});
-
-test("o nome acessível fica ESCALAR Ana nos dois estados e o texto à vista é aria-hidden", async () => {
-  const ws = await montarMesa();
-  receberRetrato(ws, { jogadores: [ANA], escalacao: [] });
-  expect(screen.getByRole("button", { name: "ESCALAR Ana", pressed: false })).toBeDefined();
-  receberRetrato(ws, { jogadores: [ANA], escalacao: ["a"] });
-  const escalada = screen.getByRole("button", { name: "ESCALAR Ana", pressed: true });
-  expect(escalada.querySelector("[aria-hidden='true']")?.textContent).toBe("✓ ESCALADO");
+  const estado = (nome: string) =>
+    document.getElementById(tecla(nome).getAttribute("aria-describedby") ?? "")?.textContent;
+  expect(estado("ESCALAR Ana")).toBe("NÃO ESCALADO");
+  expect(estado("REMOVER Pedro")).toBe("ESCALADO");
+  expect(tecla("REMOVER Pedro").hasAttribute("aria-pressed")).toBe(false);
 });
 
 test("a tecla escalada não usa classe de cor da rodada", async () => {
   const ws = await montarMesa();
   receberRetrato(ws, { jogadores: [ANA], escalacao: ["a"] });
-  const classes = tecla("ESCALAR Ana").className;
+  const classes = tecla("REMOVER Ana").className;
   expect(classes).not.toMatch(/verde|amarelo|vermelho|dourado|azul/);
 });
 

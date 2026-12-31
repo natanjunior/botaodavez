@@ -1,6 +1,6 @@
 /*
  * O CSS do pedaço preguiçoso do painel do avatar (spec R1 §7.2, regra 3): os utilitários do
- * `PainelJogador`, do `sheet` e do `switch`, que o `base.css` deixa fora do CSS inicial. O tema e os
+ * `PainelJogador`, do `sheet`, que o `base.css` deixa fora do CSS inicial. O tema e os
  * tokens vêm por `@reference` ao `tema.css` e ao `tokens.css`, e não ao `base.css`: o `@reference`
  * herda os `@source` do arquivo, e o `@source not "../jogador/PainelJogador.tsx"` do `base.css`
  * tiraria daqui as classes do próprio painel (Ruling I4-1 do ledger da R1).
@@ -10,7 +10,6 @@
 @reference "../estilo/tokens.css";
 @source "./PainelJogador.tsx";
 @source "../componentes/ui/sheet.tsx";
-@source "../componentes/ui/switch.tsx";
 
 /* De cima para baixo: quem sou, o jogo, o Som, as teclas; SAIR DO JOGO no fim (spec §7.4). */
 .painel-jogador {

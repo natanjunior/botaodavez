@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { consequenciaDeApagar, escalacaoOffline, escalarNome, estadoDoJogo } from "./textos.ts";
+import { consequenciaDeApagar, escalacaoOffline, estadoDoJogo } from "./textos.ts";
 
 describe("textos da mesa", () => {
   it("estadoDoJogo no singular, no plural e encerrado", () => {
@@ -19,10 +19,6 @@ describe("textos da mesa", () => {
     expect(escalacaoOffline(["Natan", "Fer", "Ana"])).toBe(
       "Natan, Fer e Ana estão offline. Espere eles voltarem ou troque os jogadores.",
     );
-  });
-
-  it("escalarNome põe o nome depois de ESCALAR", () => {
-    expect(escalarNome("Ana")).toBe("ESCALAR Ana");
   });
 
   it("apagar não promete para sempre", () => {

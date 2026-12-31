@@ -82,8 +82,8 @@ test("botão parado fica fora do Tab, mas não do leitor de tela", () => {
   const jogaveis = todos.filter((el) => el.closest("[data-jogavel]"));
   expect(jogaveis.map((el) => el.tabIndex)).toEqual([0]);
   const parados = todos.filter((el) => !jogaveis.includes(el));
-  // Os oito estados, os três apagados e os dois exemplos de encaixe.
-  expect(parados).toHaveLength(13);
+  // Os oito estados, o AGUARDE e os dois exemplos de encaixe.
+  expect(parados).toHaveLength(11);
   expect(new Set(parados.map((el) => el.tabIndex))).toEqual(new Set([-1]));
   expect(parados.filter((el) => el.closest("[hidden], [inert], [aria-hidden='true']"))).toEqual([]);
 });
@@ -125,10 +125,6 @@ test("a seção base mostra cada componente de base nos dois corpos", () => {
     const dentro = within(corpo);
     expect(dentro.getByRole("button", { name: "ABRIR PELA DIREITA" })).toBeTruthy();
     expect(dentro.getByRole("button", { name: "ABRIR PELA ESQUERDA" })).toBeTruthy();
-    const chaves = dentro.getAllByRole("switch");
-    expect(chaves.map((chave) => chave.getAttribute("aria-checked"))).toEqual(["true", "false"]);
-    expect(dentro.getByRole("button", { name: "DICA" })).toBeTruthy();
-    expect(dentro.getByRole("button", { name: "MENU" })).toBeTruthy();
     expect(corpo.querySelector('[data-slot="separator"]')).not.toBeNull();
     expect(corpo.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
     expect(dentro.getByLabelText("Nome do jogo")).toBeTruthy();

@@ -1,0 +1,46 @@
+/* Par de aparelho: a tecla é a ação e, colada nela, a etiqueta impressa é o estado. */
+.acao-estado {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  vertical-align: top;
+}
+/* Só cresce quando não coube em linha (letra do sistema grande): a etiqueta desce, colada. */
+.acao-estado > :is(.tecla, .acao-etiqueta) {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+/* Sem relevo nem sombra, para não parecer outra tecla. */
+.acao-etiqueta {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0 2px 2px 0;
+  background: var(--tecla-cinza-clara);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.16);
+  color: var(--tecla-cinza-clara-tinta);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+.acao-ligada .acao-etiqueta {
+  background: var(--tecla-branca);
+  color: var(--tecla-branca-tinta);
+}
+/* O motivo desce para a linha de baixo e não alarga o par. */
+.acao-estado > .tecla-motivo {
+  order: 1;
+  width: 0;
+  min-width: 100%;
+}
+
+@media (forced-colors: active) {
+  .acao-etiqueta {
+    border: 1px solid;
+  }
+}

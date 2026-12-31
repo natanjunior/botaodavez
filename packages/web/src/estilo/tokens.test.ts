@@ -88,15 +88,6 @@ test("azul da vitória não é o azul do empate", () => {
     }
 });
 
-test("tecla travada tem texto com 3:1 ou mais nos dois corpos", () => {
-  expect(css).toMatch(/--tecla-travada-tinta:\s*var\(--tinta-suave\);/);
-  for (const corpo of CORPOS)
-    expect(
-      contraste(cor("--tecla-travada-tinta", corpo), cor("--tecla-travada-fundo", corpo)),
-      corpo,
-    ).toBeGreaterThanOrEqual(3);
-});
-
 test("cinza-clara no chumbo tem par de contraste e é mais escura que a de hoje", () => {
   const fundo = cor("--tecla-cinza-clara-fundo-chumbo", "chumbo");
   const tinta = cor("--tecla-cinza-clara-tinta-chumbo", "chumbo");

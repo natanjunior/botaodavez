@@ -150,11 +150,10 @@ test("dois jogos com o mesmo nome se distinguem pelo código", async () => {
   expect(screen.getByText("B3CDF · aberto · 0 rodadas")).toBeDefined();
 });
 
-test("⋯ APAGAR pede a frase pelas rodadas e, apagando o aberto, vai a /mesa", async () => {
+test("a tecla APAGAR do jogo pede a frase pelas rodadas e, apagando o aberto, vai a /mesa", async () => {
   const { listar, apagar, history, usuario } = await montar("/mesa/K7M4Q");
   await listar.responder(ok([jogo()]));
-  await usuario.click(tecla("Mais opções de Natal 2026"));
-  await usuario.click(await screen.findByRole("menuitem", { name: "APAGAR" }));
+  await usuario.click(tecla("APAGAR Natal 2026"));
   const janela = await screen.findByRole("alertdialog");
   expect(janela.textContent).toContain(
     "O jogo e as 40 rodadas saem da sua lista. Não dá para desfazer.",

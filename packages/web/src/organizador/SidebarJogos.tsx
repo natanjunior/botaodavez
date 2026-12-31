@@ -1,16 +1,10 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { EllipsisIcon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../componentes/ui/dropdown-menu.tsx";
 import {
   Sidebar,
   SidebarContent,
@@ -32,7 +26,6 @@ import {
   consequenciaDeApagar,
   estadoDoJogo,
   MEUS_JOGOS,
-  maisOpcoesDe,
   NOME_MUDOU,
   NOVO_JOGO,
   perguntaApagar,
@@ -51,7 +44,7 @@ function emOrdem(jogos: readonly JogoDaLista[]): JogoDaLista[] {
 
 /**
  * MEUS JOGOS na sidebar da mesa (R1 §7.5; CEN-02, 04, 55): NOVO JOGO, a lista com o estado de cada
- * jogo e o ⋯ com APAGAR (D-76), e no pé o e-mail e SAIR confirmado (N11, D-78). A lista é lida ao
+ * jogo e a tecla APAGAR dele (D-76), e no pé o e-mail e SAIR confirmado (N11, D-78). A lista é lida ao
  * montar (uma vez: a rota de layout não remonta a sidebar ao trocar de jogo), depois de criar ou
  * apagar, e quando o nome ou o encerrado do jogo aberto mudam no retrato.
  */
@@ -221,25 +214,13 @@ export function SidebarJogos({ codigoAtual, api }: { codigoAtual: string | null;
                         </span>
                       </Link>
                     </SidebarMenuButton>
-                    {/* sem `modal`: o modal esconde o `#root` do leitor de tela com o foco ainda nele */}
-                    <DropdownMenu modal={false}>
-                      <DropdownMenuTrigger asChild>
-                        <SidebarMenuAction
-                          className="sidebar-jogo-mais"
-                          aria-label={maisOpcoesDe(jogo.nome)}
-                        >
-                          <EllipsisIcon aria-hidden="true" />
-                        </SidebarMenuAction>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent side="right" align="start" className="sidebar-menu">
-                        <DropdownMenuItem
-                          className="sidebar-menu-item"
-                          onSelect={() => setAApagar(jogo)}
-                        >
-                          {APAGAR}
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <SidebarMenuAction
+                      className="sidebar-jogo-apagar"
+                      aria-label={`${APAGAR} ${jogo.nome}`}
+                      onClick={() => setAApagar(jogo)}
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </SidebarMenuAction>
                   </SidebarMenuItem>
                 );
               })}

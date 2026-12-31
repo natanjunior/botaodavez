@@ -1,10 +1,10 @@
 import type { MensagemCliente } from "@bdv/domain";
 import { type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { LinhaAcao, ListaAcoes } from "../componentes/LinhaAcao.tsx";
-import { Tecla } from "../componentes/Tecla.tsx";
 import { useFocoDevolvido } from "../jogador/useFocoDevolvido.ts";
 import { ID_TITULO_JOGADORES } from "./ids.ts";
 import type { FaseMesa, LinhaJogador } from "./mesaDoOrganizador.ts";
@@ -12,13 +12,11 @@ import {
   COLUNAS_JOGADORES,
   comNome,
   consequenciaDeTirar,
-  ESCALADO_TECLA,
-  escalarNome,
+  ESCALAR,
   JOGADORES,
   PROXIMA_RODADA_ROTULO,
   perguntaTirar,
   SEM_JOGADORES,
-  TECLA_ESCALAR,
   TIRAR,
   TIRAR_DO_JOGO,
 } from "./textos.ts";
@@ -26,13 +24,12 @@ import type { Escalacao } from "./useEscalacao.ts";
 import "./bloco-jogadores.css";
 
 /**
- * JOGADORES (CEN-18, 19, 65, 66; R1 §7.5): presença com o "visto por último", ESCALAR numa tecla
- * só de alternância (`aria-pressed`, nome acessível fixo "ESCALAR Ana"; afundada, "✓ ESCALADO",
- * sem verde) pelo rascunho do `useEscalacao` (a tela desenha o retrato), e TIRAR DO JOGO discreto
- * com a janela TIRAR. Durante a rodada, a escalação vale para a PRÓXIMA RODADA (DO-19). O título
+ * JOGADORES (CEN-18, 19, 65, 66; R1 §7.5): presença com o "visto por último", o par ESCALAR ou
+ * REMOVER com o estado ao lado, pelo rascunho do `useEscalacao` (a tela desenha o retrato), e TIRAR
+ * DO JOGO discreto com a janela TIRAR. Durante a rodada, a escalação vale para a PRÓXIMA RODADA (DO-19). O título
  * (`ID_TITULO_JOGADORES`) recebe o foco do TROCAR JOGADORES (N10); o invólucro `role="group"`, o
  * da linha focada que some e o de depois de TIRAR (E5 T12). Depois de um ACEITAR (`aceito`), o
- * foco vai à `ESCALAR <nome>` da linha nova, no retrato em que ela aparecer.
+ * foco vai à tecla de escalar da linha nova, no retrato em que ela aparecer.
  */
 export function BlocoJogadores({
   fase,
@@ -104,23 +101,13 @@ export function BlocoJogadores({
                   }}
                   acoes={
                     <>
-                      <Tecla
-                        cor="cinzaClara"
-                        altura="p"
-                        className="jogador-escalar"
-                        pressionada={linha.escalado}
-                        aria-pressed={linha.escalado}
+                      <AcaoEstado
+                        {...ESCALAR}
+                        contexto={linha.nome}
+                        ligado={linha.escalado}
                         motivo={motivo}
-                        onClick={() => escalar.mudar(linha.id, !linha.escalado)}
-                      >
-                        {/* O nome fica ESCALAR <nome> nos dois estados (o estado é o aria-pressed),
-                            pelo conteúdo e não por aria-label: o texto à vista muda para ✓ ESCALADO
-                            e um aria-label diferente dele seria um nome que não está na tela */}
-                        <span aria-hidden="true">
-                          {linha.escalado ? ESCALADO_TECLA : TECLA_ESCALAR}
-                        </span>
-                        <span className="jogador-escalar-nome">{escalarNome(linha.nome)}</span>
-                      </Tecla>
+                        onMudar={(ligado) => escalar.mudar(linha.id, ligado)}
+                      />
                       <button
                         type="button"
                         className="jogador-tirar"

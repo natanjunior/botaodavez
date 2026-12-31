@@ -34,14 +34,11 @@ test("os componentes de base existem", () => {
   expect(nomes).toEqual(
     [
       "cn.ts",
-      "dropdown-menu.tsx",
       "input.tsx",
       "separator.tsx",
       "sheet.tsx",
       "sidebar.tsx",
       "skeleton.tsx",
-      "switch.tsx",
-      "tooltip.tsx",
       "use-mobile.ts",
     ].sort(),
   );

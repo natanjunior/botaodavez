@@ -1,11 +1,11 @@
 import { useState } from "react";
+import { AcaoEstado } from "@/componentes/AcaoEstado";
 import { Bloco } from "@/componentes/Bloco";
 import { Confirmacao } from "@/componentes/Confirmacao";
 import type { ItemLista } from "@/componentes/DisplayLista";
 import { LinhaAcao, ListaAcoes } from "@/componentes/LinhaAcao";
 import { Tecla } from "@/componentes/Tecla";
 import { TeclaIcone } from "@/componentes/TeclaIcone";
-import { TeclaEscalar } from "./Entradas";
 
 const nada = () => {};
 const jogador = (nome: string, resto: Omit<ItemLista, "id" | "nome" | "avatar">): ItemLista => ({
@@ -38,9 +38,11 @@ function Jogadores() {
             item={item}
             acoes={
               <>
-                <TeclaEscalar
-                  nome={item.nome}
-                  escalado={escalados.includes(item.nome)}
+                <AcaoEstado
+                  ligado={escalados.includes(item.nome)}
+                  acoes={["ESCALAR", "REMOVER"]}
+                  estados={["NÃO ESCALADO", "ESCALADO"]}
+                  contexto={item.nome}
                   onMudar={(entra) => escalar(item.nome, entra)}
                 />
                 <TeclaIcone

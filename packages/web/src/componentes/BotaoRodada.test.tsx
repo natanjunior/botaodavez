@@ -12,15 +12,32 @@ const TABELA = [
   ["perdeu", "PERDEU", "bandeira"],
   ["naoApertou", "NÃO APERTOU", "relogio"],
   ["aguarde", "AGUARDE", "pausa"],
-  ["assistindo", "ASSISTINDO", "olho"],
-  ["parada", "PARADA", "quadrado"],
 ] as const;
 
-const APAGADOS = ["aguarde", "assistindo", "parada"] as const;
+/** Os textos da `main`, mais o AGUARDE da sala e da rodada dos outros (decisão Q2). */
+const TEXTOS: Record<EstadoBotao, string> = {
+  espera: "JÁ VAI COMEÇAR",
+  amarelo: "ESPERA",
+  verde: "JÁ!",
+  apertou: "APERTOU",
+  queimou: "QUEIMOU!",
+  venceu: "VOCÊ GANHOU!",
+  perdeu: "PERDEU",
+  naoApertou: "NÃO APERTOU",
+  aguarde: "AGUARDE",
+};
 
 const PONTEIRO = { isPrimary: true, button: 0 };
 
 describe("botão da rodada", () => {
+  test("texto de cada estado igual ao da main", () => {
+    for (const [estado, texto] of Object.entries(TEXTOS) as [EstadoBotao, string][]) {
+      const { container, unmount } = render(<BotaoRodada estado={estado} />);
+      expect(container.querySelector(".botao-rodada-texto")?.textContent, estado).toBe(texto);
+      unmount();
+    }
+  });
+
   test("o anel aceso é impresso na tampa", () => {
     render(<BotaoRodada estado="verde" />);
     const anel = screen.getByRole("button").querySelector("[data-anel]");
@@ -66,35 +83,6 @@ describe("botão da rodada", () => {
       expect(botao.getAttribute("aria-disabled")).toBe("true");
     },
   );
-
-  test("AGUARDE, ASSISTINDO e PARADA são apagados, aria-disabled e não chamam onApertar no toque", () => {
-    for (const estado of APAGADOS) {
-      const aoApertar = vi.fn();
-      const { unmount } = render(<BotaoRodada estado={estado} onApertar={aoApertar} />);
-      const botao = screen.getByRole("button");
-      // Apagado: sem classe de cor acesa, na cor neutra do botão parado.
-      expect(botao.className).toBe(`botao-rodada botao-rodada-${estado}`);
-      expect(botao.getAttribute("aria-disabled"), estado).toBe("true");
-      // Fora da minha rodada o botão não é alvo de toque nem de Tab.
-      expect(botao.tabIndex, estado).toBe(-1);
-      fireEvent.pointerDown(botao, PONTEIRO);
-      fireEvent.pointerDown(botao, { isPrimary: false, button: 0, pointerId: 2 });
-      fireEvent.keyDown(botao, { key: " " });
-      fireEvent.keyDown(botao, { key: "Enter" });
-      expect(aoApertar, estado).not.toHaveBeenCalled();
-      unmount();
-    }
-    // Quem monta pode devolver o botão ao Tab.
-    render(<BotaoRodada estado="aguarde" tabIndex={0} />);
-    expect(screen.getByRole("button").tabIndex).toBe(0);
-  });
-
-  test("venceu usa a classe botao-rodada-venceu com o símbolo estrela", () => {
-    const { container } = render(<BotaoRodada estado="venceu" />);
-    const botao = screen.getByRole("button", { name: "VOCÊ GANHOU!" });
-    expect(botao.classList.contains("botao-rodada-venceu")).toBe(true);
-    expect(container.querySelector("[data-simbolo]")?.getAttribute("data-simbolo")).toBe("estrela");
-  });
 
   test.each(["amarelo", "verde"] as const)(
     "em %s vale o primeiro toque, de qualquer dedo, e só ele",

@@ -39,7 +39,6 @@
   --bege-tinta-suave: #423a2e;
   --bege-foco: #8f2b00;
   --bege-erro: #8f1108;
-  --bege-tecla-travada: #a8a59f;
 }
 :root {
   --chumbo-fundo: #2c2e32;
@@ -51,7 +50,6 @@
   --chumbo-tinta-suave: #c9cbce;
   --chumbo-foco: #ff8a4d;
   --chumbo-erro: #ffb0a8;
-  --chumbo-tecla-travada: #46484c;
 }
 
 /*
@@ -73,9 +71,6 @@
   /* Luz na quina de cima e sombra no chão: o relevo de toda peça de plástico. */
   --realce: light-dark(rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.14));
   --sombra: light-dark(rgb(0 0 0 / 0.26), rgb(0 0 0 / 0.5));
-  /* Tecla travada, em qualquer cor: cinza sem brilho e sem relevo, texto com 3:1 ou mais. */
-  --tecla-travada-fundo: light-dark(var(--bege-tecla-travada), var(--chumbo-tecla-travada));
-  --tecla-travada-tinta: var(--tinta-suave);
   /* O raio do bloco; o shadcn tira dele os outros raios (o @theme abaixo). */
   --radius: 0.875rem;
 }

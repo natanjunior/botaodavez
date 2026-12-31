@@ -1,16 +1,18 @@
 import { XIcon } from "lucide-react";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { AcaoEstado } from "../componentes/AcaoEstado.tsx";
 import { Avatar } from "../componentes/avatar/Avatar.tsx";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { Confirmacao } from "../componentes/Confirmacao.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "../componentes/ui/sheet.tsx";
-import { Switch } from "../componentes/ui/switch.tsx";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { TeclaInstalar } from "./TeclaInstalar.tsx";
 import { mesmoAvatar, type PedidoRenomear, TrocarNome } from "./TrocarNome.tsx";
 import {
+  ACOES_SOM,
   DICA_SILENCIOSO_IPHONE,
+  ESTADOS_SOM,
   FECHAR_MENU,
   jogoCodigo,
   SAIR_DEPOIS,
@@ -72,7 +74,6 @@ export function PainelJogador({
   const [focarTrocar, setFocarTrocar] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const teclaTrocar = useRef<HTMLButtonElement>(null);
-  const idSom = useId();
 
   const minhaRodada = momento === "minhaRodada";
   const motivoTrocar = minhaRodada ? TROCAR_DEPOIS : undefined;
@@ -162,8 +163,13 @@ export function PainelJogador({
         ) : (
           <>
             <div className="painel-jogador-som">
-              <label htmlFor={idSom}>{SOM}</label>
-              <Switch id={idSom} checked={!mudo} onCheckedChange={(ligado) => setMudo(!ligado)} />
+              <span>{SOM}</span>
+              <AcaoEstado
+                ligado={!mudo}
+                acoes={ACOES_SOM}
+                estados={ESTADOS_SOM}
+                onMudar={(ligado) => setMudo(!ligado)}
+              />
             </div>
             {iphone && <p className="painel-jogador-dica">{DICA_SILENCIOSO_IPHONE}</p>}
             <div className="painel-jogador-teclas">

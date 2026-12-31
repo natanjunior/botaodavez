@@ -175,13 +175,13 @@ describe("displayDoMomento", () => {
     expect(FORA_DESTA).toBe("Você ficou fora desta rodada");
   });
 
-  it("CEN-30 · assistindo: ASSISTINDO e uma linha por escalado com respondeu, sem tempo", () => {
+  it("CEN-30 · assistindo: AGUARDE e uma linha por escalado com respondeu, sem tempo", () => {
     escalar(["ana", "pedro"]);
     jogar("r1");
     responder("ana", "r1", t(250));
     expect(momento("zeca", { tipo: "espectador", rodadaId: "r1" })).toEqual({
       titulo: "RODADA 1",
-      botao: { tipo: "fixo", estado: "assistindo" },
+      botao: { tipo: "fixo", estado: "aguarde" },
       display: {
         tipo: "assistindo",
         linhas: [
@@ -356,7 +356,7 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("J-09 · parada: PARADA para quem não respondeu, APERTOU e QUEIMOU! para quem respondeu, ASSISTINDO para quem não jogava, lista sem posições", () => {
+  it("J-09 · parada: NÃO APERTOU para quem não respondeu, APERTOU e QUEIMOU! para quem respondeu, AGUARDE para quem não jogava, lista sem posições", () => {
     escalar(["ana", "pedro", "fer"]);
     jogar("r1");
     responder("pedro", "r1", Q);
@@ -384,8 +384,8 @@ describe("displayDoMomento", () => {
       escaladoParaProxima: false,
     });
     expect(momento("pedro", parada).botao).toEqual({ tipo: "fixo", estado: "queimou" });
-    expect(momento("fer", parada).botao).toEqual({ tipo: "fixo", estado: "parada" });
-    expect(momento("zeca", parada).botao).toEqual({ tipo: "fixo", estado: "assistindo" });
+    expect(momento("fer", parada).botao).toEqual({ tipo: "fixo", estado: "naoApertou" });
+    expect(momento("zeca", parada).botao).toEqual({ tipo: "fixo", estado: "aguarde" });
     // nem a lista de quem só via mostra o tempo de ninguém
     const ordemDoZeca = momento("zeca", parada).display;
     expect(ordemDoZeca).toMatchObject({ tipo: "resultado", titulo: RODADA_PARADA });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AcaoEstado } from "@/componentes/AcaoEstado";
 import { AjusteNumero } from "@/componentes/AjusteNumero";
 import { Bloco } from "@/componentes/Bloco";
 import { BotaoRodada } from "@/componentes/BotaoRodada";
@@ -9,7 +10,7 @@ import { Divisao } from "@/componentes/Divisao";
 import { LinhaAcao, ListaAcoes } from "@/componentes/LinhaAcao";
 import { Tecla } from "@/componentes/Tecla";
 import { avatarDe, jogador, RANKING, rivais } from "../exemplos";
-import { Codigo, EntrarComNome, MeuAvatar, TeclaEscalar } from "./Entradas";
+import { Codigo, EntrarComNome, ESCALAR, MeuAvatar } from "./Entradas";
 
 const nada = () => {};
 
@@ -30,9 +31,10 @@ function Escalar() {
             key={item.id}
             item={item}
             acoes={
-              <TeclaEscalar
-                nome={item.nome}
-                escalado={escalados.includes(item.nome)}
+              <AcaoEstado
+                {...ESCALAR}
+                contexto={item.nome}
+                ligado={escalados.includes(item.nome)}
                 onMudar={(entra) =>
                   setEscalados(
                     entra
