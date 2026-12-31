@@ -331,7 +331,7 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
       melhor(idAna) <= melhor(idPedro) ? ["Ana", "Pedro"] : ["Pedro", "Ana"];
     const posicaoDoSegundo = melhor(idAna) === melhor(idPedro) ? "1º" : "2º";
     // no telão, o título neutro do FIM (DT-08)
-    await expect(telao.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+    await expect(telao.locator(".mensagem-titulo", { hasText: "FIM DE JOGO!" })).toBeVisible();
     for (const page of [mesa, telao, ana, pedro, vo]) {
       if (page !== telao) await expect(titulo(page)).toHaveText("FIM DE JOGO!");
       await expect(itens(page, "PLACAR")).toHaveCount(3);

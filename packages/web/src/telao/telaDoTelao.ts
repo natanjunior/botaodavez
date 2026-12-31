@@ -4,14 +4,17 @@ import { type MemoriaJogo, resultadoValendo } from "../jogador/memoriaDaPagina.t
 export type TelaTelao =
   | { tipo: "carregando" }
   | { tipo: "linkInvalido" }
-  | { tipo: "erroPrograma" }
   | { tipo: "parado" }
   | { tipo: "rodada"; rodadaId: string }
   | { tipo: "revelacao"; rodadaId: string; comPausa: boolean }
   | { tipo: "parada"; rodadaId: string }
   | { tipo: "fim" };
 
-const FECHAMENTOS_INVALIDOS: readonly number[] = [FECHAMENTO.naoExiste, FECHAMENTO.apagado];
+const FECHAMENTOS_INVALIDOS: readonly number[] = [
+  FECHAMENTO.naoExiste,
+  FECHAMENTO.apagado,
+  FECHAMENTO.semOla,
+];
 
 /**
  * Qual módulo aparece no telão (spec §6.9). Função pura: só lê o retrato e a memória da página
@@ -28,8 +31,6 @@ export function telaDoTelao(e: {
   if (e.fechamento !== null && FECHAMENTOS_INVALIDOS.includes(e.fechamento)) {
     return { tipo: "linkInvalido" };
   }
-  // 4400 é erro do programa, não do link (O-12): recarregar resolve
-  if (e.fechamento === FECHAMENTO.semOla) return { tipo: "erroPrograma" };
   const r = e.retrato;
   if (r === null) return { tipo: "carregando" };
   if (r.tipo === "fim") return { tipo: "fim" };

@@ -6,7 +6,7 @@ import { emSegundos } from "../jogador/formato.ts";
 import { JOGADORES, SEM_JOGADORES, SEM_VENCEDOR_AINDA } from "../jogador/textos.ts";
 import { juntarNomes } from "../organizador/formato.ts";
 import { enderecoVisivel } from "./endereco.ts";
-import { APONTE_A_CAMERA, entreEm, qrPara, ULTIMO_VENCEDOR, ULTIMOS_VENCEDORES } from "./textos.ts";
+import { entreEm, qrPara, ULTIMO_VENCEDOR, ULTIMOS_VENCEDORES } from "./textos.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
@@ -96,7 +96,6 @@ export function TelaoParado({
         <DisplayCodigo codigo={retrato.codigo} />
         <QrCode valor={link} rotulo={qrPara(endereco)} tamanho={TAMANHO_QR} />
         <p className="telao-link">{entreEm(endereco)}</p>
-        {jogadores.length === 0 && <p className="telao-camera">{APONTE_A_CAMERA}</p>}
       </div>
       <div className="telao-lado">
         <ListaDoTelao rotulo={JOGADORES} itens={jogadores} vazio={SEM_JOGADORES} />

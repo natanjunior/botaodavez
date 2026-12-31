@@ -76,7 +76,8 @@ test("CEN-52, 30 · na rodada, já apertou sem tempo", async ({ page }) => {
   await expect(titulo(telao)).toHaveText("ANA VENCEU!");
 
   await tecla(page, "JOGAR OUTRA VEZ").click();
-  await expect(telao.getByText("RODADA 2 · VALENDO!", { exact: true })).toBeVisible();
+  await expect(telao.getByText("RODADA 2", { exact: true })).toBeVisible();
+  await expect(telao.getByText("VALENDO!", { exact: true })).toBeVisible();
   await expect(telao.getByText("Ana × Pedro", { exact: true })).toBeVisible();
   await ana.responder({ tipo: "tempo", ms: 287 });
 
@@ -86,7 +87,6 @@ test("CEN-52, 30 · na rodada, já apertou sem tempo", async ({ page }) => {
   await expect(
     linha(telao, "JOGADORES", "Pedro").getByText("Aguardando", { exact: true }),
   ).toBeVisible();
-  await expect(telao.getByText("JÁ APERTARAM 1/2", { exact: true })).toBeVisible();
   await expect(telao.locator("main")).not.toContainText(TEMPO);
 });
 
@@ -94,15 +94,13 @@ test("CEN-53 · revelação com rufar e vitória registrados pela sonda, depois 
   page,
 }) => {
   const { ana, pedro, telao } = await mesaComTelao(page);
-  // em destaque, na área útil, com o porquê (DT-10)
-  const semSom = "O telão está sem som. Clique para ouvir o rufar e a vitória.";
+  // o par desde o começo, e TELA CHEIA ao lado na mesma altura (R2 §7.1)
   const ligar = telao.getByRole("button", { name: "LIGAR SOM", exact: true });
   await expect(ligar).toBeInViewport({ ratio: 1 });
-  await expect(telao.getByText(semSom, { exact: true })).toBeVisible();
+  const cheia = telao.getByRole("button", { name: "TELA CHEIA", exact: true });
+  expect((await ligar.boundingBox())?.height).toBe((await cheia.boundingBox())?.height);
   await ligar.click();
-  // liberado, o destaque some e fica a tecla de mudo
   await expect(telao.getByRole("button", { name: "DESLIGAR SOM", exact: true })).toBeVisible();
-  await expect(telao.getByText(semSom, { exact: true })).toHaveCount(0);
 
   await jogarCom(page, ["Ana", "Pedro"]);
   await ana.responder({ tipo: "tempo", ms: 312 });
@@ -132,7 +130,7 @@ test("CEN-54 · ENCERRAR mostra o FIM DE JOGO na mesa com os tempos e no telão 
   await expect(linha(page, "PLACAR", "Pedro")).toContainText("0,300");
   await expect(lista(page, "MELHOR TEMPO DA NOITE")).toContainText("0,250");
 
-  await expect(telao.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+  await expect(telao.locator(".mensagem-titulo", { hasText: "FIM DE JOGO!" })).toBeVisible();
   // 1 vitória cada: o melhor tempo desempata a posição (D-91), e só a Ana fica em 1º
   await expect(telao.locator(".telao-campeao-nome")).toHaveText("Ana");
   await expect(linha(telao, "PLACAR", "Ana")).toContainText("1 vitória");
@@ -212,7 +210,7 @@ test("D-72 · com 12 jogadores, o parado e o fim cabem em 1280×720 e em 1920×1
   await cabe("ÚLTIMO VENCEDOR");
 
   await encerrarPelaMesa(page);
-  await expect(telao.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+  await expect(telao.locator(".mensagem-titulo", { hasText: "FIM DE JOGO!" })).toBeVisible();
   await cabe("PLACAR");
   for (const viewport of [
     { width: 1280, height: 720 },

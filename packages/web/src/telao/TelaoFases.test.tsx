@@ -69,9 +69,9 @@ test("o telão não usa modo compacto", () => {
   expect(rodadaNaTela.container.querySelector(".lista-compacta")).toBeNull();
 });
 
-test("esperando sem ninguém: Aponte a câmera e Entre em <host>/<código> sem http", () => {
+test("esperando sem ninguém: Entre em <host>/<código> sem http", () => {
   const { container } = render(<TelaoParado retrato={retrato()} origem={ORIGEM} />);
-  expect(screen.getByText("Aponte a câmera do celular para o QR.")).toBeDefined();
+  expect(container.textContent).not.toContain("Aponte a câmera");
   expect(screen.getByText("Entre em botaodavez.app/KHEAM")).toBeDefined();
   expect(container.textContent).not.toContain("http");
   // sem vencedor ainda, nenhum display só para dizer isso
@@ -83,26 +83,29 @@ test("esperando com 16: os 16 nomes em 2 colunas", () => {
   const lista = screen.getByRole("list", { name: "JOGADORES" });
   expect(lista.getAttribute("data-colunas")).toBe("2");
   for (let i = 1; i <= 16; i++) expect(within(lista).getByText(`Jogador ${i}`)).toBeDefined();
-  expect(screen.queryByText("Aponte a câmera do celular para o QR.")).toBeNull();
 });
 
-test("CEN-30 · rodada: confronto, sinal já respondeu e JÁ APERTARAM 1/2, sem tempo", () => {
+test("CEN-30 · rodada: RODADA 3, o confronto, VALENDO! e o sinal, sem tempo", () => {
   const r = retrato([jogador("n", "Natan"), jogador("f", "Fer")], rodada(["n", "f"], ["n"]));
   const { container } = render(<TelaoRodada retrato={r} />);
-  expect(screen.getByText("RODADA 3 · VALENDO!")).toBeDefined();
+  expect(screen.getByText("RODADA 3")).toBeDefined();
+  expect(screen.getByText("VALENDO!")).toBeDefined();
   expect(screen.getByText("Natan × Fer")).toBeDefined();
-  expect(screen.getByText("JÁ APERTARAM 1/2")).toBeDefined();
+  expect(container.textContent).not.toContain("JÁ APERTARAM");
   const lista = screen.getByRole("list", { name: "JOGADORES" });
   expect(within(lista).getAllByRole("listitem")[0]?.textContent).toContain("Já apertou");
   expect(within(lista).getAllByRole("listitem")[1]?.textContent).toContain("Aguardando");
   expect(container.textContent).not.toMatch(/\d,\d{3}/);
 });
 
-test("rodada com 8: 8 NA DISPUTA", () => {
+test("rodada com 8: VALENDO! sozinho domina, sem contagem", () => {
   const todos = varios(8);
-  render(<TelaoRodada retrato={retrato(todos, rodada(todos.map((j) => j.participacaoId)))} />);
-  expect(screen.getByText("8 NA DISPUTA")).toBeDefined();
-  expect(screen.getByText("JÁ APERTARAM 0/8")).toBeDefined();
+  const { container } = render(
+    <TelaoRodada retrato={retrato(todos, rodada(todos.map((j) => j.participacaoId)))} />,
+  );
+  expect(container.querySelector(".telao-heroi")?.textContent).toBe("VALENDO!");
+  expect(screen.getAllByText("VALENDO!")).toHaveLength(1);
+  expect(container.textContent).not.toMatch(/NA DISPUTA|JÁ APERTARAM/);
 });
 
 test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO APERTOU com sinal", () => {
@@ -170,7 +173,7 @@ test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO AP
   expect(ordem.querySelector(".lista-valor")).toBeNull();
 });
 
-test("FIM: título neutro FIM DE JOGO · MAIS VITÓRIAS e empatados na mesma linha", () => {
+test("FIM: FIM DE JOGO! da main, dourado, e empatados na mesma linha", () => {
   const fim: RetratoFim = {
     tipo: "fim",
     nomeJogo: "Natal 2026",
@@ -184,7 +187,11 @@ test("FIM: título neutro FIM DE JOGO · MAIS VITÓRIAS e empatados na mesma lin
     melhorDaNoite: { participacaoId: "a", nome: "Ana", avatar: avatar("Ana"), ms: 280 },
   };
   const { container } = render(<TelaoFim retrato={fim} />);
-  expect(screen.getByText("FIM DE JOGO · MAIS VITÓRIAS")).toBeDefined();
+  // o tom "vitoria" é o dourado, como na main
+  expect(container.querySelector(".mensagem-vitoria .mensagem-titulo")?.textContent).toBe(
+    "FIM DE JOGO!",
+  );
+  expect(container.textContent).not.toContain("MAIS VITÓRIAS");
   expect(container.textContent).not.toMatch(/CAMPE(Ã|ÃO|ÕES)/i);
   const campeao = container.querySelector(".telao-campeao");
   expect(campeao?.querySelector(".telao-campeao-nome")?.textContent).toBe("Ana e Pedro");

@@ -1,17 +1,23 @@
 import type { Retrato } from "@bdv/domain";
 import { Avatar } from "../componentes/avatar/Avatar.tsx";
+import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
 import { emSegundos } from "../jogador/formato.ts";
-import { MELHOR_DA_NOITE, PLACAR, posicaoN, SEM_PLACAR, vitorias } from "../jogador/textos.ts";
+import {
+  FIM_DE_JOGO,
+  MELHOR_DA_NOITE,
+  PLACAR,
+  posicaoN,
+  SEM_PLACAR,
+  vitorias,
+} from "../jogador/textos.ts";
 import { juntarNomes } from "../organizador/formato.ts";
 import { ListaDoTelao } from "./TelaoParado.tsx";
-import { FIM_MAIS_VITORIAS } from "./textos.ts";
 
 /** O avatar do campeão é desenhado neste tamanho; o CSS o estica com a escala do telão. */
 const AVATAR_CAMPEAO = 128;
 
 /**
- * O fim do jogo no telão (CEN-54, DT-08, DT-15): sob o título neutro "FIM DE JOGO · MAIS
- * VITÓRIAS", quem teve mais vitórias com avatar e "3 vitórias" (empatados, na mesma linha); o
+ * O fim do jogo no telão (CEN-54, DT-08, DT-15): sob o "FIM DE JOGO!" dourado, quem teve mais vitórias com avatar e "3 vitórias" (empatados, na mesma linha); o
  * placar em grade, sem tempo, e só o melhor tempo da noite, numa linha (D-51). Sem teclas.
  */
 export function TelaoFim({ retrato }: { retrato: Extract<Retrato, { tipo: "fim" }> }) {
@@ -24,7 +30,9 @@ export function TelaoFim({ retrato }: { retrato: Extract<Retrato, { tipo: "fim" 
   return (
     <div className="telao-fim">
       <div className="telao-fim-lado">
-        <h2 className="telao-fase-titulo">{FIM_MAIS_VITORIAS}</h2>
+        <div className="telao-fim-titulo">
+          <DisplayMensagem tom="vitoria" titulo={FIM_DE_JOGO} />
+        </div>
         {primeiro !== undefined && (
           <div className="telao-heroi telao-campeao">
             <div className="telao-campeao-item">

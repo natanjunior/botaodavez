@@ -7,7 +7,6 @@ import { emSegundos } from "../jogador/formato.ts";
 import type { MemoriaJogo } from "../jogador/memoriaDaPagina.ts";
 import {
   apoioEmpate,
-  E_O_RESULTADO,
   E_O_VENCEDOR,
   EMPATE,
   NINGUEM_VENCEU,
@@ -155,14 +154,9 @@ export function TelaoRevelacao({
   }, [emPausa]);
   useEffect(() => () => mudarPausa.current(false), []);
   if (emPausa) {
-    // como no celular: "E O VENCEDOR É…" só quando há um vencedor; senão, "E O RESULTADO É…" (J-13)
-    const resultado = retrato.rodada?.id === rodadaId ? retrato.rodada.resultado : null;
     return (
       <div className="telao-fase telao-heroi">
-        <DisplayMensagem
-          tom="aguardando"
-          titulo={resultado?.tipo === "vencedor" ? E_O_VENCEDOR : E_O_RESULTADO}
-        />
+        <DisplayMensagem tom="aguardando" titulo={E_O_VENCEDOR} />
       </div>
     );
   }

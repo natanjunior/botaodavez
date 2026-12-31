@@ -72,7 +72,7 @@ test("sem pausa, aoMudarPausa só diz que não está em pausa", () => {
   expect(aoMudarPausa.mock.calls).toEqual([[false]]);
 });
 
-test("J-13 · sem vencedor: E O RESULTADO É…", () => {
+test("sem vencedor, E O VENCEDOR É… como na main", () => {
   const props = {
     rodadaId: "r1",
     memoria: memoriaDe("telao:K7M4Q"),
@@ -87,19 +87,6 @@ test("J-13 · sem vencedor: E O RESULTADO É…", () => {
   const { container, unmount } = render(
     <TelaoRevelacao {...props} retrato={semNinguem} comPausa />,
   );
-  expect(container.textContent).toContain("E O RESULTADO É…");
-  expect(container.textContent).not.toContain("E O VENCEDOR É…");
+  expect(container.textContent).toContain("E O VENCEDOR É…");
   unmount();
-  esquecerMemorias();
-  const comVencedor: RetratoJogo = {
-    ...retrato(),
-    rodada: {
-      ...RODADA,
-      resultado: { tipo: "vencedor", vencedores: ["a"], ordem: [], empate: null },
-    },
-  };
-  const outro = render(
-    <TelaoRevelacao {...props} memoria={memoriaDe("telao:K7M4Q")} retrato={comVencedor} comPausa />,
-  );
-  expect(outro.container.textContent).toContain("E O VENCEDOR É…");
 });

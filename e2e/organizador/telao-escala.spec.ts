@@ -151,6 +151,11 @@ test("30 jogadores em 1280x720: todos os nomes na área segura", async ({ page }
   const { jogadores } = await telaoCom(page, 30);
   await expect(jogadores).toHaveAttribute("data-colunas", "3");
   await nomesNaAreaSegura(page, 30, "1280x720");
+  // na rodada a lista vai embaixo do destaque e continua inteira
+  await mesa?.escalar(NOMES.slice(0, 30));
+  await mesa?.jogar();
+  await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
+  await nomesNaAreaSegura(page, 30, "1280x720, rodada");
 });
 
 test("fundo chumbo com o sistema em claro, no html e no body, e theme-color chumbo", async ({
@@ -199,7 +204,7 @@ test("CEN-58, 59 · telão sem erro do axe em cada fase", async ({ page }) => {
 
   await mesa.escalar(["Ana", "Pedro"]);
   await mesa.jogar();
-  await expect(page.getByText("RODADA 1 · VALENDO!", { exact: true })).toBeVisible();
+  await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
   erros.push(...(await analisar(page, "rodada")));
 
   await ana.responder({ tipo: "tempo", ms: 312 });
@@ -211,7 +216,7 @@ test("CEN-58, 59 · telão sem erro do axe em cada fase", async ({ page }) => {
   erros.push(...(await analisar(page, "resultado")));
 
   await mesa.encerrar();
-  await expect(page.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+  await expect(page.locator(".mensagem-titulo", { hasText: "FIM DE JOGO!" })).toBeVisible();
   erros.push(...(await analisar(page, "FIM")));
 
   expect(erros).toEqual([]);

@@ -57,25 +57,15 @@
   white-space: nowrap;
 }
 
-/* LIGAR SOM em destaque (DT-10): a tecla laranja grande e o porquê ao lado, no topo da área útil. */
-.telao-ligar-som {
-  display: flex;
-  align-items: center;
-  gap: calc(1.5 * var(--u));
-  max-width: min(100%, 52rem);
-}
-.telao-ligar-som .tecla {
-  font-size: clamp(1.25rem, calc(2.2 * var(--u)), 2.75rem);
-}
-.telao-ligar-som p {
-  max-width: 24rem;
-  margin: 0;
-  white-space: normal;
-  font-size: clamp(1rem, calc(1.6 * var(--u)), 2rem);
-  line-height: 1.3;
-}
-.telao-tela-cheia .tecla {
+/* O par do som e a TELA CHEIA com a mesma letra e a mesma altura (spec R2 §7.1). */
+.telao-controles :is(.tecla, .acao-etiqueta) {
   font-size: clamp(1rem, calc(1.5 * var(--u)), 2rem);
+}
+.telao-controles {
+  align-items: stretch;
+}
+.telao-tela-cheia {
+  display: grid;
 }
 
 /* Cada fase ocupa o resto da área útil, e uma coisa só domina (o `.telao-heroi`). */
@@ -146,9 +136,7 @@
  * 24 e 25 ou mais. O estado do sinal é 0,8 do nome e o avatar 1,4; os nomes sempre (DT-07).
  */
 .telao-lista {
-  /* Embaixo do herói (rodada, resultado, FIM), a lista é apoio e fica a 0,8 (`.telao-apoio`). */
-  --lista-escala: 1;
-  --lista-nome-tam: calc(var(--lista-escala) * clamp(1.5rem, calc(2.8 * var(--u)), 3.75rem));
+  --lista-nome-tam: clamp(1.5rem, calc(2.8 * var(--u)), 3.75rem);
   --lista-nome-linha: 1.2;
   --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
   --sinal-tam: calc(0.8 * var(--lista-nome-tam));
@@ -159,7 +147,7 @@
   min-width: 0;
 }
 .telao-lista[data-faixa="ate12"] {
-  --lista-nome-tam: calc(var(--lista-escala) * clamp(1.375rem, calc(2.3 * var(--u)), 3rem));
+  --lista-nome-tam: clamp(1.375rem, calc(2.3 * var(--u)), 3rem);
   --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
   --sinal-tam: calc(0.8 * var(--lista-nome-tam));
   --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
@@ -167,27 +155,28 @@
 }
 /* O piso desta faixa (1,25rem) é o que o e2e do CEN-69 confere. */
 .telao-lista[data-faixa="ate24"] {
-  --lista-nome-tam: calc(var(--lista-escala) * clamp(1.25rem, calc(1.9 * var(--u)), 2.5rem));
+  --lista-nome-tam: clamp(1.25rem, calc(1.9 * var(--u)), 2.5rem);
   --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
   --sinal-tam: calc(0.8 * var(--lista-nome-tam));
   --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
   --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
 }
 .telao-lista[data-faixa="mais"] {
-  --lista-nome-tam: calc(var(--lista-escala) * clamp(1.125rem, calc(1.5 * var(--u)), 2rem));
+  --lista-nome-tam: clamp(1.125rem, calc(1.5 * var(--u)), 2rem);
   --lista-avatar-tam: calc(1.4 * var(--lista-nome-tam));
   --sinal-tam: calc(0.8 * var(--lista-nome-tam));
   --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
   --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
-}
-.telao-apoio > .telao-lista {
-  --lista-escala: 0.8;
 }
 .telao-lista .lista-linha {
   min-height: 0;
 }
 .telao-lista .display-item {
   padding-block: calc(0.3 * var(--u));
+}
+/* Embaixo do destaque a letra é a da lista; quem cede é o respiro da linha, para caber em 720. */
+.telao-apoio > .telao-lista .display-item {
+  padding-block: 0;
 }
 .telao-lista .display-rotulo {
   font-size: clamp(0.875rem, calc(1.3 * var(--u)), 1.75rem);
@@ -270,11 +259,6 @@
   font-weight: 700;
   line-height: 1.15;
 }
-.telao-camera {
-  margin: 0;
-  text-align: center;
-  font-size: var(--apoio-tam);
-}
 .telao-lado,
 .telao-palco {
   display: flex;
@@ -324,6 +308,11 @@
   gap: calc(3 * var(--u));
   align-items: start;
   min-height: 0;
+}
+/* O "FIM DE JOGO!" na letra de título de fase, sem disputar com o campeão. */
+.telao-fim-titulo {
+  --mensagem-titulo-tam: var(--fase-tam);
+  min-width: 0;
 }
 .telao-fim-lado {
   display: flex;

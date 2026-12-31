@@ -187,7 +187,7 @@ test("CEN-58, 59 · telão parado, rodada, revelação, FIM e link inválido", a
 
   await mesa.escalar(["Ana", "Pedro"]);
   await mesa.jogar();
-  await expect(page.getByText("RODADA 1 · VALENDO!", { exact: true })).toBeVisible();
+  await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
   await ana.responder({ tipo: "tempo", ms: 312 });
   await expect(page.getByText("Já apertou", { exact: true })).toBeVisible();
   erros.push(...(await axeTelao(page, "telão na rodada")));
@@ -200,7 +200,7 @@ test("CEN-58, 59 · telão parado, rodada, revelação, FIM e link inválido", a
   erros.push(...(await axeTelao(page, "telão com o vencedor")));
 
   await mesa.encerrar();
-  await expect(page.getByText("FIM DE JOGO · MAIS VITÓRIAS", { exact: true })).toBeVisible();
+  await expect(page.locator(".mensagem-titulo", { hasText: "FIM DE JOGO!" })).toBeVisible();
   erros.push(...(await axeTelao(page, "telão no FIM")));
 
   await page.goto(`${link.slice(0, link.indexOf("#"))}#${novoSegredo()}`);

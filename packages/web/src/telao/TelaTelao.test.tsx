@@ -22,7 +22,6 @@ import { TelaTelao } from "./TelaTelao.tsx";
 const CODIGO = "K7M4Q";
 const SEGREDO = "abcdefghijklmnopqrstuv"; // 22 caracteres base64url
 const LINK_INVALIDO = "Esse link de telão não vale mais. Peça o link novo na mesa.";
-const TELAO_SEM_SOM = "O telão está sem som. Clique para ouvir o rufar e a vitória.";
 const PAUSA_MS = 1500;
 const NOITE = new Date(2026, 11, 24, 22, 0).getTime();
 
@@ -35,10 +34,16 @@ const Q: Resposta = { tipo: "queimou" };
 /** O tocador falso: registra o que tocou; `liberar()` libera e avisa quem assina. */
 let sons: Som[];
 let liberado: boolean;
+let gestoLibera: boolean;
 let ouvintes: Set<() => void>;
 const tocadorFalso: Tocador = {
   tocar: (som) => void sons.push(som),
-  desbloquear() {},
+  // o gesto global (pointerdown, antes do click) libera o áudio, como no navegador
+  desbloquear() {
+    if (!gestoLibera || liberado) return;
+    liberado = true;
+    for (const o of ouvintes) o();
+  },
   retomar() {},
   liberado: () => liberado,
   async liberar() {
@@ -185,6 +190,7 @@ beforeEach(() => {
   versao = 0;
   sons = [];
   liberado = false;
+  gestoLibera = false;
   ouvintes = new Set();
   trocarTocadorDaPagina(tocadorFalso);
   sonda = { sons: [], travaTela: "solta", confetes: 0, respostas: 0 };
@@ -242,13 +248,12 @@ test("4404 e 4410 mostram o link inválido", async () => {
   }
 });
 
-test("4400 mostra Algo deu errado com RECARREGAR", async () => {
+test("tela 4400 igual à da main: o link inválido, sem RECARREGAR", async () => {
   jogoCom(["ana", "pedro"]);
   await abrirTelao();
   act(() => WebSocketFalso.ultima().fecharDoServidor(FECHAMENTO.semOla));
-  expect(await screen.findByText("Algo deu errado. Recarrega a página.")).toBeDefined();
-  expect(screen.getByRole("button", { name: "RECARREGAR" })).toBeDefined();
-  expect(screen.queryByText(LINK_INVALIDO)).toBeNull();
+  expect(await screen.findByText(LINK_INVALIDO)).toBeDefined();
+  expect(screen.queryByRole("button", { name: "RECARREGAR" })).toBeNull();
 });
 
 test("depois do link inválido, o link novo na mesma aba reabre a conexão com o segredo novo", async () => {
@@ -312,7 +317,8 @@ test("CEN-51 · parado com QR, código, jogadores e o último vencedor", async (
   expect(ultimo.textContent).toContain("Ana");
   expect(ultimo.querySelector(".lista-valor")).not.toBeNull();
   // o telão parado não tem tecla além do som
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
+  expect(screen.getAllByRole("button")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "LIGAR SOM" })).toBeDefined();
 });
 
 test("parado com mais de 12 jogadores vai para 2 colunas, com os nomes na tela", async () => {
@@ -343,9 +349,10 @@ test("CEN-30 · na rodada, já apertou sem tempo", async () => {
   jogar("r1");
   fazer(quem("maria"), { tipo: "desconectou" });
   responder("ana", "r1", t(312));
-  expect(screen.getByText("RODADA 1 · VALENDO!")).toBeDefined();
+  expect(screen.getByText("RODADA 1")).toBeDefined();
+  expect(screen.getByText("VALENDO!")).toBeDefined();
   expect(screen.getByText("Ana × Pedro × Maria")).toBeDefined();
-  expect(screen.getByText("JÁ APERTARAM 1/3")).toBeDefined();
+  expect(document.body.textContent).not.toContain("JÁ APERTARAM");
   const escalados = lista("JOGADORES");
   const linhas = [...escalados.querySelectorAll("li")].map((li) => li.textContent);
   expect(linhas).toEqual(["AnaJá apertou", "PedroAguardando", "MariaOffline"]);
@@ -371,6 +378,7 @@ test("CEN-53 · rufar na pausa e vitória na revelação, depois de LIGAR SOM", 
   const usuario = await abrirTelao();
   await usuario.click(screen.getByRole("button", { name: "LIGAR SOM" }));
   expect(screen.queryByRole("button", { name: "LIGAR SOM" })).toBeNull();
+  expect(screen.getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
   escalar(["ana", "maria", "pedro"]);
   jogar("r1");
   // o verde não tem som, nem quem apertou
@@ -441,8 +449,8 @@ test("dividido durante a pausa toca a vitória uma vez, na revelação", async (
   relogioFalso();
   disputar("r1", { ana: t(300), pedro: t(300) });
   fazer(ORG, { tipo: "dividirEmpate" });
-  // empate, mesmo dividido: "E O RESULTADO É…", como no celular (J-13)
-  expect(titulos()).toEqual(["E O RESULTADO É…"]);
+  // como na main: o telão diz "E O VENCEDOR É…" em qualquer resultado
+  expect(titulos()).toEqual(["E O VENCEDOR É…"]);
   expect(sons).toEqual(["rufar"]);
   passar(PAUSA_MS);
   expect(titulos()).toEqual(["ANA E PEDRO VENCERAM!"]);
@@ -487,17 +495,48 @@ test("nada no empate pendente, no ninguém, na parada e no verde", async () => {
   expect(sonda.confetes).toBe(0);
 });
 
-test("DT-10 · sem som liberado, LIGAR SOM grande com o texto; some ao liberar", async () => {
+test("a faixa tem o par LIGAR | SOM DESLIGADO e TELA CHEIA, sem a frase do telão sem som", async () => {
+  const html = document.documentElement as unknown as { requestFullscreen?: unknown };
+  html.requestFullscreen = async () => {};
+  try {
+    jogoCom(["ana", "pedro"]);
+    await abrirTelao();
+    const ligar = screen.getByRole("button", { name: "LIGAR SOM" });
+    // o mesmo par do celular, com a etiqueta do estado, na mesma faixa e no mesmo tamanho
+    expect(ligar.closest(".telao-controles .acao-estado")).not.toBeNull();
+    expect(screen.getByText("SOM DESLIGADO", { selector: ".sr-only" })).toBeDefined();
+    const cheia = screen.getByRole("button", { name: "TELA CHEIA" });
+    expect(cheia.closest(".telao-controles")).not.toBeNull();
+    expect(ligar.className).toContain("tecla-preta");
+    expect(cheia.className).toContain("tecla-cinza-clara");
+    expect(ligar.className).toContain("tecla-m");
+    expect(cheia.className).toContain("tecla-m");
+    expect(document.body.textContent).not.toContain("O telão está sem som");
+  } finally {
+    delete html.requestFullscreen;
+  }
+});
+
+test.each([false, true])(
+  "tocar no par liga o som e vira DESLIGAR | SOM LIGADO (o gesto libera antes do click: %s)",
+  async (libera) => {
+    gestoLibera = libera;
+    jogoCom(["ana", "pedro"]);
+    const usuario = await abrirTelao();
+    await usuario.click(screen.getByRole("button", { name: "LIGAR SOM" }));
+    expect(screen.getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
+    expect(screen.getByText("SOM LIGADO", { selector: ".sr-only" })).toBeDefined();
+    expect(liberado).toBe(true);
+  },
+);
+
+test("pelo teclado, o par também liga quando o gesto libera antes do click", async () => {
+  gestoLibera = true;
   jogoCom(["ana", "pedro"]);
   const usuario = await abrirTelao();
-  const ligar = screen.getByRole("button", { name: "LIGAR SOM" });
-  expect(ligar.className).toContain("tecla-laranja");
-  expect(ligar.closest(".telao-ligar-som")).not.toBeNull();
-  expect(screen.getByText(TELAO_SEM_SOM)).toBeDefined();
-  await usuario.click(ligar);
-  expect(await screen.findByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
-  expect(screen.queryByText(TELAO_SEM_SOM)).toBeNull();
-  expect(document.querySelector(".telao-ligar-som")).toBeNull();
+  screen.getByRole("button", { name: "LIGAR SOM" }).focus();
+  await usuario.keyboard("{Enter}");
+  expect(screen.getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
 });
 
 test("TELA CHEIA chama requestFullscreen e some em tela cheia", async () => {
@@ -587,7 +626,7 @@ test("CEN-54 · fim com só o melhor da noite", async () => {
   disputar("r2", { ana: t(500), pedro: t(280) }, false);
   disputar("r3", { ana: t(250), pedro: t(600) }, false);
   fazer(ORG, { tipo: "encerrar" });
-  expect(screen.getByText("FIM DE JOGO · MAIS VITÓRIAS")).toBeDefined();
+  expect(titulos()).toEqual(["FIM DE JOGO!"]);
   expect(document.querySelector(".telao-campeao-nome")?.textContent).toBe("Ana");
   const placar = lista("PLACAR");
   const linhas = [...placar.querySelectorAll("li")].map((li) => li.textContent);
@@ -596,7 +635,7 @@ test("CEN-54 · fim com só o melhor da noite", async () => {
   // o melhor tempo da noite numa linha só (DT-15)
   expect(screen.getByText("MELHOR TEMPO DA NOITE · Ana · 0,250")).toBeDefined();
   // sem teclas de jogo: só o som
-  expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["LIGAR SOM"]);
+  expect(screen.getAllByRole("button")).toHaveLength(1);
 });
 
 test("FIM do telão mostra 1º, 1º, 3º", async () => {

@@ -19,22 +19,4 @@ export function qrPara(endereco: string): string {
 export const ULTIMO_VENCEDOR = "ÚLTIMO VENCEDOR";
 export const ULTIMOS_VENCEDORES = "ÚLTIMOS VENCEDORES";
 export const VALENDO = "VALENDO!";
-export const LIGAR_SOM = "LIGAR SOM";
-
-/* R1 (spec §7.6): textos novos, escolha do Claude, para o Natan conferir no teste da L3. */
-export const TELAO_SEM_SOM = "O telão está sem som. Clique para ouvir o rufar e a vitória.";
 export const TELA_CHEIA = "TELA CHEIA";
-export const APONTE_A_CAMERA = "Aponte a câmera do celular para o QR.";
-export const FIM_MAIS_VITORIAS = "FIM DE JOGO · MAIS VITÓRIAS";
-
-export function rodadaValendo(n: number): string {
-  return `RODADA ${n} · ${VALENDO}`;
-}
-
-export function naDisputa(n: number): string {
-  return `${n} NA DISPUTA`;
-}
-
-export function jaApertaram(n: number, total: number): string {
-  return `JÁ APERTARAM ${n}/${total}`;
-}
