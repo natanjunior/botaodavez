@@ -178,6 +178,10 @@
 .telao-apoio > .telao-lista .display-item {
   padding-block: 0;
 }
+/* Com pouca gente sobra altura: um respiro para os avatares não colarem. */
+.telao-apoio > .telao-lista:is([data-faixa="ate6"], [data-faixa="ate12"]) .display-item {
+  padding-block: calc(0.1 * var(--u));
+}
 .telao-lista .display-rotulo {
   font-size: clamp(0.875rem, calc(1.3 * var(--u)), 1.75rem);
 }
@@ -186,7 +190,8 @@
 }
 /*
  * Lista em 2 ou 3 colunas: o `DisplayLista` põe o `data-colunas`. O nome ganha a largura: o
- * estado fica só na luz (o texto continua para o leitor de tela) e o detalhe sobe para a linha.
+ * estado fica só na luz (o texto continua para o leitor de tela). O detalhe fica embaixo do nome,
+ * como na main: na mesma linha, ele cortava o nome no FIM.
  */
 /*
  * Cada coluna com a largura igual e cada linha com a própria grade: com o subgrid das peças, as
@@ -206,7 +211,6 @@
   grid-template-columns:
     [posicao] auto [avatar] auto [nome] minmax(0, 1fr)
     [estado] auto [valor] auto;
-  grid-template-rows: auto;
   padding-inline: calc(0.8 * var(--u));
 }
 .telao-colunas .sinal-texto {
@@ -217,10 +221,16 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.telao-colunas .lista-detalhe {
-  grid-row: 1;
-  grid-column: estado;
-  margin-left: calc(0.8 * var(--u));
+
+/* No FIM a lista tem meia tela: em colunas, o respiro entre as peças cede lugar ao nome. */
+.telao-fim .telao-lista {
+  --lista-colunas-gap: var(--u);
+}
+.telao-fim .telao-colunas .lista-linhas[data-colunas] .display-item {
+  padding-inline: calc(0.3 * var(--u));
+}
+.telao-fim .telao-colunas :is(.lista-posicao, .lista-avatar) {
+  margin-right: calc(0.4 * var(--u));
 }
 
 /* Esperando: endereço, código e QR dominam à esquerda; quem entrou, à direita. */

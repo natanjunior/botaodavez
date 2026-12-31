@@ -79,10 +79,15 @@ async function telaoCom(page: Page, n: number, pausaRevelacaoMs = 300) {
 }
 
 /** Cada nome visível, dentro da área segura e da própria lista; devolve a menor letra. */
-async function nomesNaAreaSegura(page: Page, n: number, tela: string): Promise<number> {
+async function nomesNaAreaSegura(
+  page: Page,
+  n: number,
+  tela: string,
+  rotulo = "JOGADORES",
+): Promise<number> {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error("sem viewport");
-  const lista = page.getByRole("list", { name: "JOGADORES", exact: true });
+  const lista = page.getByRole("list", { name: rotulo, exact: true });
   const caixa = await lista.boundingBox();
   if (caixa === null) throw new Error("a lista não está na tela");
   const nomes = lista.locator(".lista-nome");
@@ -103,6 +108,11 @@ async function nomesNaAreaSegura(page: Page, n: number, tela: string): Promise<n
     const tam = await nome.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
     menor = Math.min(menor, tam);
   }
+  // inteiro: nem o nome nem o que vai embaixo dele ganham reticências
+  const cortados = await lista
+    .locator(".lista-nome, .lista-detalhe")
+    .evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+  expect(cortados, tela).toEqual([]);
   return menor;
 }
 
@@ -145,18 +155,35 @@ test("CEN-69 · telão com 16 jogadores em 1920x1080 e 1280x720: todos os nomes 
   }
 });
 
-test("30 jogadores em 1280x720: todos os nomes na área segura", async ({ page }) => {
-  test.slow();
-  await page.setViewportSize({ width: 1280, height: 720 });
-  const { jogadores } = await telaoCom(page, 30);
-  await expect(jogadores).toHaveAttribute("data-colunas", "3");
-  await nomesNaAreaSegura(page, 30, "1280x720");
-  // na rodada a lista vai embaixo do destaque e continua inteira
-  await mesa?.escalar(NOMES.slice(0, 30));
-  await mesa?.jogar();
-  await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
-  await nomesNaAreaSegura(page, 30, "1280x720, rodada");
-});
+for (const n of [6, 12, 30]) {
+  test(`${n} jogadores: rodada, resultado e FIM com todos os nomes inteiros na área segura`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const { mesa, robos } = await telaoCom(page, n);
+    const conferir = async (fase: string, rotulo: string) => {
+      for (const tela of TELAS) {
+        await page.setViewportSize(tela);
+        await nomesNaAreaSegura(page, n, `${tela.width}x${tela.height}, ${fase}`, rotulo);
+      }
+    };
+    await conferir("parado", "JOGADORES");
+
+    await mesa.escalar(NOMES.slice(0, n));
+    await mesa.jogar();
+    await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
+    await conferir("rodada", "JOGADORES");
+
+    for (const [i, robo] of robos.entries()) await robo.responder({ tipo: "tempo", ms: 300 + i });
+    await expect(page.locator(".mensagem-titulo")).toHaveText("ANA VENCEU!", { timeout: 15_000 });
+    await conferir("resultado", "ORDEM DE CHEGADA");
+
+    await mesa.encerrar();
+    await expect(page.locator(".mensagem-titulo")).toHaveText("FIM DE JOGO!");
+    await conferir("FIM", "PLACAR");
+  });
+}
 
 test("fundo chumbo com o sistema em claro, no html e no body, e theme-color chumbo", async ({
   page,
