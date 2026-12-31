@@ -135,11 +135,15 @@ function Display({ display, retrato }: { display: DisplayDoCard; retrato: Retrat
         />
       );
     case "confronto":
-      return display.destaque === null ? (
-        <Confronto texto={display.texto} />
-      ) : (
-        <DisplayMensagem tom="aviso" titulo={display.destaque} apoio={display.texto} />
-      );
+      if (display.destaque !== null)
+        return (
+          <DisplayMensagem
+            tom="aviso"
+            titulo={display.destaque}
+            {...(display.texto === null ? {} : { apoio: display.texto })}
+          />
+        );
+      return display.texto === null ? null : <Confronto texto={display.texto} />;
     case "foraDesta":
       return <DisplayMensagem tom="aguardando" titulo={FORA_DESTA} apoio={FORA_DESTA_APOIO} />;
     case "assistindo":

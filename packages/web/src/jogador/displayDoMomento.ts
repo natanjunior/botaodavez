@@ -41,7 +41,7 @@ export type PainelDoFim = {
 };
 export type DisplayDoCard =
   | { tipo: "ultimoVencedor" }
-  | { tipo: "confronto"; destaque: string | null; texto: string }
+  | { tipo: "confronto"; destaque: string | null; texto: string | null }
   | { tipo: "foraDesta" }
   | { tipo: "assistindo"; linhas: { id: string; nome: string; respondeu: boolean }[] }
   | { tipo: "revelacao"; texto: string }
@@ -65,9 +65,10 @@ function nomes(r: RetratoJogo, ids: readonly string[]): string[] {
   return ids.flatMap((id) => porId.get(id) ?? []);
 }
 
-/** A frase da N9: quem vai disputar. */
+/** A frase da N9: quem vai disputar; com menos de dois nomes não há disputa, e ela não sai. */
 function confronto(r: RetratoJogo, ids: readonly string[], destaque: string | null): DisplayDoCard {
-  return { tipo: "confronto", destaque, texto: vaoDisputar(nomes(r, ids)) };
+  const quem = nomes(r, ids);
+  return { tipo: "confronto", destaque, texto: quem.length < 2 ? null : vaoDisputar(quem) };
 }
 
 /** O que eu fiz na rodada: pela ordem do resultado, senão pela minha resposta; `null` se nada. */
@@ -227,8 +228,8 @@ export function displayDoMomento(e: {
         botao: fixo("aguarde"),
         // N9, J-10: com escalação montada, quem vai disputar
         display:
-          r.escalacao.length >= 2
-            ? { tipo: "confronto", destaque: null, texto: vaoDisputar(nomes(r, r.escalacao)) }
+          nomes(r, r.escalacao).length >= 2
+            ? confronto(r, r.escalacao, null)
             : { tipo: "ultimoVencedor" },
         ...semProxima,
       };

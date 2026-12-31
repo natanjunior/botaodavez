@@ -427,3 +427,13 @@ test("o confronto é uma linha no vidro, sem ícone, e é anunciado", () => {
   m.trocar(RODADA, retrato({ escalacao: ["ana", "maria"], rodada: rodada() }));
   conferir();
 });
+
+test("com um só escalado o card não diz que vão disputar", () => {
+  const m = montar(ESCALADO, retrato({ escalacao: ["ana"] }));
+  expect(display()?.textContent).toContain("VOCÊ FOI ESCALADO!");
+  expect(display()?.textContent).not.toContain("disputar");
+  chegou();
+  m.trocar(RODADA, retrato({ escalacao: ["ana"], rodada: rodada({ escalados: ["ana"] }) }));
+  expect(display()?.textContent).not.toContain("disputar");
+  expect(display()?.querySelector(".card-rodada-confronto")).toBeNull();
+});

@@ -466,4 +466,27 @@ describe("displayDoMomento", () => {
       painel: { titulo: TODOS_GANHAM, apoio: "Ana × Pedro × Bia" },
     });
   });
+
+  it("com um só escalado não há frase: no escalado fica o VOCÊ FOI ESCALADO!", () => {
+    escalar(["ana"]);
+    expect(momento("ana", { tipo: "escalado" }).display).toEqual({
+      tipo: "confronto",
+      destaque: VOCE_FOI_ESCALADO,
+      texto: null,
+    });
+    expect(momento("zeca", { tipo: "sala" }).display).toEqual({ tipo: "ultimoVencedor" });
+  });
+
+  it("na rodada, se o adversário saiu, não há frase", () => {
+    escalar(["ana", "fer"]);
+    jogar("r1");
+    const retrato = ver("ana");
+    const semFer = { ...retrato, jogadores: retrato.jogadores.filter((j) => j.nome !== "Fer") };
+    const tela: TelaDoCard = { tipo: "rodada", rodadaId: "r1", foraDesta: false };
+    expect(displayDoMomento({ tela, retrato: semFer, revelando: false }).display).toEqual({
+      tipo: "confronto",
+      destaque: null,
+      texto: null,
+    });
+  });
 });
