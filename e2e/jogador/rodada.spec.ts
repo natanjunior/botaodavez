@@ -2,7 +2,7 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import { jogadorNaSala, lerSonda, noBotao, test, tocarBotao } from "../comum/apoio-jogo.ts";
 import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
-import { esperarVerde, linhaDoCard, minhaLinha, tecla, titulo } from "../comum/seletores.ts";
+import { esperarVerde, minhaLinha, painelDoCard, tecla, titulo } from "../comum/seletores.ts";
 
 // dois celulares com o relógio da rodada: no WebKit com a máquina carregada passa dos 30 s (o
 // `test.slow(condição)` no topo do arquivo não pega: vai num `beforeEach`)
@@ -74,7 +74,7 @@ test("CEN-25 · CEN-27 · CEN-28 · ESPERA, JÁ! e o tempo no display", async ({
   await tocarBotao(ana);
 
   // o toque responde na hora; o tempo medido no celular sai na minha linha da ordem, quando a
-  // rodada fecha (CEN-28; o MEU TEMPO saiu, spec R1 §7.4)
+  // rodada fecha (CEN-28)
   await expect(tecla(ana, "APERTOU")).toBeVisible();
   const id = mesa.idDe("Ana");
   const retrato = await mesa.esperar((r) => r.rodada?.respostas[id]?.tipo === "tempo");
@@ -110,7 +110,7 @@ test("CEN-29 · tocar no amarelo queima e mostra o confronto", async ({ browser 
   await expect(tecla(pedro, "JÁ!")).toHaveCount(0);
   expect(mesa.retrato().rodada?.respostas[id]).toEqual(queimou);
   // até o resultado, o confronto embaixo do botão (os RIVAIS saíram, spec R1 §7.4)
-  await expect(titulo(pedro)).toHaveText("Você × Ana");
+  await expect(titulo(pedro)).toHaveText("Ana × Pedro vão disputar");
   mesa.fechar();
 });
 
@@ -162,7 +162,7 @@ test("CEN-36 · rodada parada mostra RODADA PARADA", async ({ browser }) => {
   await mesa.parar();
 
   for (const page of [ana, pedro]) {
-    await expect(linhaDoCard(page)).toHaveText("RODADA PARADA");
+    await expect(painelDoCard(page)).toHaveText("RODADA PARADA");
     await expect(tecla(page, "JÁ!")).toHaveCount(0);
   }
   expect(mesa.retrato().rodada?.resultado?.vencedores).toEqual([]);

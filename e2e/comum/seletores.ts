@@ -9,7 +9,7 @@ const PRAZO_DO_VERDE_MS = 8000;
 
 /**
  * O título do display (mesa, telão e as mensagens do celular). A região viva do display repete o
- * título: vale o que está à vista. O resultado do celular é a `linhaDoCard`.
+ * título: vale o que está à vista. O resultado do celular é o `painelDoCard`.
  */
 export const titulo = (page: Page): Locator => page.locator(".mensagem-titulo");
 
@@ -22,10 +22,7 @@ export const tecla = (page: Page, nome: string): Locator =>
 export const escalados = (page: Page): Locator =>
   page.getByRole("list", { name: "ESCALADOS", exact: true });
 
-/**
- * A minha linha da ORDEM DE CHEGADA no card da rodada do celular: a destacada, com o meu tempo
- * (D-26). O MEU TEMPO saiu (spec R1 §7.4, DJ-12); o tempo mora aqui.
- */
+/** A minha linha da ORDEM DE CHEGADA no card da rodada do celular: a destacada (D-26). */
 export const minhaLinha = (page: Page): Locator =>
   page
     .locator(".card-rodada")
@@ -33,10 +30,14 @@ export const minhaLinha = (page: Page): Locator =>
     .locator("li.lista-destaque");
 
 /**
- * As linhas compactas do resultado no card da rodada do celular: "FER VENCEU! 0,254", "EMPATE! O
- * organizador vai decidir", "NINGUÉM VENCEU", "RODADA PARADA". Quem ganhou não vê nenhuma (N14).
+ * O título do painel do resultado no card do celular: "FER VENCEU!", "EMPATE!", "NINGUÉM VENCEU",
+ * "RODADA PARADA". Quem ganhou não tem painel (N14).
  */
-export const linhaDoCard = (page: Page): Locator => page.locator(".card-rodada-linha");
+export const painelDoCard = (page: Page): Locator => page.locator(".card-rodada .mensagem-titulo");
+
+/** O tempo do vencedor, no painel. */
+export const tempoDoPainel = (page: Page): Locator =>
+  page.locator(".card-rodada .mensagem-valor .sr-only");
 
 /** A luz RECONECTANDO do card do jogo do celular (no lugar do aviso "Reconectando…"). */
 export const reconectando = (page: Page): Locator =>

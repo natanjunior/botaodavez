@@ -15,7 +15,15 @@ import {
 } from "../comum/apoio-mesa.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
-import { abrirMenu, escalados, linhaDoCard, noMenu, tecla, titulo } from "../comum/seletores.ts";
+import {
+  abrirMenu,
+  escalados,
+  noMenu,
+  painelDoCard,
+  tecla,
+  tempoDoPainel,
+  titulo,
+} from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 const AGUARDANDO = "Aguardando o organizador aceitar…";
@@ -50,7 +58,7 @@ async function foraDaSala(page: Page, nome: string): Promise<void> {
 
 /**
  * O vencedor em cada tela: o título na mesa e no telão; no celular de quem perdeu, a linha
- * compacta "FULANO VENCEU! 0,254"; no de quem ganhou, VOCÊ GANHOU! sem essa linha (N14).
+ * do painel "FULANO VENCEU!" com o tempo; no de quem ganhou, VOCÊ GANHOU! sem essa linha (N14).
  */
 async function verVencedor(
   { telas, ganhou, perderam }: { telas: Page[]; ganhou: Page; perderam: Page[] },
@@ -58,10 +66,11 @@ async function verVencedor(
 ): Promise<void> {
   for (const page of telas) await expect(titulo(page)).toHaveText(`${nome} VENCEU!`);
   for (const page of perderam) {
-    await expect(linhaDoCard(page)).toHaveText(new RegExp(`^${nome} VENCEU! \\d,\\d{3}$`));
+    await expect(painelDoCard(page)).toHaveText(`${nome} VENCEU!`);
+    await expect(tempoDoPainel(page)).toHaveText(/^\d,\d{3}$/);
   }
   await expect(tecla(ganhou, "VOCÊ GANHOU!")).toBeVisible();
-  await expect(linhaDoCard(ganhou)).toHaveCount(0);
+  await expect(painelDoCard(ganhou)).toHaveCount(0);
 }
 
 /** O `participacaoId` atual de quem tem esse nome, pelo observador. */

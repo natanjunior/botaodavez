@@ -19,7 +19,15 @@ import {
 } from "../comum/apoio-jogo.ts";
 import { type Esquema, errosDoAxe, esquema, TAGS_DO_AXE } from "../comum/axe.ts";
 import { abrirMesa, criarJogoE2e, jogadorRobo, type Mesa } from "../comum/mesa.ts";
-import { abrirMenu, esperarVerde, linhaDoCard, noMenu, tecla, titulo } from "../comum/seletores.ts";
+import {
+  abrirMenu,
+  esperarVerde,
+  noMenu,
+  painelDoCard,
+  tecla,
+  tempoDoPainel,
+  titulo,
+} from "../comum/seletores.ts";
 
 test.beforeEach(({ browserName }) => {
   test.slow(browserName === "webkit", "WebKit, axe e o relógio da rodada");
@@ -227,7 +235,8 @@ test("CEN-58, 59 · amarelo, verde e queimou", async ({ browser, browserName }) 
   erros.push(...(await axe(ana, "queimou")));
   expect(mesa.retrato().rodada?.estado).toBe("emAndamento");
   pedro.responder(idDaRodada(mesa), { tipo: "tempo", ms: 500 });
-  await expect(linhaDoCard(ana)).toHaveText("PEDRO VENCEU! 0,500");
+  await expect(painelDoCard(ana)).toHaveText("PEDRO VENCEU!");
+  await expect(tempoDoPainel(ana)).toHaveText("0,500");
 
   expect(erros).toEqual([]);
   pedro.fechar();
@@ -259,7 +268,7 @@ test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", 
   const resposta = comAna.rodada?.respostas[idAna];
   pedro.responder(rodadaId, { tipo: "tempo", ms: resposta?.tipo === "tempo" ? resposta.ms : 0 });
   await mesa.esperar((r) => r.empate !== null);
-  await expect(linhaDoCard(ana)).toHaveText("EMPATE! O organizador vai decidir");
+  await expect(painelDoCard(ana)).toHaveText("EMPATE!");
   erros.push(...(await axe(ana, "empate pendente")));
 
   // ninguém: os dois queimam
@@ -269,7 +278,7 @@ test("CEN-58, 59 · resultado com vencedor, empate pendente e ninguém, e FIM", 
   await mesa.jogar();
   await queimar;
   pedro.responder(idDaRodada(mesa), { tipo: "queimou" });
-  await expect(linhaDoCard(ana)).toHaveText("NINGUÉM VENCEU");
+  await expect(painelDoCard(ana)).toHaveText("NINGUÉM VENCEU");
   erros.push(...(await axe(ana, "ninguém venceu")));
 
   await mesa.encerrar();

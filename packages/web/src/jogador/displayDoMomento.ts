@@ -1,26 +1,27 @@
 import type { ItemOrdemVisivel, Resposta, RodadaVisivel } from "@bdv/domain";
+import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import type { EstadoBotao } from "../componentes/BotaoRodada.tsx";
 import type { ItemLista } from "../componentes/DisplayLista.tsx";
+import type { TomMensagem } from "../componentes/DisplayMensagem.tsx";
 import { emSegundos } from "./formato.ts";
 import type { RetratoJogo, Tela } from "./telaDoJogador.ts";
 import {
-  confrontoComigo,
-  E_O_RESULTADO,
+  apoioEmpate,
   E_O_VENCEDOR,
   EMPATE,
-  EMPATE_APOIO,
   NAO_APERTOU,
   NINGUEM_VENCEU,
+  OS_DOIS_GANHAM,
   PROXIMA_RODADA,
   perdeuNa,
   posicaoN,
   QUEIMOU,
   RODADA_PARADA,
   rodadaN,
+  TODOS_GANHAM,
   VOCE_FOI_ESCALADO,
   vaoDisputar,
-  venceramCompacto,
-  venceuCompacto,
+  venceu,
 } from "./textos.ts";
 
 export type TelaDoCard = Extract<
@@ -30,13 +31,22 @@ export type TelaDoCard = Extract<
 export type BotaoDoCard =
   | { tipo: "fixo"; estado: EstadoBotao; rotulo?: string }
   | { tipo: "rodada" };
+/** O painel do resultado, como o `ModuloResultado` mostrava. */
+export type PainelDoFim = {
+  tom: TomMensagem;
+  titulo: string;
+  apoio?: string;
+  valor?: string;
+  avatar?: DadosAvatar;
+};
 export type DisplayDoCard =
   | { tipo: "ultimoVencedor" }
   | { tipo: "confronto"; destaque: string | null; texto: string }
   | { tipo: "foraDesta" }
   | { tipo: "assistindo"; linhas: { id: string; nome: string; respondeu: boolean }[] }
   | { tipo: "revelacao"; texto: string }
-  | { tipo: "resultado"; linha: string | null; titulo: string | null; ordem: ItemLista[] };
+  /** `painel` e `meuTempo` nulos não saem; `meuTempo` vazio é a janela sem número. */
+  | { tipo: "resultado"; painel: PainelDoFim | null; meuTempo: string | null; ordem: ItemLista[] };
 export type MomentoDoCard = {
   titulo: string;
   botao: BotaoDoCard;
@@ -55,18 +65,9 @@ function nomes(r: RetratoJogo, ids: readonly string[]): string[] {
   return ids.flatMap((id) => porId.get(id) ?? []);
 }
 
-/** O meu confronto: os outros da lista, sem mim. */
+/** A frase da N9: quem vai disputar. */
 function confronto(r: RetratoJogo, ids: readonly string[], destaque: string | null): DisplayDoCard {
-  return {
-    tipo: "confronto",
-    destaque,
-    texto: confrontoComigo(
-      nomes(
-        r,
-        ids.filter((id) => id !== r.eu),
-      ),
-    ),
-  };
+  return { tipo: "confronto", destaque, texto: vaoDisputar(nomes(r, ids)) };
 }
 
 /** O que eu fiz na rodada: pela ordem do resultado, senão pela minha resposta; `null` se nada. */
@@ -125,33 +126,51 @@ function botaoDoFim(r: RetratoJogo, resultado: Resultado | null): BotaoDoCard {
   return posicao === null ? fixo("perdeu") : fixo("perdeu", perdeuNa(posicao));
 }
 
-/** A linha compacta de quem não ganhou: "FER VENCEU! 0,254", "ANA E PEDRO VENCERAM! 0,300". */
-function linhaDoFim(r: RetratoJogo, resultado: Resultado): string | null {
-  if (!comVencedor(resultado)) return null;
-  if (r.eu !== null && resultado.vencedores.includes(r.eu)) return null; // N14
-  const tempo = emSegundos(
-    resultado.ordem.find((i) => resultado.vencedores.includes(i.participacaoId) && i.ms !== null)
-      ?.ms ?? null,
+/** Eu ganhei sozinho ou dividindo: o botão já diz VOCÊ GANHOU! (N14). */
+function ganhei(r: RetratoJogo, resultado: Resultado | null): boolean {
+  return (
+    resultado !== null &&
+    comVencedor(resultado) &&
+    r.eu !== null &&
+    resultado.vencedores.includes(r.eu)
   );
-  const quem = resultado.vencedores.map((id) => nomeDe(r, resultado, id));
-  return resultado.tipo === "vencedor"
-    ? venceuCompacto(quem[0] ?? "", tempo)
-    : venceramCompacto(quem, tempo);
 }
 
-function tituloDoFim(resultado: Resultado | null): string | null {
-  if (resultado === null || resultado.tipo === "parada") return RODADA_PARADA;
-  if (resultado.tipo === "ninguem") return NINGUEM_VENCEU;
-  if (resultado.tipo !== "empate") return null;
-  switch (resultado.empate) {
-    case "pendente":
-      return `${EMPATE} ${EMPATE_APOIO}`;
-    case "ignorado":
-      return NINGUEM_VENCEU;
-    case "desempatado":
-      return EMPATE;
-    default:
-      return null;
+function painelDoFim(r: RetratoJogo, resultado: Resultado | null): PainelDoFim {
+  if (resultado === null || resultado.tipo === "parada")
+    return { tom: "parada", titulo: RODADA_PARADA };
+  const quem = resultado.vencedores.map((id) => nomeDe(r, resultado, id)).join(" × ");
+  switch (resultado.tipo) {
+    case "vencedor": {
+      const id = resultado.vencedores[0] ?? "";
+      const item = resultado.ordem.find((i) => i.participacaoId === id);
+      const avatar = item?.avatar ?? r.jogadores.find((j) => j.participacaoId === id)?.avatar;
+      const valor = emSegundos(item?.ms ?? null);
+      return {
+        tom: "vitoria",
+        titulo: venceu(nomeDe(r, resultado, id)),
+        ...(avatar === undefined ? {} : { avatar }),
+        ...(valor === "" ? {} : { valor }),
+      };
+    }
+    case "ninguem":
+      return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
+    case "empate":
+      // D-66
+      switch (resultado.empate) {
+        case "dividido":
+          return {
+            tom: "vitoria",
+            titulo: resultado.vencedores.length > 2 ? TODOS_GANHAM : OS_DOIS_GANHAM,
+            apoio: quem,
+          };
+        case "ignorado":
+          return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
+        case "desempatado":
+          return { tom: "empate", titulo: EMPATE };
+        default:
+          return { tom: "empate", titulo: EMPATE, apoio: apoioEmpate(quem) };
+      }
   }
 }
 
@@ -179,10 +198,12 @@ function linhaDaOrdem(
 
 function displayDoFim(r: RetratoJogo, resultado: Resultado | null): DisplayDoCard {
   const parada = resultado === null || resultado.tipo === "parada";
+  const venci = ganhei(r, resultado);
   return {
     tipo: "resultado",
-    linha: resultado === null ? null : linhaDoFim(r, resultado),
-    titulo: tituloDoFim(resultado),
+    painel: venci ? null : painelDoFim(r, resultado),
+    // só de quem disputou, e nunca de quem ganhou
+    meuTempo: venci || !escaladoNaRodada(r) ? null : emSegundos(minhaResposta(r)?.ms ?? null),
     ordem:
       resultado === null ? [] : resultado.ordem.map((i) => linhaDaOrdem(i, r, resultado, parada)),
   };
@@ -260,11 +281,7 @@ export function displayDoMomento(e: {
           botao: !escaladoNaRodada(r)
             ? fixo("aguarde")
             : fixo(estadoDaResposta(minha?.situacao ?? "naoApertou")),
-          // J-13: "E O RESULTADO É…" quando ninguém venceu ou deu empate
-          display: {
-            tipo: "revelacao",
-            texto: resultado?.tipo === "vencedor" ? E_O_VENCEDOR : E_O_RESULTADO,
-          },
+          display: { tipo: "revelacao", texto: E_O_VENCEDOR },
           ...semProxima,
         };
       }

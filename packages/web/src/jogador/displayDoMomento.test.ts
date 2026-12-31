@@ -11,16 +11,17 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { displayDoMomento, type TelaDoCard } from "./displayDoMomento.ts";
 import type { RetratoJogo } from "./telaDoJogador.ts";
 import {
-  E_O_RESULTADO,
   E_O_VENCEDOR,
   EMPATE,
   EMPATE_APOIO,
   FORA_DESTA,
   NAO_APERTOU,
   NINGUEM_VENCEU,
+  OS_DOIS_GANHAM,
   PROXIMA_RODADA,
   QUEIMOU,
   RODADA_PARADA,
+  TODOS_GANHAM,
   VOCE_FOI_ESCALADO,
 } from "./textos.ts";
 
@@ -130,23 +131,23 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("escalado: JÁ VAI COMEÇAR, VOCÊ FOI ESCALADO! e Você × Fer", () => {
+  it("escalado: JÁ VAI COMEÇAR, VOCÊ FOI ESCALADO! e Ana × Fer vão disputar", () => {
     escalar(["ana", "fer"]);
     expect(momento("ana", { tipo: "escalado" })).toEqual({
       titulo: PROXIMA_RODADA,
       botao: { tipo: "fixo", estado: "espera" },
-      display: { tipo: "confronto", destaque: VOCE_FOI_ESCALADO, texto: "Você × Fer" },
+      display: { tipo: "confronto", destaque: VOCE_FOI_ESCALADO, texto: "Ana × Fer vão disputar" },
       escaladoParaProxima: false,
     });
   });
 
-  it("escalado com 6: Você e mais 5", () => {
+  it("escalado com 6: Ana, Pedro e mais 4 vão disputar", () => {
     jogoCom(["ana", "pedro", "fer", "bia", "caio", "davi"]);
     escalar(["ana", "pedro", "fer", "bia", "caio", "davi"]);
     expect(momento("ana", { tipo: "escalado" }).display).toEqual({
       tipo: "confronto",
       destaque: VOCE_FOI_ESCALADO,
-      texto: "Você e mais 5",
+      texto: "Ana, Pedro e mais 4 vão disputar",
     });
   });
 
@@ -158,7 +159,7 @@ describe("displayDoMomento", () => {
     expect(momento("ana", { tipo: "rodada", rodadaId: "r3", foraDesta: false })).toEqual({
       titulo: "RODADA 3",
       botao: { tipo: "rodada" },
-      display: { tipo: "confronto", destaque: null, texto: "Você × Fer" },
+      display: { tipo: "confronto", destaque: null, texto: "Fer × Ana vão disputar" },
       escaladoParaProxima: false,
     });
   });
@@ -193,7 +194,7 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("revelação com vencedor: E O VENCEDOR É…; sem vencedor ou empate: E O RESULTADO É…", () => {
+  it("revelação: E O VENCEDOR É… com vencedor, sem vencedor e no empate", () => {
     disputar("r1", { ana: t(250), fer: Q });
     expect(momento("ana", resultado("r1"), true)).toEqual({
       titulo: "RODADA 1",
@@ -210,26 +211,26 @@ describe("displayDoMomento", () => {
     expect(momento("fer", resultado("r2"), true)).toEqual({
       titulo: "RODADA 2",
       botao: { tipo: "fixo", estado: "naoApertou" },
-      display: { tipo: "revelacao", texto: E_O_RESULTADO },
+      display: { tipo: "revelacao", texto: E_O_VENCEDOR },
       escaladoParaProxima: false,
     });
 
     disputar("r3", { ana: t(300), fer: t(300) });
     expect(momento("ana", resultado("r3"), true).display).toEqual({
       tipo: "revelacao",
-      texto: E_O_RESULTADO,
+      texto: E_O_VENCEDOR,
     });
   });
 
-  it("N14 · ganhou: VOCÊ GANHOU!, sem linha FULANO VENCEU, a minha linha destacada com o meu tempo", () => {
+  it("N14 · ganhou: VOCÊ GANHOU!, sem painel repetido nem MEU TEMPO, a minha linha destacada com o meu tempo", () => {
     disputar("r1", { ana: t(250), fer: t(300), bia: Q });
     expect(momento("ana", resultado("r1"))).toEqual({
       titulo: "RODADA 1",
       botao: { tipo: "fixo", estado: "venceu" },
       display: {
         tipo: "resultado",
-        linha: null,
-        titulo: null,
+        painel: null,
+        meuTempo: null,
         ordem: [
           {
             id: "ana",
@@ -247,15 +248,20 @@ describe("displayDoMomento", () => {
     });
   });
 
-  it("perdeu: PERDEU · 2º e FER VENCEU! 0,254, só o meu tempo e o do vencedor na ordem", () => {
+  it("perdeu: PERDEU · 2º e o painel FER VENCEU!, o meu tempo e só o meu tempo e o do vencedor na ordem", () => {
     disputar("r1", { fer: t(254), ana: t(300), pedro: t(400), bia: N });
     expect(momento("ana", resultado("r1"))).toEqual({
       titulo: "RODADA 1",
       botao: { tipo: "fixo", estado: "perdeu", rotulo: "PERDEU · 2º" },
       display: {
         tipo: "resultado",
-        linha: "FER VENCEU! 0,254",
-        titulo: null,
+        painel: {
+          tom: "vitoria",
+          titulo: "FER VENCEU!",
+          avatar: avatar("fer"),
+          valor: "0,254",
+        },
+        meuTempo: "0,300",
         ordem: [
           {
             id: "fer",
@@ -279,10 +285,10 @@ describe("displayDoMomento", () => {
       },
       escaladoParaProxima: false,
     });
-    // quem queimou ou não apertou também vê a linha compacta
+    // quem queimou ou não apertou também vê o painel do vencedor
     expect(momento("bia", resultado("r1"))).toMatchObject({
       botao: { tipo: "fixo", estado: "naoApertou" },
-      display: { linha: "FER VENCEU! 0,254" },
+      display: { painel: { titulo: "FER VENCEU!" }, meuTempo: "" },
     });
   });
 
@@ -293,8 +299,8 @@ describe("displayDoMomento", () => {
       botao: { tipo: "fixo", estado: "apertou", rotulo: "0,300" },
       display: {
         tipo: "resultado",
-        linha: null,
-        titulo: `${EMPATE} ${EMPATE_APOIO}`,
+        painel: { tom: "empate", titulo: EMPATE, apoio: `Ana × Pedro · ${EMPATE_APOIO}` },
+        meuTempo: "0,300",
         ordem: [
           {
             id: "ana",
@@ -320,21 +326,25 @@ describe("displayDoMomento", () => {
     // quem não empatou perdeu de qualquer jeito
     expect(momento("fer", resultado("r1"))).toMatchObject({
       botao: { tipo: "fixo", estado: "perdeu", rotulo: "PERDEU · 3º" },
-      display: { linha: null, titulo: `${EMPATE} ${EMPATE_APOIO}` },
+      display: { painel: { titulo: EMPATE } },
     });
   });
 
-  it("empate dividido: VOCÊ GANHOU! para os empatados e ANA E PEDRO VENCERAM! para os outros", () => {
+  it("empate dividido: VOCÊ GANHOU! para os empatados e OS DOIS GANHAM! para os outros", () => {
     disputar("r1", { ana: t(300), pedro: t(300), fer: t(400) });
     fazer(ORG, { tipo: "dividirEmpate" });
     expect(momento("ana", resultado("r1"))).toMatchObject({
       botao: { tipo: "fixo", estado: "venceu" },
-      display: { tipo: "resultado", linha: null, titulo: null },
+      display: { tipo: "resultado", painel: null, meuTempo: null },
     });
     expect(momento("pedro", resultado("r1")).botao).toEqual({ tipo: "fixo", estado: "venceu" });
     expect(momento("fer", resultado("r1"))).toMatchObject({
       botao: { tipo: "fixo", estado: "perdeu", rotulo: "PERDEU · 3º" },
-      display: { tipo: "resultado", linha: "ANA E PEDRO VENCERAM! 0,300", titulo: null },
+      display: {
+        tipo: "resultado",
+        painel: { tom: "vitoria", titulo: OS_DOIS_GANHAM, apoio: "Ana × Pedro" },
+        meuTempo: "0,400",
+      },
     });
   });
 
@@ -345,8 +355,8 @@ describe("displayDoMomento", () => {
       botao: { tipo: "fixo", estado: "queimou" },
       display: {
         tipo: "resultado",
-        linha: null,
-        titulo: NINGUEM_VENCEU,
+        painel: { tom: "semVencedor", titulo: NINGUEM_VENCEU },
+        meuTempo: "",
         ordem: [
           { id: "ana", nome: "Ana", avatar: avatar("ana"), detalhe: QUEIMOU, destaque: true },
           { id: "fer", nome: "Fer", avatar: avatar("fer"), detalhe: NAO_APERTOU, destaque: false },
@@ -368,8 +378,8 @@ describe("displayDoMomento", () => {
       botao: { tipo: "fixo", estado: "apertou" },
       display: {
         tipo: "resultado",
-        linha: null,
-        titulo: RODADA_PARADA,
+        painel: { tom: "parada", titulo: RODADA_PARADA },
+        meuTempo: "0,300",
         ordem: [
           { id: "ana", nome: "Ana", avatar: avatar("ana"), valor: "0,300", destaque: true },
           {
@@ -388,7 +398,11 @@ describe("displayDoMomento", () => {
     expect(momento("zeca", parada).botao).toEqual({ tipo: "fixo", estado: "aguarde" });
     // nem a lista de quem só via mostra o tempo de ninguém
     const ordemDoZeca = momento("zeca", parada).display;
-    expect(ordemDoZeca).toMatchObject({ tipo: "resultado", titulo: RODADA_PARADA });
+    expect(ordemDoZeca).toMatchObject({
+      tipo: "resultado",
+      painel: { titulo: RODADA_PARADA },
+      meuTempo: null,
+    });
     if (ordemDoZeca.tipo !== "resultado") throw new Error("sem ordem");
     expect(ordemDoZeca.ordem.map((i) => [i.posicao, i.valor])).toEqual([
       [undefined, undefined],
@@ -419,6 +433,41 @@ describe("displayDoMomento", () => {
       tipo: "fixo",
       estado: "apertou",
       rotulo: "0,312",
+    });
+  });
+
+  const meuTempo = (eu: string, rodadaId = "r1") => {
+    const d = momento(eu, resultado(rodadaId)).display;
+    if (d.tipo !== "resultado") throw new Error(d.tipo);
+    return d.meuTempo;
+  };
+
+  it("MEU TEMPO aparece no resultado de quem não ganhou", () => {
+    disputar("r1", { ana: t(250), fer: t(300), bia: Q });
+    expect(meuTempo("fer")).toBe("0,300"); // perdeu
+    expect(meuTempo("bia")).toBe(""); // queimou: a janela vazia
+    disputar("r2", { ana: t(312), pedro: t(312) });
+    expect(meuTempo("pedro", "r2")).toBe("0,312"); // empatou
+  });
+
+  it("MEU TEMPO não aparece na tela de quem ganhou (N14)", () => {
+    disputar("r1", { ana: t(250), fer: t(300) });
+    expect(meuTempo("ana")).toBeNull();
+    disputar("r2", { ana: t(312), pedro: t(312) });
+    fazer(ORG, { tipo: "dividirEmpate" });
+    expect(meuTempo("pedro", "r2")).toBeNull();
+  });
+
+  it("os títulos do resultado são os da main", () => {
+    expect([E_O_VENCEDOR, OS_DOIS_GANHAM, TODOS_GANHAM]).toEqual([
+      "E O VENCEDOR É…",
+      "OS DOIS GANHAM!",
+      "TODOS GANHAM!",
+    ]);
+    disputar("r1", { ana: t(300), pedro: t(300), bia: t(300), fer: t(400) });
+    fazer(ORG, { tipo: "dividirEmpate" });
+    expect(momento("fer", resultado("r1")).display).toMatchObject({
+      painel: { titulo: TODOS_GANHAM, apoio: "Ana × Pedro × Bia" },
     });
   });
 });

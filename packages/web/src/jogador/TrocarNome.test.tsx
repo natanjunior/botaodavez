@@ -99,14 +99,14 @@ test("nomeEmUso aparece no campo", async () => {
   expect(screen.queryByText(/Já tem alguém com o nome/)).toBeNull();
 });
 
-test("rodadaEmAndamento trava SALVAR com Dá para trocar depois desta rodada", async () => {
+test("rodadaEmAndamento trava SALVAR com Dá para trocar depois da rodada", async () => {
   const { usuario, responder } = montar();
   await usuario.clear(campoNome());
   await usuario.type(campoNome(), "Aninha");
   await usuario.click(teclaSalvar());
   responder({ codigo: "rodadaEmAndamento", n: 1 });
   expect(teclaSalvar().getAttribute("aria-disabled")).toBe("true");
-  expect(screen.getByText("Dá para trocar depois desta rodada")).toBeDefined();
+  expect(screen.getByText("Dá para trocar depois da rodada")).toBeDefined();
 });
 
 test("SALVAR travada com o motivo do nome, como na entrada", async () => {

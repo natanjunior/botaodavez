@@ -4,12 +4,7 @@ import { createRef } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { DadosAvatar } from "../componentes/avatar/estilos.ts";
 import { type MomentoPainel, PainelJogador } from "./PainelJogador.tsx";
-import {
-  DICA_SILENCIOSO_IPHONE,
-  SAIR_DEPOIS,
-  SEM_CONEXAO_SERVIDOR,
-  TROCAR_DEPOIS,
-} from "./textos.ts";
+import { DICA_SILENCIOSO_IPHONE, SEM_CONEXAO_SERVIDOR, TROCAR_DEPOIS } from "./textos.ts";
 
 const IPHONE =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1";
@@ -123,12 +118,11 @@ test("INSTALAR some no escalado e na minha rodada", () => {
   expect(screen.queryByRole("button", { name: "INSTALAR O APP" })).toBeNull();
 });
 
-test("na minha rodada, TROCAR NOME e SAIR travadas com o motivo; Som livre", async () => {
+test("na minha rodada, TROCAR NOME travada com o motivo, sem SAIR; Som livre", async () => {
   const p = montar({ momento: "minhaRodada" });
   travadaCom(tecla("TROCAR NOME"), TROCAR_DEPOIS);
-  travadaCom(tecla("SAIR DO JOGO"), SAIR_DEPOIS);
+  expect(screen.queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
   await p.usuario.click(tecla("TROCAR NOME"));
-  await p.usuario.click(tecla("SAIR DO JOGO"));
   expect(screen.queryByRole("textbox", { name: "NOME" })).toBeNull();
   expect(screen.queryByRole("alertdialog")).toBeNull();
   const chave = tecla("DESLIGAR SOM");

@@ -32,7 +32,7 @@ const PRAZO_NAO_APERTOU_MS = 20_000;
 
 const botao = (page: Page) => page.locator("button.botao-rodada");
 const tituloDoDisplay = (page: Page) => page.locator(".mensagem-titulo");
-const linhaDoCard = (page: Page) => page.locator(".card-rodada-linha");
+const painelDoCard = (page: Page) => page.locator(".card-rodada .mensagem-titulo");
 
 test.afterEach(() => {
   fecharRobos();
@@ -179,7 +179,7 @@ for (const tamanho of TAMANHOS) {
       await bia.responder({ tipo: "tempo", ms: 1 });
       await esperarVerde(page);
       await tocarBotao(page);
-      await expect(linhaDoCard(page)).toHaveText(/^BIA VENCEU! /);
+      await expect(painelDoCard(page)).toHaveText("BIA VENCEU!");
       await esperarEstado(page, "perdeu");
       await conferirBotao(page, "perdeu", referencia);
 
@@ -188,7 +188,7 @@ for (const tamanho of TAMANHOS) {
       await mesa.jogar();
       await queimar;
       await bia.responder({ tipo: "tempo", ms: 1 });
-      await expect(linhaDoCard(page)).toHaveText(/^BIA VENCEU! /);
+      await expect(painelDoCard(page)).toHaveText("BIA VENCEU!");
       await esperarEstado(page, "queimou");
       await conferirBotao(page, "queimou", referencia);
 
@@ -198,7 +198,7 @@ for (const tamanho of TAMANHOS) {
       await queimarDeNovo;
       await bia.responder({ tipo: "queimou" });
       await mesa.esperar((r) => r.rodada?.resultado?.tipo === "ninguem");
-      await expect(linhaDoCard(page)).toHaveText("NINGUÉM VENCEU");
+      await expect(painelDoCard(page)).toHaveText("NINGUÉM VENCEU");
       await esperarEstado(page, "queimou");
       await conferirBotao(page, "ninguém", referencia);
       mesa.fechar();
@@ -247,7 +247,7 @@ for (const tamanho of TAMANHOS) {
       const ms = await tempoDe(mesa, EU);
       pedro.responder(rodadaId, { tipo: "tempo", ms });
       await mesa.esperar((r) => r.empate !== null);
-      await expect(linhaDoCard(page)).toHaveText("EMPATE! O organizador vai decidir");
+      await expect(painelDoCard(page)).toHaveText("EMPATE!");
       await esperarEstado(page, "apertou");
       await conferirBotao(page, "empate pendente", referencia);
 

@@ -11,7 +11,14 @@ import { ORIGEM_E2E } from "../comum/constantes.ts";
 import type { RetratoJogo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
 import { lerQr } from "../comum/qr.ts";
-import { encerrarPelaMesa, linhaDoCard, minhaLinha, tecla, titulo } from "../comum/seletores.ts";
+import {
+  encerrarPelaMesa,
+  minhaLinha,
+  painelDoCard,
+  tecla,
+  tempoDoPainel,
+  titulo,
+} from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 const URL_DA_MESA = new RegExp(`/mesa/([${ALFABETO_CODIGO}]{5})$`);
@@ -83,7 +90,7 @@ function comTempos(observador: Observador, ids: readonly string[]): Promise<Retr
 
 /**
  * O vencedor em cada tela: o título na mesa e no telão; no celular de quem perdeu, a linha
- * compacta com o tempo do vencedor; no de quem ganhou, VOCÊ GANHOU! sem essa linha (N14).
+ * do painel com o tempo do vencedor; no de quem ganhou, VOCÊ GANHOU! sem ele (N14).
  */
 async function verVencedor(
   { telas, ganhou, perderam }: { telas: Page[]; ganhou: Page; perderam: Page[] },
@@ -92,10 +99,11 @@ async function verVencedor(
 ): Promise<void> {
   for (const page of telas) await expect(titulo(page)).toHaveText(`${nome} VENCEU!`);
   for (const page of perderam) {
-    await expect(linhaDoCard(page)).toHaveText(`${nome} VENCEU! ${emSegundos(ms)}`);
+    await expect(painelDoCard(page)).toHaveText(`${nome} VENCEU!`);
+    await expect(tempoDoPainel(page)).toHaveText(emSegundos(ms));
   }
   await expect(tecla(ganhou, "VOCÊ GANHOU!")).toBeVisible();
-  await expect(linhaDoCard(ganhou)).toHaveCount(0);
+  await expect(painelDoCard(ganhou)).toHaveCount(0);
 }
 
 test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-21 · CEN-25 · CEN-27 · CEN-28 · CEN-30 · CEN-43 · CEN-44 · CEN-49 · CEN-51 · CEN-52 · CEN-53 · CEN-54 · Noite de Natal com a mesa, o telão e três celulares", async ({
@@ -202,7 +210,7 @@ test("CEN-01 · CEN-02 · CEN-03 · CEN-06 · CEN-07 · CEN-61 · CEN-62 · CEN-
     await anaToca;
     const soAna = await comTempos(observador, [idAna]);
     // o toque da Ana responde na hora, com o Pedro e a Vó ainda sem tocar (CEN-28); o tempo dela
-    // sai na minha linha da ordem, no resultado (o MEU TEMPO saiu, spec R1 §7.4)
+    // sai na minha linha da ordem, no resultado
     await expect(tecla(ana, "APERTOU")).toBeVisible();
 
     // o telão vê "já apertou", sem tempo (CEN-30, CEN-52); os outros celulares, o confronto,

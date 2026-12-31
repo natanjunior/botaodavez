@@ -257,9 +257,9 @@ test("no verde, o toque manda responder com o tempo medido", () => {
     rodadaId: "r1",
     resposta: { tipo: "tempo", ms: 312 },
   });
-  // o display é o confronto, sem MEU TEMPO (DJ-12)
-  expect(display()?.textContent).toContain("Você × Vó Maria");
-  expect(screen.queryByText("MEU TEMPO")).toBeNull();
+  // o display é o confronto, e o MEU TEMPO da main embaixo
+  expect(display()?.textContent).toContain("Ana × Vó Maria vão disputar");
+  expect(screen.getByRole("img", { name: "MEU TEMPO: 0,312" })).toBeDefined();
 });
 
 test("revelação mostra E O VENCEDOR É… e depois o resultado, com som e confete uma vez", () => {
@@ -278,8 +278,9 @@ test("revelação mostra E O VENCEDOR É… e depois o resultado, com som e conf
   avancar(1);
   expect(display()?.textContent).not.toContain("E O VENCEDOR É…");
   expect(textoDoBotao()).toBe("VOCÊ GANHOU!");
-  // N14: quem ganhou não vê "ANA VENCEU!"
+  // N14: quem ganhou não vê "ANA VENCEU!" nem o MEU TEMPO
   expect(display()?.textContent).not.toContain("VENCEU!");
+  expect(screen.queryByText("MEU TEMPO")).toBeNull();
   expect(screen.getByRole("list", { name: "ORDEM DE CHEGADA" })).toBeDefined();
   expect(ana.tocar).toHaveBeenCalledExactlyOnceWith("ganhou");
   expect(sonda.confetes).toBe(1);
@@ -291,7 +292,7 @@ test("revelação mostra E O VENCEDOR É… e depois o resultado, com som e conf
   expect(sonda.confetes).toBe(1);
   ana.unmount();
 
-  // quem perdeu: a linha compacta do vencedor e o PERDEU · 2º, sem som
+  // quem perdeu: o painel do vencedor, o MEU TEMPO e o PERDEU · 2º, sem som
   esquecerMemorias();
   chegou();
   const maria = montar(
@@ -299,7 +300,8 @@ test("revelação mostra E O VENCEDOR É… e depois o resultado, com som e conf
     retrato({ eu: "maria", escalacao: ["ana", "maria"], rodada: fechada("maria") }),
   );
   avancar(PAUSA_REVELACAO_MS);
-  expect(display()?.textContent).toContain("ANA VENCEU! 0,312");
+  expect(display()?.querySelector(".mensagem-titulo")?.textContent).toBe("ANA VENCEU!");
+  expect(screen.getByRole("img", { name: "MEU TEMPO: 0,540" })).toBeDefined();
   expect(textoDoBotao()).toBe("PERDEU · 2º");
   expect(maria.tocar).not.toHaveBeenCalled();
 });
@@ -323,7 +325,7 @@ test("nome de 20 letras e 9 escalados não mudam a altura do título nem do disp
   expect(titulo()?.nextElementSibling?.className).toBe("botao-rodada-caixa");
   expect(titulo()?.className).toContain("card-rodada-titulo");
   // os nomes caem no display, embaixo
-  expect(display()?.textContent).toContain("Você e mais 8");
+  expect(display()?.textContent).toContain("e mais 7 vão disputar");
 
   // o título em uma linha, com reticências (o jsdom não aplica o CSS importado)
   const css = readFileSync(join(import.meta.dirname, "CardRodada.css"), "utf8");

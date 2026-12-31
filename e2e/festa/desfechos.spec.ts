@@ -15,7 +15,15 @@ import {
 } from "../comum/apoio-mesa.ts";
 import { criarJogoE2e, jogadorRobo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
-import { apoio, escalados, linhaDoCard, minhaLinha, tecla, titulo } from "../comum/seletores.ts";
+import {
+  apoio,
+  escalados,
+  minhaLinha,
+  painelDoCard,
+  tecla,
+  tempoDoPainel,
+  titulo,
+} from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 /**
@@ -89,9 +97,9 @@ const emSegundos = (ms: number) => (ms / 1000).toFixed(3).replace(".", ",");
 
 /**
  * O resultado no celular e nas telas grandes: a mesa e o telão no título do display; o celular na
- * linha compacta do card da rodada (spec R1 §7.4).
+ * título do painel no card da rodada (spec R1 §7.4).
  */
-const resultadoNa = (page: Page, celular: boolean) => (celular ? linhaDoCard(page) : titulo(page));
+const resultadoNa = (page: Page, celular: boolean) => (celular ? painelDoCard(page) : titulo(page));
 
 test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em todas as telas", async ({
   browser,
@@ -115,7 +123,7 @@ test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em
     await expect(tecla(pedro, "QUEIMOU!")).toBeVisible();
     // até o resultado, o confronto embaixo do botão (os RIVAIS saíram, spec R1 §7.4). A Ana só
     // toca depois (o verde dela dura 10 s): o resultado tiraria o confronto da tela
-    await expect(titulo(pedro)).toHaveText("Você × Ana");
+    await expect(titulo(pedro)).toHaveText("Ana × Pedro vão disputar");
     await noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
     await expect.poll(async () => (await lerSonda(pedro)).sons).toContain("queimou");
     const queimou = await observador.esperar((r) => r.rodada?.respostas[idPedro] !== undefined);
@@ -123,10 +131,11 @@ test("CEN-29 · CEN-45 · CEN-36 · queimou, ninguém venceu e parar pelo Esc em
     await observador.esperar((r) => r.rodada?.resultado?.tipo === "vencedor");
     expect(observador.retrato().rodada?.resultado?.vencedores).toEqual([idAna]);
     for (const page of [mesa, telao]) await expect(titulo(page)).toHaveText("ANA VENCEU!");
-    // quem ganhou não vê a linha ANA VENCEU! (N14); quem queimou vê, com o tempo dela
+    // quem ganhou não vê a linha ANA VENCEU! (N14); quem queimou vê o painel dela, com o tempo
     await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
-    await expect(linhaDoCard(ana)).toHaveCount(0);
-    await expect(linhaDoCard(pedro)).toHaveText(/^ANA VENCEU! \d,\d{3}$/);
+    await expect(painelDoCard(ana)).toHaveCount(0);
+    await expect(painelDoCard(pedro)).toHaveText("ANA VENCEU!");
+    await expect(tempoDoPainel(pedro)).toHaveText(/^\d,\d{3}$/);
     await expect(linha(mesa, "ORDEM DE CHEGADA", "Pedro")).toContainText("QUEIMOU");
 
     // 2. ninguém toca até o fim do verde: NINGUÉM VENCEU nas quatro telas (CEN-45)
@@ -181,9 +190,8 @@ test("CEN-46 · CEN-47 · CEN-48 · empate com um celular de verdade e um robô 
     const idPedro = idDe(observador, "Pedro");
 
     /**
-     * A Ana toca no verde, o teste lê o tempo dela no observador logo depois do toque (o MEU TEMPO
-     * saiu do celular, spec R1 §7.4, e o tempo do outro não aparece em tela nenhuma durante a
-     * rodada, D-26) e o robô responde com esse tempo mais `atraso`, antes de a rodada fechar.
+     * A Ana toca no verde, o teste lê o tempo dela no observador logo depois do toque (o tempo do
+     * outro não aparece em tela nenhuma durante a rodada, D-26) e o robô responde com esse tempo mais `atraso`, antes de a rodada fechar.
      * Chame `tocar` antes de começar a rodada.
      */
     const tocar = () => noBotao(ana, "JÁ!", { tocar: true, prazoMs: 15_000 });
@@ -214,7 +222,7 @@ test("CEN-46 · CEN-47 · CEN-48 · empate com um celular de verdade e um robô 
     expect(empate?.tipo).toBe("empate");
     expect(empate?.empate).toBe("pendente");
     for (const page of [mesa, telao]) await expect(titulo(page)).toHaveText("EMPATE!");
-    await expect(linhaDoCard(ana)).toHaveText("EMPATE! O organizador vai decidir");
+    await expect(painelDoCard(ana)).toHaveText("EMPATE!");
     await expect(apoio(mesa)).toHaveText("Ana e Pedro");
     await expect(tecla(mesa, "DESEMPATAR")).toBeVisible();
     await expect(tecla(mesa, "OS DOIS GANHAM")).toBeVisible();
@@ -232,7 +240,7 @@ test("CEN-46 · CEN-47 · CEN-48 · empate com um celular de verdade e um robô 
     for (const page of [mesa, telao]) await expect(titulo(page)).toHaveText("ANA VENCEU!");
     // quem ganhou não vê a linha ANA VENCEU! (N14)
     await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
-    await expect(linhaDoCard(ana)).toHaveCount(0);
+    await expect(painelDoCard(ana)).toHaveCount(0);
 
     // 3. numa segunda rodada empatada, DIVIDIR: OS DOIS GANHAM! (CEN-48)
     const outroToque = tocar();
@@ -240,7 +248,7 @@ test("CEN-46 · CEN-47 · CEN-48 · empate com um celular de verdade e um robô 
     await expect(tecla(mesa, "PARAR")).toBeVisible();
     await responder(outroToque, 0);
     for (const page of [mesa, telao]) await expect(titulo(page)).toHaveText("EMPATE!");
-    await expect(linhaDoCard(ana)).toHaveText("EMPATE! O organizador vai decidir");
+    await expect(painelDoCard(ana)).toHaveText("EMPATE!");
     await tecla(mesa, "OS DOIS GANHAM").click();
     await observador.esperar((r) => r.rodada?.resultado?.empate === "dividido");
     expect([...(observador.retrato().rodada?.resultado?.vencedores ?? [])].sort()).toEqual(
@@ -248,7 +256,7 @@ test("CEN-46 · CEN-47 · CEN-48 · empate com um celular de verdade e um robô 
     );
     // a Ana é uma das empatadas: VOCÊ GANHOU!, sem a linha dos vencedores (N14)
     await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
-    await expect(linhaDoCard(ana)).toHaveCount(0);
+    await expect(painelDoCard(ana)).toHaveCount(0);
     for (const page of [mesa, telao]) {
       await expect(titulo(page)).toHaveText("ANA E PEDRO VENCERAM!");
     }

@@ -16,7 +16,7 @@ import { PRAZO_PRESENCA_MS, PRAZO_RECONEXAO_MS } from "../comum/constantes.ts";
 import { criarJogoE2e, type RetratoJogo } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
 import { controlarRede, type Rede } from "../comum/rede.ts";
-import { linhaDoCard, reconectando, tecla, titulo } from "../comum/seletores.ts";
+import { painelDoCard, reconectando, tecla, tempoDoPainel, titulo } from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 const FORA_DESTA = "Você ficou fora desta rodada";
@@ -66,20 +66,19 @@ function fechadaComTempos(observador: Observador, ids: readonly string[]): Promi
 
 /**
  * O resultado no celular de `eu` (spec R1 §7.4): quem ganhou vê VOCÊ GANHOU! sem a linha do
- * vencedor (N14); quem perdeu, a linha compacta com o tempo do vencedor; no empate, a linha do
+ * vencedor (N14); quem perdeu, o painel do vencedor com o tempo; no empate, a linha do
  * empate.
  */
 async function verResultadoNoCelular(page: Page, retrato: RetratoJogo, eu: string): Promise<void> {
   const resultado = retrato.rodada?.resultado;
   if (resultado?.tipo !== "vencedor") {
-    await expect(linhaDoCard(page)).toHaveText("EMPATE! O organizador vai decidir");
+    await expect(painelDoCard(page)).toHaveText("EMPATE!");
   } else if (resultado.vencedores.includes(eu)) {
     await expect(tecla(page, "VOCÊ GANHOU!")).toBeVisible();
-    await expect(linhaDoCard(page)).toHaveCount(0);
+    await expect(painelDoCard(page)).toHaveCount(0);
   } else {
-    await expect(linhaDoCard(page)).toHaveText(
-      new RegExp(`^${tituloDoResultado(retrato)} \\d,\\d{3}$`),
-    );
+    await expect(painelDoCard(page)).toHaveText(tituloDoResultado(retrato));
+    await expect(tempoDoPainel(page)).toHaveText(/^\d,\d{3}$/);
   }
 }
 

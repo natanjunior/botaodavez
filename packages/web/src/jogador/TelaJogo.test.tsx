@@ -793,16 +793,14 @@ test("o avatar abre o painel durante a minha rodada", async () => {
   const { ws, usuario } = await noJogo(retratoJogo({ escalacao: ["ana", "pedro"] }));
   receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
   const menu = await abrirMenu(usuario);
-  // o Som sempre à mão; TROCAR NOME e SAIR travadas com o motivo; INSTALAR some (D-86)
+  // o Som sempre à mão; TROCAR NOME travada com o motivo; SAIR e INSTALAR somem (D-86)
   expect(within(menu).getByRole("button", { name: "DESLIGAR SOM" })).toBeDefined();
   travadaCom(
     within(menu).getByRole("button", { name: "TROCAR NOME" }),
-    "Dá para trocar depois desta rodada",
+    "Dá para trocar depois da rodada",
   );
-  travadaCom(
-    within(menu).getByRole("button", { name: "SAIR DO JOGO" }),
-    "Dá para sair depois desta rodada",
-  );
+  // na minha rodada a main não mostrava o SAIR DO JOGO
+  expect(within(menu).queryByRole("button", { name: "SAIR DO JOGO" })).toBeNull();
 });
 
 test("assistindo, TROCAR NOME e SAIR do painel ficam livres", async () => {

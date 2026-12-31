@@ -35,12 +35,9 @@ html:has(main.jogador.jogo) {
 .jogador.fim > .bloco > * + * {
   margin-top: 0.75rem;
 }
-/* JOGADORES num contêiner de linha fina, com o raio do bloco (DJ-13). */
+/* A linha fina é da `Divisao` de dentro. */
 .jogador-lista {
   min-width: 0;
-  padding: 0.75rem;
-  border: 1px solid var(--linha);
-  border-radius: 0.875rem;
 }
 .jogador-carregando {
   margin: 0;

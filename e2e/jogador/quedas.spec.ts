@@ -17,10 +17,11 @@ import { abrirMesa, criarJogoE2e, type Mesa } from "../comum/mesa.ts";
 import { controlarRede, type ModoRede, type Rede } from "../comum/rede.ts";
 import {
   esperarVerde,
-  linhaDoCard,
   minhaLinha,
+  painelDoCard,
   reconectando,
   tecla,
+  tempoDoPainel,
   titulo,
 } from "../comum/seletores.ts";
 
@@ -126,12 +127,13 @@ test("CEN-39 · CEN-40 · offline no meio e a mesa fecha sem ele: ele vê NÃO A
   expect(fechado.rodada?.resultado?.vencedores).toEqual([mesa.idDe("Ana")]);
   // quem ganhou não vê a linha ANA VENCEU! (N14)
   await expect(tecla(ana, "VOCÊ GANHOU!")).toBeVisible();
-  await expect(linhaDoCard(ana)).toHaveCount(0);
+  await expect(painelDoCard(ana)).toHaveCount(0);
 
   await rede.voltar();
 
   await expect(tecla(pedro, "NÃO APERTOU")).toBeVisible({ timeout: PRAZO_DA_VOLTA_MS });
-  await expect(linhaDoCard(pedro)).toHaveText(/^ANA VENCEU! \d,\d{3}$/);
+  await expect(painelDoCard(pedro)).toHaveText("ANA VENCEU!");
+  await expect(tempoDoPainel(pedro)).toHaveText(/^\d,\d{3}$/);
   // o que o celular dele mediu sem rede não muda o fechamento
   expect(mesa.retrato().rodada?.respostas[idPedro]?.tipo).toBe("naoApertou");
   mesa.fechar();
@@ -202,7 +204,7 @@ test("CEN-42 · a mesa fecha o socket no meio e os celulares terminam a rodada",
   // outro a linha do vencedor
   for (const page of [ana, pedro]) {
     await expect(
-      tecla(page, "VOCÊ GANHOU!").or(linhaDoCard(page).filter({ hasText: /VENCEU! \d,\d{3}$/ })),
+      tecla(page, "VOCÊ GANHOU!").or(painelDoCard(page).filter({ hasText: /VENCEU!$/ })),
     ).toBeVisible();
   }
 

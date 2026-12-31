@@ -3,9 +3,9 @@ import { type Ref, useId, useLayoutEffect, useRef, useState } from "react";
 import type { Som } from "../aparelho/sons.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { BotaoRodada, type EstadoBotao } from "../componentes/BotaoRodada.tsx";
+import { DisplayNumero } from "../componentes/Display.tsx";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
 import { DisplayMensagem } from "../componentes/DisplayMensagem.tsx";
-import { frase } from "../componentes/useAnuncio.ts";
 import type { Jogo } from "../conexao/useJogo.ts";
 import { Confete } from "./Confete.tsx";
 import { type DisplayDoCard, displayDoMomento, type TelaDoCard } from "./displayDoMomento.ts";
@@ -16,6 +16,7 @@ import {
   ESCALADO_PROXIMA,
   FORA_DESTA,
   FORA_DESTA_APOIO,
+  MEU_TEMPO,
   ORDEM_DE_CHEGADA,
   SEM_ORDEM,
   SEM_VENCEDOR_AINDA,
@@ -30,6 +31,13 @@ export type RetratoNaRodada = Extract<Retrato, { tipo: "jogo" }> & {
   eu: string;
   rodada: RodadaVisivel;
 };
+
+/** `"10,000"` (o limite do verde) cabe em 5 casas. */
+const CASAS_TEMPO = 5;
+
+function MeuTempo({ valor }: { valor: string }) {
+  return <DisplayNumero rotulo={MEU_TEMPO} casas={CASAS_TEMPO} valor={valor} />;
+}
 
 type JogoDoCard = Pick<Jogo, "enviar" | "ultimaRecusa" | "conexaoN">;
 type MotorPublicado = RodadaDoJogador & { rodadaId: string };
@@ -136,8 +144,8 @@ function Display({ display, retrato }: { display: DisplayDoCard; retrato: Retrat
     case "resultado":
       return (
         <>
-          {display.titulo !== null && <p className="card-rodada-linha">{display.titulo}</p>}
-          {display.linha !== null && <p className="card-rodada-linha">{display.linha}</p>}
+          {display.painel !== null && <DisplayMensagem {...display.painel} />}
+          {display.meuTempo !== null && <MeuTempo valor={display.meuTempo} />}
           <DisplayLista rotulo={ORDEM_DE_CHEGADA} itens={display.ordem} vazio={SEM_ORDEM} />
         </>
       );
@@ -216,12 +224,6 @@ export function CardRodada(p: {
     if (eu !== null && resultado.vencedores.includes(eu)) tocar("ganhou");
   }
 
-  const display = momento.display;
-  const anuncio =
-    display.tipo === "resultado"
-      ? frase([display.titulo ?? undefined, display.linha ?? undefined])
-      : "";
-
   return (
     <>
       <section ref={secao} className="bloco card-rodada" aria-labelledby={idTitulo}>
@@ -234,13 +236,13 @@ export function CardRodada(p: {
           {...(onApertar === undefined ? {} : { onApertar })}
         />
         <div className="card-rodada-display">
-          <Display display={display} retrato={retrato} />
+          <Display display={momento.display} retrato={retrato} />
+          {/* na rodada o tempo é o do motor, que ainda não voltou do servidor */}
+          {tela.tipo === "rodada" && (
+            <MeuTempo valor={emSegundos(doMotor ? motor.tempoMs : null)} />
+          )}
           {momento.escaladoParaProxima && <Aviso tipo="info" texto={ESCALADO_PROXIMA} />}
         </div>
-        {/* Sempre na tela: a troca do texto do resultado é anunciada */}
-        <p className="sr-only" role="status">
-          {anuncio}
-        </p>
       </section>
       {tela.tipo === "rodada" && naRodada(retrato) && (
         <MotorDaRodada

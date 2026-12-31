@@ -15,7 +15,6 @@ import {
   ESTADOS_SOM,
   FECHAR_MENU,
   jogoCodigo,
-  SAIR_DEPOIS,
   SAIR_DO_JOGO,
   SAIR_JOGO,
   SEM_CONEXAO_SERVIDOR,
@@ -77,7 +76,7 @@ export function PainelJogador({
 
   const minhaRodada = momento === "minhaRodada";
   const motivoTrocar = minhaRodada ? TROCAR_DEPOIS : undefined;
-  const motivoSair = minhaRodada ? SAIR_DEPOIS : semServidor ? SEM_CONEXAO_SERVIDOR : undefined;
+  const motivoSair = semServidor ? SEM_CONEXAO_SERVIDOR : undefined;
   // `navigator.platform` está obsoleto; o iPad novo se diz Mac e fica sem a dica
   const iphone = /iPhone|iPad/.test(navigator.userAgent);
 
@@ -93,8 +92,8 @@ export function PainelJogador({
     if (minhaRodada) setFormulario(false);
   }, [minhaRodada]);
   useEffect(() => {
-    if (motivoSair !== undefined) setSaindo(false);
-  }, [motivoSair]);
+    if (minhaRodada || motivoSair !== undefined) setSaindo(false);
+  }, [minhaRodada, motivoSair]);
 
   // O retrato trouxe o nome e o avatar pedidos: volta ao menu, com o foco no TROCAR NOME.
   useEffect(() => {
@@ -189,11 +188,14 @@ export function PainelJogador({
               </div>
               {/* nunca na escalação nem na rodada (D-86) */}
               {momento === "livre" && <TeclaInstalar />}
-              <div className="painel-jogador-sair">
-                <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
-                  {SAIR_DO_JOGO}
-                </Tecla>
-              </div>
+              {/* na minha rodada não há como sair, como na `main` */}
+              {!minhaRodada && (
+                <div className="painel-jogador-sair">
+                  <Tecla cor="cinzaClara" motivo={motivoSair} onClick={() => setSaindo(true)}>
+                    {SAIR_DO_JOGO}
+                  </Tecla>
+                </div>
+              )}
             </div>
           </>
         )}

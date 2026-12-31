@@ -9,7 +9,7 @@ import { noBotao } from "../comum/apoio-jogo.ts";
 import { abrirMesaNaPagina, entrarComoOrganizador, test } from "../comum/apoio-mesa.ts";
 import { criarJogoE2e } from "../comum/mesa.ts";
 import { type Observador, observar } from "../comum/observador.ts";
-import { linhaDoCard, tecla, titulo } from "../comum/seletores.ts";
+import { painelDoCard, tecla, titulo } from "../comum/seletores.ts";
 import { celularEntra, festaLenta, mesaAceita, pessoa } from "./apoio-festa.ts";
 
 /** Quanto o socket da Ana espera cada resposta do servidor. */
@@ -183,8 +183,8 @@ test("CEN-56 · CEN-57 · pelo navegador, um jogador não responde por outro nem
     expect(parada.escalacao).toEqual(expect.arrayContaining([idAna, idPedro]));
 
     await expect(titulo(mesa)).toHaveText("RODADA PARADA");
-    // no celular, a linha compacta do card da rodada (spec R1 §7.4)
-    for (const page of [ana, pedro]) await expect(linhaDoCard(page)).toHaveText("RODADA PARADA");
+    // no celular, o painel do card da rodada (spec R2 §5.5)
+    for (const page of [ana, pedro]) await expect(painelDoCard(page)).toHaveText("RODADA PARADA");
   } finally {
     observador.fechar();
   }

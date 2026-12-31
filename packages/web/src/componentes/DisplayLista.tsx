@@ -12,6 +12,8 @@ export type ItemLista = {
   avatar?: DadosAvatar;
   posicao?: string;
   sinal?: TipoSinal;
+  /** O sinal vai para o fim da linha, no lugar dos valores, e não para baixo do nome. */
+  sinalNoFim?: boolean;
   detalhe?: string;
   /** Número, com vírgula: sai em segmentos. */
   valor?: string;
@@ -30,7 +32,8 @@ export function classesItem(base: string, { destaque, apagado }: ItemLista): str
 
 /** O conteúdo de uma linha; quem usa põe a `li`. */
 export function ConteudoItem({ item }: { item: ItemLista }) {
-  const { nome, avatar, posicao, sinal, detalhe, valor } = item;
+  const { nome, avatar, posicao, detalhe, valor } = item;
+  const sinal = item.sinalNoFim ? undefined : item.sinal;
   return (
     <div className="display-item">
       {posicao && <span className="lista-posicao">{posicao}</span>}
@@ -55,6 +58,11 @@ export function ConteudoItem({ item }: { item: ItemLista }) {
       {valor && (
         <span className="lista-valor">
           <ValorSegmentos valor={valor} />
+        </span>
+      )}
+      {item.sinalNoFim && item.sinal && (
+        <span className="lista-valor lista-estado">
+          <Sinal tipo={item.sinal} comTexto />
         </span>
       )}
     </div>
@@ -86,6 +94,7 @@ export function DisplayLista({
   vazio,
   carregando = false,
   colunas = 1,
+  semRotulo = false,
 }: {
   rotulo: string;
   itens: readonly ItemLista[];
@@ -94,6 +103,8 @@ export function DisplayLista({
   carregando?: boolean;
   /** Colunas fixas, para o telão com muita gente (spec §7.6); 1 deixa a largura decidir. */
   colunas?: 1 | 2 | 3;
+  /** Quando quem envolve já imprime o título; a lista continua com o nome dele. */
+  semRotulo?: boolean;
 }) {
   const compacto = modo === "compacto";
   const temItens = itens.length > 0;
@@ -107,7 +118,7 @@ export function DisplayLista({
   // Com itens, o nome da lista já diz o rótulo: impresso, ele seria lido de novo.
   const rotuloImpresso = <span aria-hidden={temItens || undefined}>{rotulo}</span>;
   return (
-    <Moldura largo rotulo={rotuloImpresso}>
+    <Moldura largo rotulo={semRotulo ? undefined : rotuloImpresso}>
       <div className="lista-caixa">
         <div aria-busy={carregando}>
           {temItens && (
