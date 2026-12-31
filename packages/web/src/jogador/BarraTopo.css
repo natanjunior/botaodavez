@@ -22,9 +22,13 @@
   background: light-dark(var(--corpo), #323539);
   box-shadow: 0 3px 8px light-dark(var(--sombra), rgb(0 0 0 / 0.45));
 }
-/* Os 100vw da margem contam a barra de rolagem do computador: a sobra não vira rolagem lateral. */
+/*
+ * Os 100vw da margem contam a barra de rolagem do computador: a sobra não vira rolagem lateral.
+ * O respiro de rolagem é a altura da barra: o que recebe o foco não para embaixo dela.
+ */
 html:has(.barra-topo) {
   overflow-x: clip;
+  scroll-padding-top: 56px;
 }
 /* A barra encosta em cima da página. */
 .jogador:has(> .barra-topo) {

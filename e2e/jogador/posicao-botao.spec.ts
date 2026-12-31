@@ -312,6 +312,23 @@ for (const tamanho of TAMANHOS) {
       mesa.fechar();
     });
 
+    test("com a página rolada, o foco não deixa o botão embaixo da barra", async ({ page }) => {
+      const { codigo, mesa } = await celularNaSala(page);
+      await robosNaSala(codigo, mesa, ["Bia", "Caio", "Duda", "Enzo"]);
+      // o topo do botão fica a 10 px do alto da janela, por baixo da barra de 56 px
+      await page.evaluate(() => {
+        const alvo = document.querySelector("button.botao-rodada");
+        window.scrollBy(0, (alvo?.getBoundingClientRect().top ?? 0) - 10);
+      });
+      expect((await medirBotao(page)).top).toBeLessThan(56);
+
+      // ser escalado leva o foco ao botão
+      await mesa.escalar([EU, "Bia"]);
+      await expect(botao(page)).toBeFocused();
+      await expect.poll(async () => (await medirBotao(page)).top).toBeGreaterThanOrEqual(56);
+      mesa.fechar();
+    });
+
     test("letra a 200%: o botão não muda de lugar entre os estados", async ({ page }) => {
       const { codigo, mesa } = await celularNaSala(page);
       await page.evaluate(() => {
