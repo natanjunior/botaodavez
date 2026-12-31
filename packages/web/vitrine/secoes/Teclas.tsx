@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { Bloco } from "@/componentes/Bloco";
 import { Icone, type NomeIcone } from "@/componentes/Icone";
 import { type AlturaTecla, type CorTecla, Tecla } from "@/componentes/Tecla";
@@ -13,6 +13,25 @@ const CORES: readonly { cor: CorTecla; nome: string; uso: string; texto: string 
   { cor: "cinzaClara", nome: "Cinza clara", uso: "Opções", texto: "AJUSTES" },
   { cor: "branca", nome: "Branca", uso: "Ação discreta", texto: "SAIR" },
 ];
+
+const CORPOS = [
+  { corpo: "bege", nome: "Bege" },
+  { corpo: "chumbo", nome: "Chumbo" },
+] as const;
+/** Fora de um bloco, quem usa diz que a superfície é o fundo. */
+const NO_FUNDO = { "--superficie": "var(--fundo)", margin: "0.75rem 0 1.25rem" } as CSSProperties;
+
+function TeclasSuperficie() {
+  return (
+    <div className="vt-fileira">
+      {ALTURAS.map((altura) => (
+        <Tecla key={altura} cor="superficie" altura={altura}>
+          SOBRE
+        </Tecla>
+      ))}
+    </div>
+  );
+}
 
 const TECLAS_ICONE: readonly { altura: AlturaTecla; icone: NomeIcone; rotulo: string }[] = [
   { altura: "p", icone: "copiar", rotulo: "Copiar código" },
@@ -110,6 +129,22 @@ export function Teclas() {
                   {texto}
                 </Tecla>
               ))}
+            </div>
+          ))}
+        </div>
+      </Bloco>
+
+      <Bloco titulo="Tecla de superfície">
+        <div className="vt-corpos" data-amostra="superficie">
+          {CORPOS.map(({ corpo, nome }) => (
+            <div key={corpo} className="vt-corpo" data-corpo={corpo}>
+              <p className="vt-suave">{nome}: sobre o fundo</p>
+              <div style={NO_FUNDO}>
+                <TeclasSuperficie />
+              </div>
+              <Bloco titulo="Sobre o corpo">
+                <TeclasSuperficie />
+              </Bloco>
             </div>
           ))}
         </div>

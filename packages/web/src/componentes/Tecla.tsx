@@ -1,7 +1,7 @@
 import { type ComponentProps, type MouseEvent, type ReactNode, useId } from "react";
 import "./Tecla.css";
 
-export type CorTecla = "laranja" | "preta" | "cinzaEscura" | "cinzaClara" | "branca";
+export type CorTecla = "laranja" | "preta" | "cinzaEscura" | "cinzaClara" | "branca" | "superficie";
 /** 44, 56 e 72 px. */
 export type AlturaTecla = "p" | "m" | "g";
 
@@ -26,6 +26,7 @@ const CLASSE_COR: Record<CorTecla, string> = {
   cinzaEscura: "tecla-cinza-escura",
   cinzaClara: "tecla-cinza-clara",
   branca: "tecla-branca",
+  superficie: "tecla-superficie",
 };
 
 /**

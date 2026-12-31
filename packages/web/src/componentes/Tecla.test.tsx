@@ -163,6 +163,12 @@ test("pressionada é só visual: não inventa atributo ARIA", () => {
   expect(tecla.hasAttribute("aria-pressed")).toBe(false);
 });
 
+test("tecla de superfície usa a cor da superfície e a classe própria", () => {
+  render(<Tecla cor="superficie">SOBRE</Tecla>);
+  const tecla = screen.getByRole("button", { name: "SOBRE" });
+  expect(tecla.classList.contains("tecla-superficie")).toBe(true);
+});
+
 test("tecla de ícone tem nome acessível", async () => {
   const aoClicar = vi.fn();
   render(<TeclaIcone icone="copiar" rotulo="Copiar código" onClick={aoClicar} />);

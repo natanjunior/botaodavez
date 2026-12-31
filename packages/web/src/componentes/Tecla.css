@@ -95,6 +95,22 @@
   --tecla-brilho: rgb(255 255 255);
 }
 
+/*
+ * Botão de link: a tampa é da cor da superfície onde está (--superficie, ou o corpo do bloco),
+ * com o texto da superfície e menos sombra projetada que as outras.
+ */
+.tecla-superficie {
+  --tecla-cor: var(--superficie, var(--corpo));
+  --tecla-letra: var(--tinta);
+  --tecla-brilho: var(--realce);
+}
+.tecla-superficie .tecla-tampa {
+  box-shadow:
+    inset 1px 1px 1px var(--tecla-brilho),
+    inset -1px -2px 2px rgb(0 0 0 / 0.18),
+    1px 2px 2px rgb(0 0 0 / 0.45);
+}
+
 .tecla:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 3px;
