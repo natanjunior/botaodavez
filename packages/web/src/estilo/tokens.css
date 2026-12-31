@@ -85,9 +85,6 @@
   --tecla-cinza-escura-tinta: #ffffff;
   --tecla-cinza-clara: #c4c2bd;
   --tecla-cinza-clara-tinta: #1f1d1a;
-  /* No chumbo, um degrau abaixo: sem um brilho que grite ao lado da laranja (DO-06). */
-  --tecla-cinza-clara-fundo-chumbo: #9f9c96;
-  --tecla-cinza-clara-tinta-chumbo: #141311;
   --tecla-branca: #f4f1ea;
   --tecla-branca-tinta: #1f1d1a;
   --recorte: #0c0c0d;

@@ -8,7 +8,7 @@ function canais(cor: string): [number, number, number] {
 }
 
 /** Luminância relativa WCAG 2.1 de uma cor `#rrggbb`. */
-export function luminancia(cor: string): number {
+function luminancia(cor: string): number {
   const [r, g, b] = canais(cor);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }

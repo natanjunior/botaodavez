@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { contraste, luminancia, matizOklch } from "./contraste.ts";
+import { contraste, matizOklch } from "./contraste.ts";
 import { type Corpo, cor } from "./corDoToken.ts";
 
 const CORPOS: readonly Corpo[] = ["bege", "chumbo"];
@@ -86,16 +86,6 @@ test("azul da vitória não é o azul do empate", () => {
         25,
       );
     }
-});
-
-test("cinza-clara no chumbo tem par de contraste e é mais escura que a de hoje", () => {
-  const fundo = cor("--tecla-cinza-clara-fundo-chumbo", "chumbo");
-  const tinta = cor("--tecla-cinza-clara-tinta-chumbo", "chumbo");
-  expect(contraste(tinta, fundo)).toBeGreaterThanOrEqual(4.5);
-  expect(luminancia(fundo)).toBeLessThan(luminancia(cor("--tecla-cinza-clara", "chumbo")));
-  expect(luminancia(tinta)).toBeLessThanOrEqual(
-    luminancia(cor("--tecla-cinza-clara-tinta", "chumbo")),
-  );
 });
 
 /** O valor de cada variável declarada no `@theme inline`. */

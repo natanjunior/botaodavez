@@ -84,11 +84,10 @@
   --tecla-letra: var(--tecla-cinza-escura-tinta);
   --tecla-brilho: rgb(255 255 255 / 0.4);
 }
-/* No chumbo, um degrau abaixo e com menos brilho (DO-06). */
 .tecla-cinza-clara {
-  --tecla-cor: light-dark(var(--tecla-cinza-clara), var(--tecla-cinza-clara-fundo-chumbo));
-  --tecla-letra: light-dark(var(--tecla-cinza-clara-tinta), var(--tecla-cinza-clara-tinta-chumbo));
-  --tecla-brilho: light-dark(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.45));
+  --tecla-cor: var(--tecla-cinza-clara);
+  --tecla-letra: var(--tecla-cinza-clara-tinta);
+  --tecla-brilho: rgb(255 255 255 / 0.85);
 }
 .tecla-branca {
   --tecla-cor: var(--tecla-branca);
