@@ -2,6 +2,7 @@ import { criarJogo, projetar, type Retrato } from "@bdv/domain";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { QrCode } from "../componentes/QrCode.tsx";
+import { ProvedorToast } from "../componentes/Toast.tsx";
 import type { ApiJogos } from "./api.ts";
 import { BlocoJogo } from "./BlocoJogo.tsx";
 
@@ -46,7 +47,7 @@ async function montar(parcial: Partial<PropsBloco> = {}) {
     origem: ORIGEM,
     ...parcial,
   };
-  const tela = render(<BlocoJogo {...props} />);
+  const tela = render(<BlocoJogo {...props} />, { wrapper: ProvedorToast });
   // o link do telão chega depois da montagem
   await act(async () => {});
   const mudar = (novas: Partial<PropsBloco>) => {
@@ -93,6 +94,7 @@ test("sem origem, o link usa a origem da página", async () => {
       semConexao={null}
       rodadaEmAndamento={false}
     />,
+    { wrapper: ProvedorToast },
   );
   await act(async () => {});
   expect(screen.getByText(`${window.location.origin}/K7M4Q`)).toBeDefined();
@@ -110,7 +112,7 @@ test("COPIAR CÓDIGO copia o código do retrato", async () => {
   await montar();
   await tocar("COPIAR CÓDIGO");
   expect(writeText).toHaveBeenCalledWith("K7M4Q");
-  expect(screen.getByText("Código copiado", AVISO)).toBeDefined();
+  expect(screen.getByText("Código copiado")).toBeDefined();
 });
 
 test("ENCERRAR JOGO é cinza-clara e fica depois da divisão", async () => {
@@ -137,12 +139,12 @@ test("COPIAR LINK usa a Clipboard API e mostra Link copiado", async () => {
   await montar();
   await tocar("COPIAR LINK");
   expect(writeText).toHaveBeenCalledWith(`${ORIGEM}/K7M4Q`);
-  expect(screen.getByText("Link copiado", AVISO)).toBeDefined();
+  expect(screen.getByText("Link copiado")).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
   act(() => vi.advanceTimersByTime(2999));
-  expect(screen.getByText("Link copiado", AVISO)).toBeDefined();
+  expect(screen.getByText("Link copiado")).toBeDefined();
   act(() => vi.advanceTimersByTime(1));
-  expect(screen.queryByText("Link copiado", AVISO)).toBeNull();
+  expect(screen.queryByText("Link copiado")).toBeNull();
 });
 
 function esperarSelecionado(rotulo: string, link: string) {
@@ -157,7 +159,7 @@ test("sem Clipboard API, o link fica selecionado num campo", async () => {
   await montar();
   await tocar("COPIAR LINK");
   esperarSelecionado("LINK PARA ENTRAR", `${ORIGEM}/K7M4Q`);
-  expect(screen.queryByText("Link copiado", AVISO)).toBeNull();
+  expect(screen.queryByText("Link copiado")).toBeNull();
 });
 
 test("com a Clipboard API recusando, o link também fica no campo", async () => {
@@ -255,7 +257,7 @@ test("COPIAR LINK DO TELÃO com Clipboard copia sem pôr o segredo no DOM", asyn
   const { container } = await montar();
   await tocar("COPIAR LINK DO TELÃO");
   expect(writeText).toHaveBeenCalledWith(LINK);
-  expect(screen.getByText("Link copiado", AVISO)).toBeDefined();
+  expect(screen.getByText("Link copiado")).toBeDefined();
   expect(container.innerHTML).not.toContain(SEGREDO);
 });
 

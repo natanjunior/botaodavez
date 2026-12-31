@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 import { DisplayLista } from "../componentes/DisplayLista.tsx";
+import { ProvedorToast } from "../componentes/Toast.tsx";
 import {
   SidebarInset,
   SidebarProvider,
@@ -96,20 +97,22 @@ export function PaginaOrganizador({
           </div>
         )}
         {estado.tipo === "com" && (
-          <JogoAbertoProvider>
-            <SidebarProvider>
-              <SidebarJogos
-                codigoAtual={codigoAtual}
-                {...(apiJogos === undefined ? {} : { api: apiJogos })}
-              />
-              <SidebarInset>
-                <div className="organizador-conteudo">
-                  {cabecalho(true)}
-                  {children}
-                </div>
-              </SidebarInset>
-            </SidebarProvider>
-          </JogoAbertoProvider>
+          <ProvedorToast>
+            <JogoAbertoProvider>
+              <SidebarProvider>
+                <SidebarJogos
+                  codigoAtual={codigoAtual}
+                  {...(apiJogos === undefined ? {} : { api: apiJogos })}
+                />
+                <SidebarInset>
+                  <div className="organizador-conteudo">
+                    {cabecalho(true)}
+                    {children}
+                  </div>
+                </SidebarInset>
+              </SidebarProvider>
+            </JogoAbertoProvider>
+          </ProvedorToast>
         )}
       </Contexto.Provider>
     </main>

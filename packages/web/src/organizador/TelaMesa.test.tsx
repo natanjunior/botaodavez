@@ -17,6 +17,7 @@ import {
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
+import { ProvedorToast } from "../componentes/Toast.tsx";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { mesaLarga } from "../teste/larguraDaMesa.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
@@ -532,16 +533,18 @@ test("a TelaMesa anuncia o jogo aberto", async () => {
   lido.length = 0;
   const raiz = createRootRoute({
     component: () => (
-      <JogoAbertoProvider>
-        <Le />
-        <TelaMesa
-          codigo="K7M4Q"
-          sessao={SESSAO}
-          api={apiFalsa()}
-          urlServidor="http://localhost:8787"
-          WebSocket={WebSocketFalso as unknown as typeof WebSocket}
-        />
-      </JogoAbertoProvider>
+      <ProvedorToast>
+        <JogoAbertoProvider>
+          <Le />
+          <TelaMesa
+            codigo="K7M4Q"
+            sessao={SESSAO}
+            api={apiFalsa()}
+            urlServidor="http://localhost:8787"
+            WebSocket={WebSocketFalso as unknown as typeof WebSocket}
+          />
+        </JogoAbertoProvider>
+      </ProvedorToast>
     ),
   });
   const history = createMemoryHistory({ initialEntries: ["/mesa/K7M4Q"] });

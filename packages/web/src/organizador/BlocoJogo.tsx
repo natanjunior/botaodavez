@@ -8,6 +8,7 @@ import { DisplayCodigo } from "../componentes/Display.tsx";
 import { Divisao } from "../componentes/Divisao.tsx";
 import { QrCode } from "../componentes/QrCode.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
+import { useToast } from "../componentes/Toast.tsx";
 import type { ApiJogos, ErroApi } from "./api.ts";
 import { baixarQr } from "./baixarQr.ts";
 import {
@@ -44,39 +45,27 @@ import "./bloco-jogo.css";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
 
-const DURACAO_COPIADO_MS = 3000;
-
 /**
- * COPIAR pela Clipboard API, com o "Link copiado" por 3 s. Sem ela (ou com ela recusando),
- * `manual` liga o campo de só leitura com o link selecionado.
+ * COPIAR pela Clipboard API, com o toast do `aviso`. Sem ela (ou com ela recusando), `manual`
+ * liga o campo de só leitura com o link selecionado.
  */
-function useCopiar() {
-  /** Conta as cópias, para cada uma recomeçar os 3 s; 0 = sem aviso. */
-  const [copia, setCopia] = useState(0);
+function useCopiar(aviso: string) {
   const [manual, setManual] = useState(false);
-  const feitas = useRef(0);
-
-  useEffect(() => {
-    if (copia === 0) return;
-    const espera = setTimeout(() => setCopia(0), DURACAO_COPIADO_MS);
-    return () => clearTimeout(espera);
-  }, [copia]);
+  const { mostrar } = useToast();
 
   async function copiar(texto: string) {
     try {
       // Fora de HTTPS o `navigator.clipboard` nem existe: cai no mesmo caminho da recusa.
       await navigator.clipboard.writeText(texto);
-      feitas.current += 1;
       setManual(false);
-      setCopia(feitas.current);
+      mostrar(aviso);
     } catch {
-      setCopia(0);
       setManual(true);
     }
   }
 
   const fecharCampo = useCallback(() => setManual(false), []);
-  return { copiado: copia > 0, manual, copiar, fecharCampo };
+  return { manual, copiar, fecharCampo };
 }
 
 /** O link para copiar à mão: já focado e selecionado. */
@@ -197,7 +186,7 @@ function Telao({
   falhaNaTroca: string | null;
 }) {
   const [confirmando, setConfirmando] = useState(false);
-  const { copiado, manual, copiar, fecharCampo } = useCopiar();
+  const { manual, copiar, fecharCampo } = useCopiar(LINK_COPIADO);
   const teclaCopiar = useRef<HTMLButtonElement>(null);
 
   return (
@@ -238,7 +227,6 @@ function Telao({
             {semLink}
           </p>
         )}
-        {copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
         {manual && link !== null ? (
           // FECHAR tira o segredo da tela, que pode estar sendo compartilhada (spec E6 §6.9).
           <>
@@ -303,8 +291,8 @@ export function BlocoJogo({
   const [trocando, setTrocando] = useState(false);
   const [falhaNaTroca, setFalhaNaTroca] = useState<string | null>(null);
   const [encerrando, setEncerrando] = useState(false);
-  const copiaLink = useCopiar();
-  const copiaCodigo = useCopiar();
+  const copiaLink = useCopiar(LINK_COPIADO);
+  const copiaCodigo = useCopiar(CODIGO_COPIADO);
   const idSemLink = useId();
 
   // `semSessao` não tem texto: o portão da página já troca a mesa pelo login.
@@ -382,8 +370,6 @@ export function BlocoJogo({
           </div>
         </div>
         <p className="jogo-link">{linkJogadores}</p>
-        {copiaLink.copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
-        {copiaCodigo.copiado ? <Aviso tipo="certo" texto={CODIGO_COPIADO} /> : null}
         {copiaLink.manual ? <CampoDoLink rotulo={LINK_PARA_ENTRAR} link={linkJogadores} /> : null}
         {copiaCodigo.manual ? <CampoDoLink rotulo={CODIGO_DO_JOGO} link={codigo} /> : null}
         <Telao
