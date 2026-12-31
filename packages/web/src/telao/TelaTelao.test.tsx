@@ -403,7 +403,7 @@ test("CEN-53 · rufar na pausa e vitória na revelação, depois de LIGAR SOM", 
   // ordem de chegada sem tempos, QUEIMOU por último
   const ordem = lista("ORDEM DE CHEGADA");
   const linhas = [...ordem.querySelectorAll("li")].map((li) => li.textContent);
-  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQueimou"]);
+  expect(linhas).toEqual(["1ºAna", "2ºMaria", "PedroQUEIMOU"]);
   expect(ordem.querySelector(".lista-valor")).toBeNull();
   // um retrato novo não repete
   fazer(quem("maria"), { tipo: "desconectou" });

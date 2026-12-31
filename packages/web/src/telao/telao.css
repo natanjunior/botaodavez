@@ -233,6 +233,14 @@
   margin-right: calc(0.4 * var(--u));
 }
 
+.telao-invalido,
+.telao-carregando {
+  margin: auto;
+  max-width: 40rem;
+  text-align: center;
+  font-size: clamp(1.25rem, 2vw, 2rem);
+}
+
 /* Esperando: endereço, código e QR dominam à esquerda; quem entrou, à direita. */
 .telao-parado {
   display: grid;
@@ -360,42 +368,6 @@
   font-size: var(--apoio-tam);
 }
 
-/* O confete passa por baixo dos vidros (DT-19): ele fica no nível 0 e os vidros no 1. */
-.telao-confete {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-.telao :is(.display-vidro, .mensagem, .qr) {
-  position: relative;
-  z-index: 1;
-}
-
-/* Carregando, sem conexão, reconectando, versão nova, link inválido e erro: na escala do telão (DT-20). */
-.telao-estado {
-  --mensagem-titulo-tam: var(--fase-tam);
-  --mensagem-tam: var(--apoio-tam);
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--vao);
-  margin-inline: auto;
-  width: min(100%, 70rem);
-  text-align: center;
-  font-size: var(--apoio-tam);
-  line-height: 1.3;
-}
-.telao-estado .tecla {
-  font-size: var(--apoio-tam);
-}
-.telao-estado p {
-  margin: 0;
-}
-.telao-aviso {
-  font-size: var(--apoio-tam);
-}
 .telao-campeao-item p {
   margin: 0;
 }

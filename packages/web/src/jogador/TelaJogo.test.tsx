@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import type { JogadorVisivel, Retrato, RodadaVisivel } from "@bdv/domain";
 import {
   createMemoryHistory,
@@ -490,14 +489,6 @@ test("a ordem da página é barra, card do jogo, card da rodada, jogadores", asy
   const ws = WebSocketFalso.ultima();
   receber(ws, retratoJogo({ escalacao: ["ana", "pedro"], rodada: rodada() }));
   expect(pecasDaPagina()).toEqual(["barra", "card do jogo", "card da rodada", "jogadores"]);
-});
-
-test("J-12 · a página do jogo não puxa para recarregar", async () => {
-  await noJogo();
-  expect(document.querySelector("main.jogador")?.classList.contains("jogo")).toBe(true);
-  // o jsdom não aplica o CSS importado: a regra é conferida no arquivo (Ruling I9-1)
-  const css = readFileSync("src/jogador/jogador.css", "utf8");
-  expect(css).toMatch(/\.jogador\.jogo\s*\{[^}]*overscroll-behavior-y:\s*none/);
 });
 
 test("minha luz ONLINE com a conexão aberta; RECONECTANDO na luz quando cai", async () => {

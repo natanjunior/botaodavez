@@ -142,7 +142,6 @@ test("recusa do renomear não aparece no formulário de entrar", async () => {
       motivo="saiu"
       jogo={{
         enviar: vi.fn(() => true),
-        estado: "aberta",
         ultimaRecusa: recusa,
         ultimoErro: null,
       }}

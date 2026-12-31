@@ -17,16 +17,10 @@
 
 /*
  * A página do jogo (spec R1 §7.4): a barra do topo encosta em cima (`BarraTopo.css`; o botão fica
- * em ~193 px), 12 px entre
- * as peças (DJ-05) e o "puxar para recarregar" do Android não tira ninguém da rodada (J-12).
+ * em ~193 px) e há 12 px entre as peças (DJ-05).
  */
 .jogador.jogo {
   gap: 0.75rem;
-  overscroll-behavior-y: none;
-}
-/* quem rola é a raiz do documento, e é nela que o navegador lê o "puxar para recarregar" */
-html:has(main.jogador.jogo) {
-  overscroll-behavior-y: none;
 }
 /* FIM DE JOGO: os respiros de 12 px dentro do bloco também (DJ-05), sem mudar o conteúdo. */
 .jogador.fim > .bloco > .bloco-topo {

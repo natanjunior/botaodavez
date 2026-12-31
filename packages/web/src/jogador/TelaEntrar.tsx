@@ -25,7 +25,6 @@ import {
   OUTRA_PESSOA,
   RECUSADO,
   REMOVIDO,
-  SEM_CONEXAO_SERVIDOR,
   SEM_INTERNET,
 } from "./textos.ts";
 import { useRecusaDoComando } from "./useRecusaDoComando.ts";
@@ -42,7 +41,7 @@ export function TelaEntrar({
 }: {
   cabecalho: { codigo: string; nomeJogo: string };
   motivo: "novo" | "recusado" | "saiu" | "removido";
-  jogo: Pick<Jogo, "enviar" | "estado" | "ultimaRecusa" | "ultimoErro">;
+  jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
   aoTrocarPessoa(): void;
   aoJogoEncerrado(): void;
   /** O "Reconectando…" e o aviso de versão (D-85) da `TelaJogo`: abaixo de ENTRAR (DJ-09). */
@@ -62,8 +61,6 @@ export function TelaEntrar({
   );
 
   const online = useOnline();
-  // J-15: com a conexão caída, `enviar` devolveria `false` e a tecla não faria nada.
-  const conectado = jogo.estado === "aberta";
 
   const encerrado = useRef(aoJogoEncerrado);
   encerrado.current = aoJogoEncerrado;
@@ -104,7 +101,7 @@ export function TelaEntrar({
   function entrar(evento: FormEvent) {
     evento.preventDefault();
     const limpo = normalizarNome(nome, LIMITE_BRUTO_NOME);
-    if (!online || !conectado || limpo === null || motivoDoNome(nome) !== null) return;
+    if (!online || limpo === null || motivoDoNome(nome) !== null) return;
     marcarEnvio();
     setNomeEnviado(limpo);
     setEsperando(jogo.enviar({ tipo: "pedirEntrada", nome: limpo, avatar }));
@@ -117,12 +114,6 @@ export function TelaEntrar({
       : recusa?.codigo === "nomeInvalido"
         ? NOME_INVALIDO
         : undefined;
-
-  const motivoDaTecla = !online
-    ? SEM_INTERNET
-    : !conectado
-      ? SEM_CONEXAO_SERVIDOR
-      : (motivoDoNome(nome) ?? undefined);
 
   // Um card só (spec R2 §5.9): o nome, a grade de avatares e ENTRAR.
   return (
@@ -158,7 +149,7 @@ export function TelaEntrar({
             type="submit"
             cor="laranja"
             altura="g"
-            motivo={motivoDaTecla}
+            motivo={online ? (motivoDoNome(nome) ?? undefined) : SEM_INTERNET}
             carregando={esperando && recusa === null && erro === null}
           >
             {ENTRAR}

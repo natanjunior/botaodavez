@@ -9,9 +9,11 @@ import {
   apoioEmpate,
   E_O_VENCEDOR,
   EMPATE,
+  NAO_APERTOU,
   NINGUEM_VENCEU,
   ORDEM_DE_CHEGADA,
   posicaoN,
+  QUEIMOU,
   RODADA_PARADA,
   SEM_ORDEM,
   venceu,
@@ -54,12 +56,8 @@ function mensagemDo(resultado: Resultado | null): Mensagem {
       return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
     case "empate":
       switch (resultado.empate) {
-        case "dividido": {
-          // os empatados com o tempo (DT-18): é o mesmo para todos
-          const ms = resultado.ordem.find((i) => i.participacaoId === resultado.vencedores[0])?.ms;
-          const valor = emSegundos(ms ?? null);
-          return { tom: "vitoria", titulo: venceram(nomes), ...(valor === "" ? {} : { valor }) };
-        }
+        case "dividido":
+          return { tom: "vitoria", titulo: venceram(nomes) };
         case "ignorado":
           return { tom: "semVencedor", titulo: NINGUEM_VENCEU };
         case "desempatado":
@@ -76,24 +74,19 @@ const ORDEM_DA_SITUACAO: Record<ItemOrdemVisivel["situacao"], number> = {
   naoApertou: 2,
 };
 
-/**
- * A ordem de chegada sem tempo nenhum (o do vencedor está na frase), com o 1º destacado; QUEIMOU
- * e NÃO APERTOU por último, com o sinal e sem posição (D-26, DT-05).
- */
+/** A ordem de chegada sem tempo nenhum (o do vencedor está na frase); QUEIMOU e NÃO APERTOU por último (D-26). */
 function itensDaOrdem(resultado: Resultado | null): ItemLista[] {
   return [...(resultado?.ordem ?? [])]
     .sort((a, b) => ORDEM_DA_SITUACAO[a.situacao] - ORDEM_DA_SITUACAO[b.situacao])
     .map((i) => {
-      const sinal =
-        i.situacao === "queimou" ? "queimou" : i.situacao === "naoApertou" ? "naoApertou" : null;
-      const comPosicao = sinal === null && i.posicao !== null;
+      const detalhe =
+        i.situacao === "queimou" ? QUEIMOU : i.situacao === "naoApertou" ? NAO_APERTOU : undefined;
       return {
         id: i.participacaoId,
         nome: i.nome,
         avatar: i.avatar,
-        ...(comPosicao && i.posicao !== null ? { posicao: posicaoN(i.posicao) } : {}),
-        ...(sinal === null ? {} : { sinal }),
-        ...(comPosicao && i.posicao === 1 ? { destaque: true } : {}),
+        ...(i.posicao === null ? {} : { posicao: posicaoN(i.posicao) }),
+        ...(detalhe === undefined ? {} : { detalhe }),
       };
     });
 }

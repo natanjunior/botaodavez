@@ -96,7 +96,7 @@ function Pagina({ children }: { children: ReactNode }) {
 
 /**
  * A página do jogo, do aguardando ao FIM (spec R1 §7.4): a `BarraTopo` traz o `h1`, as peças ficam
- * a 12 px (DJ-05) e o "puxar para recarregar" não age (J-12).
+ * a 12 px (DJ-05).
  */
 function PaginaDoJogo({ fim = false, children }: { fim?: boolean; children: ReactNode }) {
   return <main className={fim ? "jogador jogo fim" : "jogador jogo"}>{children}</main>;

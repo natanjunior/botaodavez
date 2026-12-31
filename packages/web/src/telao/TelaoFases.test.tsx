@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { esquecerMemorias, memoriaDe } from "../jogador/memoriaDaPagina.ts";
 import { TelaoFim } from "./TelaoFim.tsx";
 import { TelaoParado } from "./TelaoParado.tsx";
-import { TelaoRevelacao } from "./TelaoRevelacao.tsx";
+import { TelaoParada, TelaoRevelacao } from "./TelaoRevelacao.tsx";
 import { TelaoRodada } from "./TelaoRodada.tsx";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;
@@ -108,7 +108,7 @@ test("rodada com 8: VALENDO! sozinho domina, sem contagem", () => {
   expect(container.textContent).not.toMatch(/NA DISPUTA|JÁ APERTARAM/);
 });
 
-test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO APERTOU com sinal", () => {
+test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO APERTOU no detalhe", () => {
   const jogadores = [jogador("a", "Ana"), jogador("p", "Pedro"), jogador("b", "Bia")];
   const r: RetratoJogo = retrato(jogadores, {
     ...rodada(["a", "p", "b"], ["a", "p", "b"]),
@@ -165,12 +165,31 @@ test("resultado: o vencedor em herói e a ordem sem tempos com QUEIMOU e NÃO AP
     "Pedro",
     "Bia",
   ]);
-  expect(itens[0]?.className).toContain("lista-destaque");
-  expect(itens[1]?.textContent).toContain("Queimou");
-  expect(itens[1]?.querySelector(".lista-posicao")).toBeNull();
-  expect(itens[2]?.textContent).toContain("Não apertou");
-  expect(itens[2]?.querySelector(".lista-posicao")).toBeNull();
+  expect(itens[0]?.className).not.toContain("lista-destaque");
+  expect(itens[1]?.querySelector(".lista-detalhe")?.textContent).toBe("QUEIMOU");
+  expect(itens[2]?.querySelector(".lista-detalhe")?.textContent).toBe("NÃO APERTOU");
   expect(ordem.querySelector(".lista-valor")).toBeNull();
+});
+
+test("empate dividido: VENCERAM sem o tempo, como na main", () => {
+  const ordem = [
+    { id: "a", nome: "Ana" },
+    { id: "p", nome: "Pedro" },
+  ].map(({ id, nome }) => ({
+    participacaoId: id,
+    nome,
+    avatar: avatar(nome),
+    posicao: 1,
+    situacao: "tempo" as const,
+    ms: 300,
+  }));
+  const r = retrato([jogador("a", "Ana"), jogador("p", "Pedro")], {
+    ...rodada(["a", "p"], ["a", "p"]),
+    estado: "fechada",
+    resultado: { tipo: "empate", empate: "dividido", vencedores: ["a", "p"], ordem },
+  });
+  const { container } = render(<TelaoParada retrato={r} />);
+  expect(container.querySelector(".mensagem")?.textContent).not.toContain("0,300");
 });
 
 test("FIM: FIM DE JOGO! da main, dourado, e empatados na mesma linha", () => {

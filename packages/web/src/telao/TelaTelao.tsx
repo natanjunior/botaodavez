@@ -55,20 +55,11 @@ function Pagina({
   );
 }
 
-/** Os estados fora do jogo (link inválido, erro, sem conexão, versão nova) na escala do telão (DT-20). */
-function Estado({ children }: { children: ReactNode }) {
-  return (
-    <Pagina titulo={null}>
-      <div className="telao-estado">{children}</div>
-    </Pagina>
-  );
-}
-
 function LinkInvalido() {
   return (
-    <Estado>
-      <p>{LINK_INVALIDO}</p>
-    </Estado>
+    <Pagina titulo={null}>
+      <p className="telao-invalido">{LINK_INVALIDO}</p>
+    </Pagina>
   );
 }
 
@@ -180,14 +171,14 @@ function TelaoConectado({
   // desatualizado ou a T11 (spec E6 §6.5 e §6.6). Com retrato, nada muda.
   if (jogo.retrato === null && jogo.precisaAtualizar) {
     return (
-      <Estado>
+      <Pagina titulo={null}>
         <TelaAtualizeOApp codigo={codigo} />
-      </Estado>
+      </Pagina>
     );
   }
   if (semConexao.motivo !== null) {
     return (
-      <Estado>
+      <Pagina titulo={null}>
         <TelaSemConexao
           texto={SEM_CONEXAO_COMPUTADOR}
           motivo={semConexao.motivo}
@@ -196,7 +187,7 @@ function TelaoConectado({
           tentando={semConexao.tentando}
           limiteAte={semConexao.limiteAte}
         />
-      </Estado>
+      </Pagina>
     );
   }
 
@@ -219,11 +210,7 @@ function TelaoConectado({
 
   return (
     <Pagina titulo={titulo} controles={controles}>
-      {jogo.estado === "reconectando" && (
-        <div className="telao-aviso">
-          <Aviso tipo="reconectando" texto={RECONECTANDO} />
-        </div>
-      )}
+      {jogo.estado === "reconectando" && <Aviso tipo="reconectando" texto={RECONECTANDO} />}
       <AvisoVersao
         livre={livreNoTelao(retrato, revelando)}
         // nem o "Atualize o app" no meio da revelação: ela dura poucos segundos
@@ -231,10 +218,7 @@ function TelaoConectado({
         precisaAtualizar={jogo.precisaAtualizar}
       />
       {conteudo()}
-      {/* por baixo dos vidros (DT-19) */}
-      <div className="telao-confete">
-        <Confete disparo={confetes} />
-      </div>
+      <Confete disparo={confetes} />
     </Pagina>
   );
 
@@ -242,7 +226,7 @@ function TelaoConectado({
     switch (tela.tipo) {
       case "carregando":
         return (
-          <p className="telao-estado" role="status">
+          <p className="telao-carregando" role="status">
             {CARREGANDO}
           </p>
         );

@@ -18,7 +18,6 @@ function montar(
   p: {
     motivo?: Props["motivo"];
     codigo?: string;
-    estado?: Props["jogo"]["estado"];
     ultimaRecusa?: RecusaContada | null;
     ultimoErro?: ErroContado | null;
   } = {},
@@ -31,7 +30,7 @@ function montar(
       <TelaEntrar
         cabecalho={{ codigo: p.codigo ?? "K7M4Q", nomeJogo: "Natal 2026" }}
         motivo={p.motivo ?? "novo"}
-        jogo={{ enviar, estado: p.estado ?? "aberta", ultimaRecusa: recusa, ultimoErro: erro }}
+        jogo={{ enviar, ultimaRecusa: recusa, ultimoErro: erro }}
         aoTrocarPessoa={aoTrocarPessoa}
         aoJogoEncerrado={aoJogoEncerrado}
       />
@@ -74,17 +73,6 @@ test("o título é ENTRAR NO JOGO · KHEAM", () => {
   // a barra do topo, sem a tecla do avatar: ainda não há ninguém no jogo
   expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
   expect(screen.queryByRole("button", { name: /^Menu de/ })).toBeNull();
-});
-
-test("J-15 · sem conexão aberta, ENTRAR travada com o motivo", async () => {
-  const { enviar, usuario } = montar({ estado: "reconectando" });
-  await usuario.type(campoNome(), "Ana{Enter}");
-  await usuario.click(teclaEntrar());
-  expect(travada()).toBe(true);
-  expect(
-    screen.getByText("Sem conexão com o servidor", { selector: ".tecla-motivo" }),
-  ).toBeDefined();
-  expect(enviar).not.toHaveBeenCalled();
 });
 
 test("DJ-09 · o erro de nome repetido fica entre o campo e ENTRAR", async () => {
@@ -270,7 +258,7 @@ test("não tem INSTALAR nem o crédito dos avatares", () => {
     <TelaEntrar
       cabecalho={{ codigo: "K7M4Q", nomeJogo: "Natal 2026" }}
       motivo="novo"
-      jogo={{ enviar: vi.fn(), estado: "aberta", ultimaRecusa: null, ultimoErro: null }}
+      jogo={{ enviar: vi.fn(), ultimaRecusa: null, ultimoErro: null }}
       aoTrocarPessoa={vi.fn()}
       aoJogoEncerrado={vi.fn()}
     />,

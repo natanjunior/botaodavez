@@ -34,7 +34,7 @@ test("CEN-62 · RECUSAR manda recusar sem confirmação", async () => {
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-test("DO-22 · PEDIDOS some sem pedidos e as linhas não repetem Aguardando", async () => {
+test("PEDIDOS some sem pedidos e cada linha mostra Aguardando", async () => {
   const ws = await montarMesa();
   receberRetrato(ws);
   expect(screen.queryByRole("heading", { name: /PEDIDOS PARA ENTRAR/ })).toBeNull();
@@ -43,8 +43,7 @@ test("DO-22 · PEDIDOS some sem pedidos e as linhas não repetem Aguardando", as
   const bloco = titulo.closest("section") as HTMLElement;
   const lista = within(bloco).getByRole("list");
   expect(within(lista).getAllByRole("listitem")).toHaveLength(2);
-  // DO-22: sem o "Aguardando" repetido em cada linha
-  expect(within(lista).queryAllByText("Aguardando")).toHaveLength(0);
+  expect(within(lista).getAllByText("Aguardando")).toHaveLength(2);
   receberRetrato(ws, { pedidos: [PEDRO] });
   expect(screen.getByRole("heading", { name: "PEDIDOS PARA ENTRAR · 1" })).toBeDefined();
 });
