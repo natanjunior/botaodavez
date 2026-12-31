@@ -14,7 +14,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Sonda } from "../aparelho/sonda.ts";
 import { type Som, type Tocador, trocarTocadorDaPagina } from "../aparelho/sons.ts";
 import { marcarVersaoNova } from "../aparelho/versao.ts";
-import { enderecoVisivel } from "../conexao/endereco.ts";
+import { enderecoVisivel } from "./endereco.ts";
 import { esquecerMemorias } from "../jogador/memoriaDaPagina.ts";
 import { WebSocketFalso } from "../teste/WebSocketFalso.ts";
 import { TelaTelao } from "./TelaTelao.tsx";
