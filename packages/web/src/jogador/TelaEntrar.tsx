@@ -44,7 +44,7 @@ export function TelaEntrar({
   jogo: Pick<Jogo, "enviar" | "ultimaRecusa" | "ultimoErro">;
   aoTrocarPessoa(): void;
   aoJogoEncerrado(): void;
-  /** O "Reconectando…" e o aviso de versão (D-85) da `TelaJogo`: abaixo de ENTRAR (DJ-09). */
+  /** O "Reconectando…" e o aviso de versão (D-85) da `TelaJogo`: no alto, logo abaixo da barra. */
   avisos?: ReactNode;
 }) {
   const [perfil] = useState(() => lerPerfil());
@@ -119,6 +119,7 @@ export function TelaEntrar({
   return (
     <main className="jogador entrada">
       <BarraTopo eu={null} />
+      {avisos}
       {motivo === "recusado" && <Aviso tipo="alerta" texto={RECUSADO} />}
       {motivo === "removido" && <Aviso tipo="info" texto={REMOVIDO} />}
       <Bloco titulo={entrarNoJogoCodigo(cabecalho.codigo)}>
@@ -144,7 +145,6 @@ export function TelaEntrar({
               editar();
             }}
           />
-          {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
           <Tecla
             type="submit"
             cor="laranja"
@@ -155,9 +155,9 @@ export function TelaEntrar({
             {ENTRAR}
           </Tecla>
           {!online && <Aviso tipo="alerta" texto={SEM_INTERNET} />}
+          {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
         </form>
       </Bloco>
-      {avisos}
       {perfil && (
         <>
           <Tecla cor="cinzaClara" onClick={() => setConfirmando(true)}>

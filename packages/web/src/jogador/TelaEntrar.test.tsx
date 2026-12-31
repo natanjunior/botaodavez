@@ -175,10 +175,28 @@ test("erro limite mostra o aviso e ENTRAR destrava", async () => {
   expect(travada()).toBe(true);
   responder(null, { erro: "limite", n: 1 });
   const aviso = screen.getByText("Muita gente entrando agora. Tenta de novo em instantes.");
-  // DJ-09: entre o campo e ENTRAR, para ENTRAR não sair da primeira tela
-  expect(antes(campoNome(), aviso)).toBe(true);
-  expect(antes(aviso, teclaEntrar())).toBe(true);
+  // como na main: depois de ENTRAR
+  expect(antes(teclaEntrar(), aviso)).toBe(true);
   expect(travada()).toBe(false);
+});
+
+test("os avisos da TelaJogo ficam logo abaixo da barra, antes do recusado", () => {
+  render(
+    <TelaEntrar
+      cabecalho={{ codigo: "K7M4Q", nomeJogo: "Natal 2026" }}
+      motivo="recusado"
+      jogo={{ enviar: vi.fn(), ultimaRecusa: null, ultimoErro: null }}
+      aoTrocarPessoa={vi.fn()}
+      aoJogoEncerrado={vi.fn()}
+      avisos={<p>aviso de cima</p>}
+    />,
+  );
+  const barra = screen.getByRole("heading", { level: 1 });
+  const aviso = screen.getByText("aviso de cima");
+  const recusado = document.querySelector(".aviso") as Element;
+  expect(antes(barra, aviso)).toBe(true);
+  expect(antes(aviso, recusado)).toBe(true);
+  expect(antes(recusado, campoNome())).toBe(true);
 });
 
 test("outros erros não aparecem na tela: só o console", async () => {

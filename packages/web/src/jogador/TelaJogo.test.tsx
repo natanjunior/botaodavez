@@ -1150,14 +1150,14 @@ test("o aviso de versão nova aparece no FIM e fora do jogo", async () => {
   expect(screen.getByRole("button", { name: "ATUALIZAR" })).toBeDefined();
 });
 
-test("na tela de entrar, o aviso de versão nova fica abaixo de ENTRAR", async () => {
+test("na tela de entrar, o aviso de versão nova fica acima de ENTRAR, como na main", async () => {
   marcarVersaoNova();
   montar();
   const ws = await abrirConexao();
   receber(ws, ENTRAR);
   const entrar = await screen.findByRole("button", { name: "ENTRAR" });
   const aviso = screen.getByText(VERSAO_NOVA, NO_AVISO);
-  expect(depoisDe(entrar, aviso)).toBe(true);
+  expect(depoisDe(aviso, entrar)).toBe(true);
   expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
 });
 
