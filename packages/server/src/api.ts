@@ -84,8 +84,6 @@ export function criarApi(p: {
   const aleatorio = p.aleatorio ?? deps.sorteio;
   const novoSegredo = p.novoSegredo ?? novoSegredoPadrao;
   const linkTelao = (codigo: string, segredo: string) => `${config.urlWeb}/t/${codigo}#${segredo}`;
-  /** O link dos celulares vem do mesmo `URL_WEB` do telão (T9): o QR da mesa nunca é o `localhost`. */
-  const linkJogadores = (codigo: string) => `${config.urlWeb}/${codigo}`;
 
   const api = new Hono<AmbienteApi>();
 
@@ -223,8 +221,6 @@ export function criarApi(p: {
       const { nome } = jogo.cerebro.estado();
       if (!confirmaApagar({ codigo, nome }, corpo.confirmacao))
         return c.json({ erro: "confirmacao" }, 422);
-      // A rodada em andamento fica gravada parada antes do jogo sumir (S-11).
-      await salao.pararRodada(codigo);
       await repositorio.marcarApagado(codigo, deps.agora());
       salao.vivo(codigo)?.fecharTodos(FECHAMENTO.apagado);
       salao.esquecer(codigo);
@@ -236,10 +232,7 @@ export function criarApi(p: {
     comJogo(c, (jogo, codigo) => {
       // devolve o segredo: nada de cache no caminho
       c.header("Cache-Control", "no-store");
-      return c.json({
-        link: linkTelao(codigo, jogo.segredoTelao),
-        linkJogadores: linkJogadores(codigo),
-      });
+      return c.json({ link: linkTelao(codigo, jogo.segredoTelao) });
     }),
   );
 
@@ -250,7 +243,7 @@ export function criarApi(p: {
       salao.trocarSegredo(codigo, segredo);
       salao.vivo(codigo)?.fecharTelao(FECHAMENTO.naoExiste);
       c.header("Cache-Control", "no-store");
-      return c.json({ link: linkTelao(codigo, segredo), linkJogadores: linkJogadores(codigo) });
+      return c.json({ link: linkTelao(codigo, segredo) });
     }),
   );
 

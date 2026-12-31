@@ -115,18 +115,10 @@ test("FECHAMENTO tem os códigos da aplicação e o interno 1011", () => {
     bancoIndisponivel: 4503,
     naoAutenticado: 4401,
     interno: 1011,
-    reiniciando: 1012,
-    olaAtrasado: 4408,
   });
 });
 
 test("NAO_RECONECTA tem naoExiste, apagado e semOla", () => {
   expect(NAO_RECONECTA).toEqual([FECHAMENTO.naoExiste, FECHAMENTO.apagado, FECHAMENTO.semOla]);
   expect(NAO_RECONECTA).toEqual([4404, 4410, 4400]);
-});
-
-test("1012 e 4408 não estão em NAO_RECONECTA; 4400, 4404 e 4410 estão", () => {
-  expect(NAO_RECONECTA).not.toContain(1012);
-  expect(NAO_RECONECTA).not.toContain(4408);
-  for (const codigo of [4400, 4404, 4410]) expect(NAO_RECONECTA).toContain(codigo);
 });

@@ -12,8 +12,6 @@ import type { Config } from "../config.ts";
 import { criarLimites, type ValoresLimites } from "../limite.ts";
 import { criarLog, type Log } from "../log.ts";
 import { criarRepositorioMemoria } from "../persistencia/memoria.ts";
-import type { Repositorio } from "../persistencia/repositorio.ts";
-import { relogioMonotonico } from "../relogio.ts";
 import { criarSalao, OCIOSO_MS } from "../salao.ts";
 import { agendarReal } from "./servidor.ts";
 
@@ -26,17 +24,7 @@ export async function subirServidorMemoria(p: {
   organizadorId: string;
   sorteio?: () => number;
   log?: Log;
-  /** O repositório de fora (o "servidor novo" do reinício vê os jogos do antigo); sem ele, um novo. */
-  repositorio?: Repositorio;
-  tempos?: { prazoOlaMs: number; batidaMs: number };
-}): Promise<{
-  porta: number;
-  url: string;
-  urlWs: string;
-  fechar(): Promise<void>;
-  /** Só o `encerrar` do WebSocket, com o HTTP de pé (o 503 do upgrade). */
-  encerrarWebSocket(): Promise<void>;
-}> {
+}): Promise<{ porta: number; url: string; urlWs: string; fechar(): Promise<void> }> {
   const config: Config = {
     porta: p.porta,
     origens: p.origens,
@@ -49,8 +37,7 @@ export async function subirServidorMemoria(p: {
   };
   const log = p.log ?? criarLog(() => {});
   const deps: Dependencias = {
-    // monotônico (S-09), como no `principal.ts`
-    agora: relogioMonotonico(),
+    agora: Date.now,
     sorteio: p.sorteio ?? aleatorioSeguro,
     novoId: () => crypto.randomUUID(),
     agendar: agendarReal,
@@ -60,18 +47,10 @@ export async function subirServidorMemoria(p: {
   const verificarJwt: VerificarJwt = async (jwt) =>
     jwt === p.jwtValido ? { ok: true, sub: p.organizadorId } : { ok: false, motivo: "invalido" };
 
-  const repositorio = p.repositorio ?? criarRepositorioMemoria();
+  const repositorio = criarRepositorioMemoria();
   const salao = criarSalao({ repositorio, deps, ociosoMs: OCIOSO_MS });
   const limites = criarLimites(deps.agora, p.limites);
-  const ws = instalarWebSocket({
-    salao,
-    verificarJwt,
-    limites,
-    config,
-    log,
-    deps,
-    ...(p.tempos && { tempos: p.tempos }),
-  });
+  const ws = instalarWebSocket({ salao, verificarJwt, limites, config, log, deps });
   // os códigos são aleatórios mesmo com o sorteio fixo (spec §6.12)
   const api = criarApi({
     salao,
@@ -99,11 +78,5 @@ export async function subirServidorMemoria(p: {
     },
   }).iniciar(config.porta);
 
-  return {
-    porta,
-    url: `http://127.0.0.1:${porta}`,
-    urlWs: `ws://127.0.0.1:${porta}`,
-    fechar,
-    encerrarWebSocket: () => ws.encerrar(),
-  };
+  return { porta, url: `http://127.0.0.1:${porta}`, urlWs: `ws://127.0.0.1:${porta}`, fechar };
 }

@@ -156,9 +156,7 @@ export function venceramCompacto(nomes: readonly string[], valor: string): strin
   return `${emLista(nomes).toLocaleUpperCase("pt-BR")} VENCERAM! ${valor}`;
 }
 
-/** Fora do app: o navegador embutido (WhatsApp, Instagram) e a entrada pelo código. */
-export const NAVEGADOR_EMBUTIDO =
-  "Abra este link no navegador do celular (Chrome ou Safari) para não perder a sua vez.";
+/** A entrada pelo código. */
 export const CODIGO_DO_JOGO = "CÓDIGO DO JOGO";
 export function entrarNoJogoCodigo(codigo: string): string {
   return `${ENTRAR_NO_JOGO} · ${codigo}`;

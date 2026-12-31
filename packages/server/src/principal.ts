@@ -8,7 +8,6 @@ import { type Config, lerConfig } from "./config.ts";
 import { criarLimites } from "./limite.ts";
 import { criarLog, descreverErro } from "./log.ts";
 import { conectarBanco, criarRepositorioPostgres } from "./persistencia/postgres.ts";
-import { relogioMonotonico } from "./relogio.ts";
 import { criarSalao, OCIOSO_MS } from "./salao.ts";
 
 const log = criarLog();
@@ -34,8 +33,7 @@ try {
 }
 
 const deps: Dependencias = {
-  // monotônico (S-09): prazos, eventos, `iniciadaEm` e o que vai ao banco
-  agora: relogioMonotonico(),
+  agora: Date.now,
   sorteio: aleatorioSeguro,
   novoId: () => crypto.randomUUID(),
   agendar(fn, emMs) {

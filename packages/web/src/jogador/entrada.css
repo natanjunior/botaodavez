@@ -25,14 +25,6 @@
   min-width: 0;
 }
 
-/* J-06: uma linha de texto acima de ENTRAR, sem caixa, para não empurrar a tecla. */
-.entrada-embutido {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--tinta-suave);
-}
-
 /* O escolhido já está ao lado do nome: no card da grade fica só SORTEAR OUTRO. */
 .entrada-escolha .avatar-atual > .display {
   display: none;

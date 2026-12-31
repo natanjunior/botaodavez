@@ -1,6 +1,5 @@
 import { LIMITE_BRUTO_NOME, normalizarNome } from "@bdv/domain";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
-import { navegadorEmbutido } from "../aparelho/navegadorEmbutido.ts";
 import { guardarPerfil, lerPerfil } from "../aparelho/perfil.ts";
 import { useOnline } from "../aparelho/useOnline.ts";
 import { Aviso } from "../componentes/Aviso.tsx";
@@ -25,7 +24,6 @@ import {
   ESCOLHA_O_AVATAR,
   entrarNoJogoCodigo,
   LIMITE_ENTRADA,
-  NAVEGADOR_EMBUTIDO,
   NOME_INVALIDO,
   nomeEmUso,
   OUTRA_PESSOA,
@@ -73,7 +71,6 @@ export function TelaEntrar({
   const online = useOnline();
   // J-15: com a conexão caída, `enviar` devolveria `false` e a tecla não faria nada.
   const conectado = jogo.estado === "aberta";
-  const [embutido] = useState(() => navegadorEmbutido(navigator.userAgent));
 
   const encerrado = useRef(aoJogoEncerrado);
   encerrado.current = aoJogoEncerrado;
@@ -164,7 +161,6 @@ export function TelaEntrar({
             </div>
           </div>
           {erro?.erro === "limite" && <Aviso tipo="alerta" texto={LIMITE_ENTRADA} />}
-          {embutido && <p className="entrada-embutido">{NAVEGADOR_EMBUTIDO}</p>}
           <Tecla
             type="submit"
             cor="laranja"

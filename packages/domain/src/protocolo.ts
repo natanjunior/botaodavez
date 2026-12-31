@@ -15,10 +15,6 @@ export const FECHAMENTO = {
   bancoIndisponivel: 4503,
   naoAutenticado: 4401,
   interno: 1011,
-  /** O servidor está reiniciando ("service restart" do WebSocket): o cliente volta sozinho. */
-  reiniciando: 1012,
-  /** O `ola` não chegou no prazo: o cliente tenta de novo. O malformado continua `semOla`. */
-  olaAtrasado: 4408,
 } as const;
 
 /** Fechamentos em que tentar de novo não adianta. */

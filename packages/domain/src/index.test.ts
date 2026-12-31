@@ -50,8 +50,6 @@ test("index exporta a API pública", () => {
     bancoIndisponivel: 4503,
     naoAutenticado: 4401,
     interno: 1011,
-    reiniciando: 1012,
-    olaAtrasado: 4408,
   });
   expect(api.NAO_RECONECTA).toEqual([4404, 4410, 4400]);
   expect(api.BATIDA_MS).toBe(2500);

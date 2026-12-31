@@ -19,8 +19,6 @@ export type ClienteTeste = {
   pararDeResponderPing(): void;
   /** Todas as mensagens recebidas, inclusive as já consumidas pelo `proximo`. */
   recebidas: MensagemServidor[];
-  /** O `Date.now()` da chegada de cada uma das `recebidas`, na mesma posição. */
-  chegadas: number[];
   fechar(): void;
 };
 
@@ -46,7 +44,6 @@ export function conectar(
   ws.on("error", () => {});
 
   const recebidas: MensagemServidor[] = [];
-  const chegadas: number[] = [];
   const fila: MensagemServidor[] = [];
   let espera: (() => void) | null = null;
   let codigoFechamento: number | null = null;
@@ -68,14 +65,12 @@ export function conectar(
   ws.on("message", (dado) => {
     const m = JSON.parse(dado.toString()) as MensagemServidor;
     recebidas.push(m);
-    chegadas.push(Date.now());
     fila.push(m);
     espera?.();
   });
 
   return {
     recebidas,
-    chegadas,
     aberto,
     fechou,
     mandar(m) {
@@ -114,37 +109,4 @@ export function conectar(
       });
     },
   };
-}
-
-/** O amarelo mais longo do jogo padrão: a espera quando a rodada ainda não chegou a este cliente. */
-const AMARELO_MAX_MS = 3500;
-
-/**
- * Quanto falta para um `tempo` de `ms` passar no anti-trapaça (S-05): o servidor recusa o tempo
- * mandado antes da entrega + amarelo + `ms`, e a chegada da rodada a este cliente nunca é antes da
- * entrega. Conta do primeiro retrato com a rodada; sem ele, do agora com o amarelo mais longo.
- */
-export function esperaDoTempo(c: ClienteTeste, rodadaId: string, ms: number): number {
-  const i = c.recebidas.findIndex(
-    (m) => m.tipo === "retrato" && m.retrato.tipo === "jogo" && m.retrato.rodada?.id === rodadaId,
-  );
-  const m = c.recebidas[i];
-  const chegada = c.chegadas[i];
-  if (m?.tipo !== "retrato" || m.retrato.tipo !== "jogo" || chegada === undefined)
-    return AMARELO_MAX_MS + ms;
-  const duracao = m.retrato.rodada?.duracaoAmareloMs ?? AMARELO_MAX_MS;
-  return Math.max(0, chegada + duracao + ms - Date.now());
-}
-
-/** Manda o `responder` quando ele pode passar: `tempo` espera o `esperaDoTempo`; o resto, na hora. */
-export async function responderQuandoPossivel(
-  c: ClienteTeste,
-  rodadaId: string,
-  resposta: { tipo: string; ms?: number },
-): Promise<void> {
-  if (resposta.tipo === "tempo" && typeof resposta.ms === "number") {
-    const espera = esperaDoTempo(c, rodadaId, resposta.ms);
-    if (espera > 0) await new Promise((ok) => setTimeout(ok, espera));
-  }
-  c.mandar({ tipo: "responder", rodadaId, resposta });
 }

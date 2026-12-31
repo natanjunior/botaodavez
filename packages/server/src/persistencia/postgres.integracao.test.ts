@@ -117,12 +117,7 @@ function comoCarregado(
       presencaDesde: agora,
       vistoPorUltimo: vistoPorUltimo[p.id] ?? null,
     };
-  return { ...estado, participacoes, rodadas: semEntregas(estado.rodadas) };
-}
-
-/** As `entregas` vivem só na memória do cérebro (N15): o banco nunca as grava. */
-function semEntregas(rodadas: EstadoJogo["rodadas"]): EstadoJogo["rodadas"] {
-  return rodadas.map(({ entregas: _, ...r }) => r);
+  return { ...estado, participacoes };
 }
 
 async function sessoes(participacao: string) {
@@ -205,7 +200,7 @@ test("CEN-50 · toda rodada fica gravada", async () => {
   expect(estado.rodadas.map((r) => r.estado)).toEqual(["fechada", "fechada", "parada"]);
 
   const carregado = await carregar("K7M4Q", t(20000));
-  expect(carregado.rodadas).toEqual(semEntregas(estado.rodadas));
+  expect(carregado.rodadas).toEqual(estado.rodadas);
   expect(carregado.rodadas[2]?.respostas).toEqual({ vo: tempo(310) });
   expect((await repo.listarJogos(organizadorId))[0]?.rodadas).toBe(3);
 });
@@ -231,7 +226,7 @@ test("empate ignorado, desempatado e de volta a pendente são gravados", async (
 
   estado = await aplicar(estado, [[ORGANIZADOR, jogar("r3"), t(7000)]]);
   expect(await empateDaR1()).toBe("ignorado");
-  expect((await carregar("K7M4Q", t(90000))).rodadas).toEqual(semEntregas(estado.rodadas));
+  expect((await carregar("K7M4Q", t(90000))).rodadas).toEqual(estado.rodadas);
 });
 
 test("sessão abre ao aceitar e fecha ao sair, tirar e encerrar", async () => {

@@ -13,7 +13,6 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, "onLine");
-  Reflect.deleteProperty(navigator, "userAgent");
 });
 
 function montar(
@@ -61,11 +60,6 @@ function antes(a: Node, b: Node): boolean {
   return Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 }
 
-const UA_INSTAGRAM =
-  "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 334.0.4.32.98 (iPhone14,5; iOS 17_5; pt_BR; pt; scale=3.00; 1170x2532; 610648103)";
-const AVISO_EMBUTIDO =
-  "Abra este link no navegador do celular (Chrome ou Safari) para não perder a sua vez.";
-
 test("CEN-13 · ENTRAR travado sem nome, com o motivo", async () => {
   const { enviar, usuario } = montar();
   expect(travada()).toBe(true);
@@ -82,18 +76,6 @@ test("o título é ENTRAR NO JOGO · KHEAM", () => {
   // a barra do topo, sem a tecla do avatar: ainda não há ninguém no jogo
   expect(screen.getByRole("heading", { level: 1, name: "Botão da Vez" })).toBeDefined();
   expect(screen.queryByRole("button", { name: /^Menu de/ })).toBeNull();
-});
-
-test("J-06 · no navegador do Instagram aparece o aviso acima de ENTRAR", () => {
-  Object.defineProperty(navigator, "userAgent", { value: UA_INSTAGRAM, configurable: true });
-  montar();
-  const aviso = screen.getByText(AVISO_EMBUTIDO);
-  expect(antes(aviso, teclaEntrar())).toBe(true);
-});
-
-test("J-06 · fora de um navegador embutido, o aviso não aparece", () => {
-  montar();
-  expect(screen.queryByText(AVISO_EMBUTIDO)).toBeNull();
 });
 
 test("J-15 · sem conexão aberta, ENTRAR travada com o motivo", async () => {

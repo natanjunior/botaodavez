@@ -4,12 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { aleatorioSeguro, novoSegredo } from "./aleatorio.ts";
 import { hashToken } from "./auth.ts";
 import { conectarBanco } from "./persistencia/postgres.ts";
-import {
-  type ClienteTeste,
-  conectar,
-  ORIGEM_TESTE,
-  responderQuandoPossivel,
-} from "./teste/cliente-ws.ts";
+import { type ClienteTeste, conectar, ORIGEM_TESTE } from "./teste/cliente-ws.ts";
 import { type ServidorTeste, subirServidor } from "./teste/servidor.ts";
 import { criarOrganizador, envSupabase, limparBanco } from "./teste/supabase.ts";
 
@@ -148,9 +143,8 @@ async function jogar(mesa: ClienteTeste, jogadores: Jogador[], numero: number, c
   return rodadaId;
 }
 
-/** O `tempo` sai depois de chegada + amarelo + ms (o anti-trapaça, S-05); o resto, na hora. */
-function responder(j: Jogador, rodadaId: string, resposta: Resposta): Promise<void> {
-  return responderQuandoPossivel(j.cliente, rodadaId, resposta);
+function responder(j: Jogador, rodadaId: string, resposta: Resposta) {
+  j.cliente.mandar({ tipo: "responder", rodadaId, resposta });
 }
 
 const rodadaFechada = (mesa: ClienteTeste, rodadaId: string) =>
@@ -181,9 +175,9 @@ describe("cenários do servidor", () => {
     const [ana, bia, caio] = jogadores as [Jogador, Jogador, Jogador];
 
     const r1 = await jogar(mesa, jogadores, 1);
-    await responder(ana, r1, { tipo: "tempo", ms: 412 });
-    await responder(bia, r1, { tipo: "queimou" });
-    await responder(caio, r1, { tipo: "tempo", ms: 380 });
+    responder(ana, r1, { tipo: "tempo", ms: 412 });
+    responder(bia, r1, { tipo: "queimou" });
+    responder(caio, r1, { tipo: "tempo", ms: 380 });
     const fim = await rodadaFechada(mesa, r1);
     expect(fim.rodada?.resultado).toMatchObject({ tipo: "vencedor", vencedores: [caio.id] });
     expect(fim.rodada?.resultado?.ordem.map((i) => [i.participacaoId, i.posicao])).toEqual([
@@ -204,7 +198,7 @@ describe("cenários do servidor", () => {
 
     // rodada parada: as respostas já dadas ficam gravadas
     const r2 = await jogar(mesa, jogadores, 2);
-    await responder(bia, r2, { tipo: "tempo", ms: 290 });
+    responder(bia, r2, { tipo: "tempo", ms: 290 });
     await retrato(mesa, "jogo", (r) => r.rodada?.respondeu.includes(bia.id) === true);
     mesa.mandar({ tipo: "parar" });
     await retrato(mesa, "jogo", (r) => r.rodada?.id === r2 && r.rodada.estado === "parada");
@@ -227,7 +221,7 @@ describe("cenários do servidor", () => {
     });
     expect(await ana.cliente.proximo("erro")).toEqual({ tipo: "erro", erro: "mensagemInvalida" });
 
-    await responder(ana, r1, { tipo: "tempo", ms: 300 });
+    responder(ana, r1, { tipo: "tempo", ms: 300 });
     const r = await retrato(mesa, "jogo", (x) => x.rodada?.respondeu.includes(ana.id) === true);
     expect(r.rodada?.respondeu).toEqual([ana.id]);
     expect(r.rodada?.estado).toBe("emAndamento");
@@ -283,9 +277,9 @@ describe("cenários do servidor", () => {
 
     mesa.fechar();
     await mesa.fechou;
-    await responder(ana, r1, { tipo: "tempo", ms: 500 });
-    await responder(bia, r1, { tipo: "tempo", ms: 450 });
-    await responder(caio, r1, { tipo: "naoApertou" });
+    responder(ana, r1, { tipo: "tempo", ms: 500 });
+    responder(bia, r1, { tipo: "tempo", ms: 450 });
+    responder(caio, r1, { tipo: "naoApertou" });
     // os celulares veem a rodada fechar sem a mesa
     await retrato(ana.cliente, "jogo", (r) => r.rodada?.id === r1 && r.rodada.estado === "fechada");
     await expect.poll(() => estadoRodada(r1)).toBe("fechada");
@@ -305,14 +299,14 @@ describe("cenários do servidor", () => {
 
     // 1. uma rodada inteira
     const r1 = await jogar(mesa, jogadores, 1);
-    await responder(ana, r1, { tipo: "tempo", ms: 333 });
-    await responder(bia, r1, { tipo: "tempo", ms: 444 });
-    await responder(caio, r1, { tipo: "queimou" });
+    responder(ana, r1, { tipo: "tempo", ms: 333 });
+    responder(bia, r1, { tipo: "tempo", ms: 444 });
+    responder(caio, r1, { tipo: "queimou" });
     await rodadaFechada(mesa, r1);
 
     // 2. outra começa; só a Bia responde antes da queda
     const r2 = await jogar(mesa, jogadores, 2);
-    await responder(bia, r2, { tipo: "tempo", ms: 210 });
+    responder(bia, r2, { tipo: "tempo", ms: 210 });
     await expect.poll(() => respostasNoBanco(r2)).toEqual({ [bia.id]: { tipo: "tempo", ms: 210 } });
     expect(await estadoRodada(r2)).toBe("emAndamento");
 
@@ -370,8 +364,8 @@ describe("cenários do servidor", () => {
     const [ana, bia] = jogadores as [Jogador, Jogador];
 
     const r1 = await jogar(mesa, jogadores, 1);
-    await responder(ana, r1, { tipo: "tempo", ms: 300 });
-    await responder(bia, r1, { tipo: "tempo", ms: 300 });
+    responder(ana, r1, { tipo: "tempo", ms: 300 });
+    responder(bia, r1, { tipo: "tempo", ms: 300 });
     const empatada = await rodadaFechada(mesa, r1);
     expect(empatada.rodada?.resultado).toMatchObject({ tipo: "empate", empate: "pendente" });
 
@@ -440,8 +434,7 @@ describe("cenários do servidor", () => {
 
     // uma rodada, mensagens inválidas e um erro interno que vai para o log
     const r1 = await jogar(mesa, jogadores, 1);
-    for (const [i, j] of jogadores.entries())
-      await responder(j, r1, { tipo: "tempo", ms: 200 + i });
+    for (const [i, j] of jogadores.entries()) responder(j, r1, { tipo: "tempo", ms: 200 + i });
     await rodadaFechada(mesa, r1);
     const [ana] = jogadores as [Jogador];
     ana.cliente.mandar("{nao é json");

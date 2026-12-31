@@ -129,12 +129,8 @@ export function criarConexao(p: {
   /** Chamado a cada abertura; pode ser assíncrono (o JWT renovado da mesa). */
   ola: () => Ola | Promise<Ola>;
   WebSocket?: typeof WebSocket;
-  /** Relógio de parede, só para o `esperaLimiteAte` (a tela compara com `Date.now()`). */
   agora?: () => number;
-  /**
-   * Relógio monotônico (S-09) da chegada das mensagens, do vigia de silêncio e da espera do 4429;
-   * padrão `performance.now()`. Um relógio de parede que volta 1 h não mexe neles.
-   */
+  /** Relógio monotônico da chegada das mensagens; padrão `performance.now()`. */
   relogio?: () => number;
   log?: (msg: string) => void;
   /** Um retrato de tipo que este cliente não conhece chegou (o servidor é mais novo). */
@@ -154,7 +150,7 @@ export function criarConexao(p: {
   let vigia: ReturnType<typeof setTimeout> | undefined;
   let esperaLimite: ReturnType<typeof setTimeout> | undefined;
   let esperarMs: number | null = null;
-  /** Instante (`relogio`) em que a espera do último 4429 acaba; 0 sem espera. */
+  /** Instante (`agora`) em que a espera do último 4429 acaba; 0 sem espera. */
   let fimEsperaLimite = 0;
   let ultimaCarga: string | null = null;
   let ultimaVersao = Number.NEGATIVE_INFINITY;
@@ -178,7 +174,7 @@ export function criarConexao(p: {
   /** Dispara no fim do prazo contado da última mensagem; se chegou outra, reagenda. */
   function armarVigia(ms: number) {
     vigia = setTimeout(() => {
-      const restante = ultimaMensagem + SILENCIO_CLIENTE_MS - relogio();
+      const restante = ultimaMensagem + SILENCIO_CLIENTE_MS - agora();
       if (restante > 0) armarVigia(restante);
       else {
         log("conexão em silêncio; reconectando");
@@ -227,7 +223,7 @@ export function criarConexao(p: {
    */
   function reconectarRespeitandoLimite() {
     cancelarEsperaLimite();
-    const falta = fimEsperaLimite - relogio();
+    const falta = fimEsperaLimite - agora();
     if (falta > 0) {
       esperaLimite = setTimeout(() => {
         esperaLimite = undefined;
@@ -250,7 +246,7 @@ export function criarConexao(p: {
     ultimaVersao = Number.NEGATIVE_INFINITY;
     // a espera de um limite de outra conexão não vale para um 4429 desta
     esperarMs = null;
-    ultimaMensagem = relogio();
+    ultimaMensagem = agora();
     pararVigia();
     armarVigia(SILENCIO_CLIENTE_MS);
     let ola: Ola | Promise<Ola>;
@@ -274,7 +270,7 @@ export function criarConexao(p: {
   }
 
   function aoReceber(evento: MessageEvent) {
-    ultimaMensagem = relogio();
+    ultimaMensagem = agora();
     // O `timeStamp` já vem na base do `performance.now()`; 0 ou um carimbo de outra base (maior
     // que o relógio) vira o relógio de agora.
     const agoraMonotonico = relogio();
@@ -321,7 +317,7 @@ export function criarConexao(p: {
       const espera = esperarMs ?? ESPERA_LIMITE_PADRAO_MS;
       esperarMs = null;
       cancelarEsperaLimite();
-      fimEsperaLimite = relogio() + espera;
+      fimEsperaLimite = agora() + espera;
       esperaLimite = setTimeout(() => {
         esperaLimite = undefined;
         fimEsperaLimite = 0;
@@ -369,13 +365,13 @@ export function criarConexao(p: {
       // (`partysocket@1.3.0` `dist/ws.js:232-245, 409-420`)
       if (socket.readyState === ReconnectingWebSocket.CONNECTING) return;
       // a espera de um 4429 ainda em curso já tem o timer dela
-      if (esperaLimite !== undefined && fimEsperaLimite - relogio() > 0) return;
+      if (esperaLimite !== undefined && fimEsperaLimite - agora() > 0) return;
       reconectarRespeitandoLimite();
     },
     tentarAgora() {
       if (estado === "aberta" || estado === "fechada" || suspensa) return false;
       if (socket.readyState === ReconnectingWebSocket.CONNECTING) return false;
-      if (fimEsperaLimite > relogio()) return false;
+      if (fimEsperaLimite > agora()) return false;
       // a espera de um 4429 que já acabou no relógio (timer atrasado) não derruba o socket novo
       cancelarEsperaLimite();
       fimEsperaLimite = 0;
@@ -389,11 +385,7 @@ export function criarConexao(p: {
       socket = criarSocket();
       return true;
     },
-    // monotônico por dentro, relógio de parede por fora: a `TelaDaConexao` compara com `Date.now()`
-    esperaLimiteAte: () => {
-      const falta = fimEsperaLimite - relogio();
-      return fimEsperaLimite === 0 || falta <= 0 ? null : Math.ceil(agora() + falta);
-    },
+    esperaLimiteAte: () => (fimEsperaLimite > agora() ? fimEsperaLimite : null),
     ouvir(f) {
       ouvintes.add(f);
       return () => ouvintes.delete(f);

@@ -33,7 +33,7 @@ function rodada(estado: EstadoJogo, id: string): Rodada {
 
 const ENCERRADO: Saida = { ok: false, recusa: { codigo: "jogoEncerrado" } };
 
-test("CEN-54 · encerrar com uma rodada em andamento: ela fica parada e o jogo encerra", () => {
+test("CEN-54 · encerrar com rodada em andamento a para", () => {
   const emAndamento = aplicar(jogoCom(["ana", "vo"]), [
     [ORGANIZADOR, escalar(["ana", "vo"]), 0],
     [ORGANIZADOR, jogar("r1", 0.45), 0],

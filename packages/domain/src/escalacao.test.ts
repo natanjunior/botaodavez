@@ -144,7 +144,6 @@ test("CEN-25 · amarelo direto, sem contagem", () => {
     fechadaEm: null,
     resultado: null,
     desempateDe: null,
-    entregas: { ana: { primeira: 10, ultima: 10 }, bia: { primeira: 10, ultima: 10 } },
   });
 });
 

@@ -26,8 +26,8 @@ export type ApiJogos = {
   criar(): Promise<RespostaApi<{ codigo: string; nome: string }>>;
   /** 204 e 404 (já apagado) → ok. */
   apagar(codigo: string, confirmacao: string): Promise<RespostaApi<null>>;
-  linkTelao(codigo: string): Promise<RespostaApi<LinksTelao>>;
-  trocarLinkTelao(codigo: string): Promise<RespostaApi<LinksTelao>>;
+  linkTelao(codigo: string): Promise<RespostaApi<string>>;
+  trocarLinkTelao(codigo: string): Promise<RespostaApi<string>>;
 };
 
 type Pedido = { metodo: "GET" | "POST" | "DELETE"; caminho: string; corpo?: unknown };
@@ -72,15 +72,9 @@ function lerCriado(corpo: unknown): RespostaApi<{ codigo: string; nome: string }
   return { ok: true, valor: { codigo, nome } };
 }
 
-/** O link do telão e o dos celulares, os dois montados pelo servidor com o `URL_WEB` (T9). */
-export type LinksTelao = { link: string; linkJogadores: string };
-
-function lerLink(corpo: unknown): RespostaApi<LinksTelao> {
+function lerLink(corpo: unknown): RespostaApi<string> {
   const link = campo(corpo, "link");
-  const linkJogadores = campo(corpo, "linkJogadores");
-  return typeof link === "string" && typeof linkJogadores === "string"
-    ? { ok: true, valor: { link, linkJogadores } }
-    : falha("outro");
+  return typeof link === "string" ? { ok: true, valor: link } : falha("outro");
 }
 
 export function criarApiJogos(p: {

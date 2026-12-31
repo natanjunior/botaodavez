@@ -23,13 +23,10 @@ const PRIMEIRO = /^CEN-(\d+)/;
 // depois do primeiro: separador e outro `CEN-NN`, ou um `NN` solto que não abra uma frase
 const SEGUINTE = /^(?:\s*[,·]\s*|\s+e\s+)(?:CEN-(\d+)|(\d{2})(?=$|\s*[,·]|\s+e\s))/;
 
-/** O maior id da lista: os títulos valem de 01 até ele (a lista cresce; o CEN-69 veio na R1). */
-export const MAIOR_CEN = Math.max(...CENARIOS.map((c) => Number(c.id.slice("CEN-".length))));
-
 function idDoNumero(numero: string, segmento: string): string {
   const n = Number(numero);
-  if (numero.length !== 2 || n < 1 || n > MAIOR_CEN) {
-    throw new Error(`CEN fora de 01..${MAIOR_CEN} no título: "${segmento}"`);
+  if (numero.length !== 2 || n < 1 || n > 66) {
+    throw new Error(`CEN fora de 01..66 no título: "${segmento}"`);
   }
   return `CEN-${numero}`;
 }

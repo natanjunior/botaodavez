@@ -30,8 +30,6 @@ export type Fila = Gravador & {
    * `enfileirar`, que a tira desse estado mesmo antes de gravar).
    */
   desistiu(): boolean;
-  /** Quantos eventos ainda não foram gravados (o log do fechamento). */
-  pendentes(): number;
 };
 
 export function criarFila(p: {
@@ -154,7 +152,6 @@ export function criarFila(p: {
     vazia: () => !emCurso && !temPendencia(),
     // Voltou a tentar depois de um `enfileirar`: não conta como desistida.
     desistiu: () => desistiu && !emCurso,
-    pendentes: () => eventosPendentes.length,
     parar() {
       parado = true;
       cancelarEspera?.();
