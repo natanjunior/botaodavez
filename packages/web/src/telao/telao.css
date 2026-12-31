@@ -143,7 +143,7 @@
   --sinal-texto-tam: calc(0.8 * var(--lista-nome-tam));
   --sinal-texto-linha: 1.2;
   --lista-valor-tam: calc(1.3 * var(--lista-nome-tam));
-  --lista-colunas-gap: var(--u);
+  --lista-colunas-gap: calc(2 * var(--u));
   min-width: 0;
 }
 .telao-lista[data-faixa="ate12"] {
@@ -175,10 +175,6 @@
   padding-block: calc(0.3 * var(--u));
 }
 /* Embaixo do destaque a letra é a da lista; quem cede é o respiro da linha, para caber em 720. */
-/* De 17 a 24 já são três colunas: a letra desce, sem passar do piso da faixa (1,25rem). */
-.telao-lista[data-faixa="ate24"]:has([data-colunas="3"]) {
-  --lista-nome-tam: clamp(1.25rem, calc(1.5 * var(--u)), 2rem);
-}
 .telao-apoio > .telao-lista .display-item {
   padding-block: 0;
 }
@@ -189,33 +185,22 @@
 .telao-lista .display-rotulo {
   font-size: clamp(0.875rem, calc(1.3 * var(--u)), 1.75rem);
 }
-/* Nome nunca vira reticências (spec R2 §7.2): se não couber, quebra. */
-.telao-lista .lista-linhas {
-  grid-auto-rows: auto;
-}
-.telao-lista .lista-nome {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 .telao-lista .lista-frase {
   font-size: var(--apoio-tam);
 }
 /*
  * Lista em 2 ou 3 colunas: o `DisplayLista` põe o `data-colunas`. O nome ganha a largura: o
- * estado fica só na luz (o texto continua para o leitor de tela). O detalhe (só o PLACAR do FIM o
- * tem) vai embaixo do nome numa coluna só, como na main; em colunas vai ao lado, para caber.
+ * estado fica só na luz (o texto continua para o leitor de tela). O detalhe fica embaixo do nome,
+ * como na main: na mesma linha, ele cortava o nome no FIM.
  */
 /*
  * Cada coluna com a largura igual e cada linha com a própria grade: com o subgrid das peças, as
  * colunas de posição, avatar e estado de uma coluna tiravam a largura do nome em 1280×720.
  */
-/* Linhas de altura própria: só a do nome que quebrou cresce. */
 .telao-colunas .lista-linhas[data-colunas="2"] {
-  grid-template-rows: repeat(var(--linhas-em-2), auto);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .telao-colunas .lista-linhas[data-colunas="3"] {
-  grid-template-rows: repeat(var(--linhas-em-3), auto);
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .telao-colunas .lista-linhas[data-colunas] > .lista-linha {
@@ -226,10 +211,7 @@
   grid-template-columns:
     [posicao] auto [avatar] auto [nome] minmax(0, 1fr)
     [estado] auto [valor] auto;
-  padding-inline: calc(0.3 * var(--u));
-}
-.telao-colunas :is(.lista-posicao, .lista-avatar) {
-  margin-right: calc(0.4 * var(--u));
+  padding-inline: calc(0.8 * var(--u));
 }
 .telao-colunas .sinal-texto {
   position: absolute;
@@ -238,6 +220,17 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* No FIM a lista tem meia tela: em colunas, o respiro entre as peças cede lugar ao nome. */
+.telao-fim .telao-lista {
+  --lista-colunas-gap: var(--u);
+}
+.telao-fim .telao-colunas .lista-linhas[data-colunas] .display-item {
+  padding-inline: calc(0.3 * var(--u));
+}
+.telao-fim .telao-colunas :is(.lista-posicao, .lista-avatar) {
+  margin-right: calc(0.4 * var(--u));
 }
 
 /* Esperando: endereço, código e QR dominam à esquerda; quem entrou, à direita. */
@@ -295,19 +288,6 @@
 /* Com muita gente, a lista ganha largura. */
 .telao-parado:has(.telao-colunas) {
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-}
-
-/*
- * Para nomes de 20 letras caberem em 720: com três colunas a entrada cede largura à lista, e a
- * frase do vencedor desce para a letra de título de fase (também quando ela é longa).
- */
-.telao-parado:has([data-colunas="3"]) {
-  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
-}
-.telao-fase > .telao-heroi[data-longa],
-.telao-fase:has([data-colunas="3"]) > .telao-heroi {
-  --mensagem-titulo-tam: var(--fase-tam);
-  --mensagem-valor-tam: var(--fase-tam);
 }
 
 /* Uma linha com o herói e o apoio ao lado (o confronto e o "JÁ APERTARAM"). */
@@ -418,58 +398,4 @@
 }
 .telao-campeao-item p {
   margin: 0;
-}
-
-/*
- * FIM com a lista em colunas: meia tela não dá a largura dos nomes. O destaque vira uma faixa e o
- * PLACAR ganha a tela toda, como na main (a mensagem em cima e o placar embaixo).
- */
-.telao-fim:has(.telao-colunas) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--vao);
-}
-.telao-fim:has(.telao-colunas) .telao-fim-lado {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--vao) calc(3 * var(--u));
-}
-.telao-fim:has(.telao-colunas) .telao-fim-titulo {
-  /* o vidro é um contêiner: sem largura dada, ele colapsa na fileira */
-  --fase-tam: clamp(2rem, calc(4 * var(--u)), 5.5rem);
-  flex: 0 0 calc(7.6 * var(--fase-tam));
-}
-.telao-fim:has(.telao-colunas) .telao-campeao {
-  --heroi-tam: clamp(2rem, calc(3 * var(--u)), 4.5rem);
-  /* fica ao lado do título; o nome comprido quebra em vez de descer a faixa */
-  flex: 1 1 0;
-}
-.telao-fim:has(.telao-colunas) .telao-campeao-item {
-  flex: 1 1 0;
-}
-.telao-fim:has(.telao-colunas) .telao-campeao-item p {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-.telao-fim:has(.telao-colunas) .telao-campeao-item > .avatar {
-  /* o tamanho vem em px no elemento; o mínimo e o máximo passam por cima */
-  min-width: calc(6 * var(--u));
-  min-height: calc(6 * var(--u));
-  max-width: calc(6 * var(--u));
-  max-height: calc(6 * var(--u));
-}
-.telao-fim:has(.telao-colunas) .telao-melhor {
-  flex-basis: 100%;
-}
-.telao-fim .telao-colunas [data-colunas] .display-item {
-  grid-template-rows: auto;
-  padding-block: 0;
-}
-/* Em colunas, o detalhe vai ao lado do nome: embaixo, o PLACAR com nomes longos não cabe. */
-.telao-fim [data-colunas] .lista-detalhe {
-  grid-row: 1;
-  grid-column: estado;
-  margin-left: calc(0.4 * var(--u));
 }

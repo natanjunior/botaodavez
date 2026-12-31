@@ -98,16 +98,12 @@ function itensDaOrdem(resultado: Resultado | null): ItemLista[] {
     });
 }
 
-/** Acima disto a frase do vencedor quebra em três linhas na letra herói e empurra a lista. */
-const FRASE_CURTA = 22;
-
 function ResultadoNaTela({ retrato }: { retrato: RetratoJogo }) {
   const resultado = retrato.rodada?.resultado ?? null;
-  const mensagem = mensagemDo(resultado);
   return (
     <div className="telao-fase">
-      <div className="telao-heroi" data-longa={mensagem.titulo.length > FRASE_CURTA || undefined}>
-        <DisplayMensagem {...mensagem} />
+      <div className="telao-heroi">
+        <DisplayMensagem {...mensagemDo(resultado)} />
       </div>
       <div className="telao-apoio">
         <ListaDoTelao rotulo={ORDEM_DE_CHEGADA} itens={itensDaOrdem(resultado)} vazio={SEM_ORDEM} />
