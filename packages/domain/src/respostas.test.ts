@@ -187,28 +187,20 @@ test("CEN-39 · quem caiu volta", () => {
   expect(rodada.resultado).toMatchObject({ tipo: "vencedor", vencedores: ["ana"] });
 });
 
-test("CEN-39 · quem volta depois do prazo ganha a folga", () => {
+test("CEN-39 · quem volta depois do prazo não é cortado", () => {
   const voltou = aplicar(emRodada(), [
     [jogador("pedro"), desconectou(), 1000],
     [jogador("ana"), responder("r1", t(312)), 2700],
     [jogador("vo"), responder("r1", t(540)), 2900],
     [jogador("pedro"), conectou(), PRAZO + 2000],
   ]);
-  expect(proximoPrazo(voltou)).toBe(PRAZO + 5000);
+  expect(proximoPrazo(voltou)).toBeNull();
+  expect(ok(reduzir(voltou, SISTEMA, tique(), PRAZO + 60_000))).toEqual(voltou);
 
-  const depoisDoTique = ok(reduzir(voltou, SISTEMA, tique(), PRAZO + 2000));
-  expect(depoisDoTique).toEqual(voltou);
-  const comTempo = ok(
-    reduzir(depoisDoTique, jogador("pedro"), responder("r1", t(250)), PRAZO + 2500),
-  );
+  const comTempo = ok(reduzir(voltou, jogador("pedro"), responder("r1", t(250)), PRAZO + 61_000));
   expect(rodadaAtual(comTempo).respostas.pedro).toEqual(t(250));
+  expect(rodadaAtual(comTempo).estado).toBe("fechada");
   expect(rodadaAtual(comTempo).resultado).toMatchObject({ vencedores: ["pedro"] });
-
-  expect(ok(reduzir(voltou, SISTEMA, tique(), PRAZO + 4999))).toEqual(voltou);
-  const cortado = ok(reduzir(voltou, SISTEMA, tique(), PRAZO + 5000));
-  expect(rodadaAtual(cortado).respostas.pedro).toEqual(N);
-  expect(rodadaAtual(cortado).estado).toBe("fechada");
-  expect(rodadaAtual(cortado).fechadaEm).toBe(PRAZO + 5000);
 });
 
 test("CEN-40 · fechar sem quem caiu", () => {
@@ -286,8 +278,8 @@ test("proximoPrazo aponta a trava", () => {
   expect(proximoPrazo({ ...e, encerrado: true })).toBeNull();
 });
 
-test("proximoPrazo é o menor prazo entre os escalados online", () => {
-  // Pedro (antes de Caio na escalação) volta 1 s antes da trava e ganha a folga até PRAZO + 2000.
+test("proximoPrazo ignora quem voltou na rodada", () => {
+  // Pedro (antes de Caio na escalação) volta 1 s antes da trava e fica sem prazo.
   const e = aplicar(emRodada(["ana", "pedro", "caio"]), [
     [jogador("pedro"), desconectou(), 1000],
     [jogador("ana"), responder("r1", t(312)), 2700],
@@ -301,7 +293,7 @@ test("proximoPrazo é o menor prazo entre os escalados online", () => {
   ]);
   const depois = ok(saida);
   expect(rodadaAtual(depois).respostas.pedro).toBeUndefined();
-  expect(proximoPrazo(depois)).toBe(PRAZO + 2000);
+  expect(proximoPrazo(depois)).toBeNull();
 });
 
 test("resposta depois da rodada fechada é recusada", () => {

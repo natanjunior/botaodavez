@@ -300,16 +300,17 @@ function prazoDaRodada(estado: EstadoJogo, rodada: Rodada): number {
 }
 
 /**
- * O prazo de cada escalado `online` sem resposta. Quem volta depois do prazo da rodada ganha a
- * folga a partir do `conectou`, para reenviar o que o celular mediu (CEN-37, CEN-39). Os
- * `offline` continuam sendo esperados (C-16b) e ficam de fora.
+ * O prazo de cada escalado `online` sem resposta. Quem voltou de uma queda na rodada não tem
+ * prazo: o servidor não corta, espera a resposta do celular ou o `fecharSem` (RN-20, N15,
+ * opção (a) do Natan em 30/12; CEN-37, CEN-39). Os `offline` também são esperados (C-16b).
  */
 function prazosOnline(estado: EstadoJogo, rodada: Rodada): [string, number][] {
   const prazo = prazoDaRodada(estado, rodada);
   return rodada.escalados.flatMap((id): [string, number][] => {
     const p = estado.participacoes[id];
     if (rodada.respostas[id] !== undefined || p?.presenca !== "online") return [];
-    return [[id, Math.max(prazo, p.presencaDesde + estado.config.folgaRodadaMs)]];
+    if (p.presencaDesde > rodada.iniciadaEm) return [];
+    return [[id, prazo]];
   });
 }
 
@@ -330,7 +331,7 @@ export function proximoPrazo(estado: EstadoJogo): number | null {
   return prazos.length === 0 ? null : Math.min(...prazos);
 }
 
-/** A trava de segurança: quem está `online` e passou do prazo fica `naoApertou`. */
+/** A trava de segurança: quem está `online`, não caiu na rodada e passou do prazo fica `naoApertou`. */
 export function tique(estado: EstadoJogo, agora: number): Saida {
   const rodada = rodadaEmAndamento(estado);
   if (rodada === null) return { ok: true, estado, eventos: [] };
