@@ -1,13 +1,5 @@
 import type { MensagemCliente, Retrato } from "@bdv/domain";
-import {
-  type FormEvent,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { CampoTexto } from "../componentes/CampoTexto.tsx";
@@ -17,8 +9,7 @@ import { Divisao } from "../componentes/Divisao.tsx";
 import { focar } from "../componentes/foco.ts";
 import { QrCode } from "../componentes/QrCode.tsx";
 import { Tecla } from "../componentes/Tecla.tsx";
-import { enderecoVisivel } from "../conexao/endereco.ts";
-import type { ApiJogos, ErroApi, LinksTelao } from "./api.ts";
+import type { ApiJogos, ErroApi } from "./api.ts";
 import { baixarQr } from "./baixarQr.ts";
 import {
   ABRIR_TELAO,
@@ -46,7 +37,6 @@ import {
   RENOMEAR,
   SALVAR,
   TELAO,
-  TENTAR_DE_NOVO,
   TROCAR,
   TROCAR_LINK_TELAO,
   textoDoErroApi,
@@ -194,11 +184,16 @@ type Travas = { carregando: boolean } | { "aria-disabled": true; "aria-described
 function Telao({
   link,
   travas,
+  semLink,
+  idSemLink,
   trocar,
   falhaNaTroca,
 }: {
   link: string | null;
   travas: Travas;
+  /** Sem o link, as três teclas ficam travadas com este texto. */
+  semLink: string | null;
+  idSemLink: string;
   trocar(): Promise<void>;
   falhaNaTroca: string | null;
 }) {
@@ -239,6 +234,11 @@ function Telao({
         >
           {TROCAR_LINK_TELAO}
         </Tecla>
+        {semLink === null ? null : (
+          <p id={idSemLink} className="jogo-sem-link">
+            {semLink}
+          </p>
+        )}
         {copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
         {manual && link !== null ? (
           // FECHAR tira o segredo da tela, que pode estar sendo compartilhada (spec E6 §6.9).
@@ -277,8 +277,7 @@ function Telao({
 /**
  * A coluna JOGO da mesa (R1 §7.5; F1, CEN-02, 03, 54), na ordem: o nome com RENOMEAR, o código
  * (um só), o QR com COPIAR LINK, COPIAR CÓDIGO e BAIXAR QR CODE, o endereço em texto, o contêiner
- * TELÃO e, depois da divisão, ENCERRAR JOGO em perigo. Os links vêm de uma leitura só do
- * `GET /telao` (T9): o dos celulares é o `URL_WEB` do servidor, nunca a origem desta página.
+ * TELÃO e, depois da divisão, ENCERRAR JOGO em perigo. O link dos celulares é `<origem>/<codigo>`.
  */
 export function BlocoJogo({
   retrato,
@@ -287,6 +286,7 @@ export function BlocoJogo({
   nomeInvalido,
   semConexao,
   rodadaEmAndamento,
+  origem = window.location.origin,
 }: {
   retrato: RetratoJogo;
   api: ApiJogos;
@@ -294,12 +294,13 @@ export function BlocoJogo({
   nomeInvalido: number | null;
   semConexao: string | null;
   rodadaEmAndamento: boolean;
+  origem?: string;
 }) {
   const { codigo, nomeJogo } = retrato;
-  const [links, setLinks] = useState<LinksTelao | null>(null);
-  /** O `GET` falhou: o texto do erro, no lugar do QR. */
+  const linkJogadores = `${origem}/${codigo}`;
+  const [link, setLink] = useState<string | null>(null);
+  /** O `GET` falhou: o texto do erro, nas teclas do TELÃO. */
   const [semLink, setSemLink] = useState<string | null>(null);
-  const [lendo, setLendo] = useState(true);
   const [trocando, setTrocando] = useState(false);
   const [falhaNaTroca, setFalhaNaTroca] = useState<string | null>(null);
   const [encerrando, setEncerrando] = useState(false);
@@ -315,16 +316,9 @@ export function BlocoJogo({
   );
 
   const ler = useCallback(async () => {
-    setLendo(true);
     const resposta = await api.linkTelao(codigo);
-    setLendo(false);
-    if (resposta.ok) {
-      setLinks(resposta.valor);
-      setSemLink(null);
-    } else {
-      setLinks(null);
-      setSemLink((resposta.ok ? null : textoDe(resposta.erro)) ?? textoDoErroApi("outro"));
-    }
+    setLink(resposta.ok ? resposta.valor : null);
+    setSemLink(resposta.ok ? null : textoDe(resposta.erro));
   }, [api, codigo, textoDe]);
 
   useEffect(() => {
@@ -336,44 +330,19 @@ export function BlocoJogo({
     setTrocando(true);
     const resposta = await api.trocarLinkTelao(codigo);
     if (resposta.ok) {
-      setLinks(resposta.valor);
+      setLink(resposta.valor);
     } else {
-      setFalhaNaTroca(resposta.ok ? textoDoErroApi("outro") : textoDe(resposta.erro));
+      setFalhaNaTroca(textoDe(resposta.erro));
       // A resposta pode ter se perdido com a troca já feita: vale o que o servidor disser.
       await ler();
     }
     setTrocando(false);
   }
 
-  const semOLink = { "aria-disabled": true, "aria-describedby": idSemLink } as const;
-  /** COPIAR LINK e BAIXAR QR CODE. */
-  const travas: Travas = semLink === null ? { carregando: links === null } : semOLink;
-  /** As do TELÃO, que também esperam a troca. */
   const travasTelao: Travas =
-    semLink === null ? { carregando: trocando || links === null } : semOLink;
-  const linkJogadores = links?.linkJogadores ?? null;
-
-  let lugarDoQr: ReactNode;
-  if (linkJogadores !== null) {
-    lugarDoQr = <QrCode valor={linkJogadores} rotulo={QR_DO_JOGO} tamanho={160} />;
-  } else if (semLink !== null) {
-    lugarDoQr = (
-      <div className="jogo-qr-espera">
-        <p id={idSemLink} className="jogo-sem-link">
-          {semLink}
-        </p>
-        <Tecla cor="cinzaClara" altura="p" carregando={lendo} onClick={() => void ler()}>
-          {TENTAR_DE_NOVO}
-        </Tecla>
-      </div>
-    );
-  } else {
-    lugarDoQr = (
-      <div className="jogo-qr-espera">
-        <p className="jogo-sem-link">Carregando…</p>
-      </div>
-    );
-  }
+    semLink === null
+      ? { carregando: trocando || link === null }
+      : { "aria-disabled": true, "aria-describedby": idSemLink };
 
   return (
     <Bloco titulo={JOGO}>
@@ -388,15 +357,12 @@ export function BlocoJogo({
           <DisplayCodigo codigo={codigo} semLegivel />
         </div>
         <div className="jogo-entrada">
-          {lugarDoQr}
+          <QrCode valor={linkJogadores} rotulo={QR_DO_JOGO} tamanho={160} />
           <div className="jogo-copiar">
             <Tecla
-              {...travas}
               altura="p"
               className="jogo-tecla-larga"
-              onClick={() => {
-                if (linkJogadores !== null) void copiaLink.copiar(linkJogadores);
-              }}
+              onClick={() => void copiaLink.copiar(linkJogadores)}
             >
               {COPIAR_LINK}
             </Tecla>
@@ -408,27 +374,26 @@ export function BlocoJogo({
               {COPIAR_CODIGO}
             </Tecla>
             <Tecla
-              {...travas}
               altura="p"
               className="jogo-tecla-larga"
-              onClick={() => {
-                if (linkJogadores !== null) void baixarQr(codigo, linkJogadores).catch(() => {});
-              }}
+              onClick={() => void baixarQr(codigo, linkJogadores).catch(() => {})}
             >
               {BAIXAR_QR_CODE}
             </Tecla>
           </div>
         </div>
-        {linkJogadores !== null && <p className="jogo-link">{enderecoVisivel(linkJogadores)}</p>}
+        <p className="jogo-link">{linkJogadores}</p>
         {copiaLink.copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
         {copiaCodigo.copiado ? <Aviso tipo="certo" texto={CODIGO_COPIADO} /> : null}
-        {copiaLink.manual && linkJogadores !== null ? (
+        {copiaLink.manual ? (
           <CampoDoLink rotulo={LINK_PARA_ENTRAR} link={linkJogadores} />
         ) : null}
         {copiaCodigo.manual ? <CampoDoLink rotulo={CODIGO_DO_JOGO} link={codigo} /> : null}
         <Telao
-          link={links?.link ?? null}
+          link={link}
           travas={travasTelao}
+          semLink={semLink}
+          idSemLink={idSemLink}
           trocar={trocar}
           falhaNaTroca={falhaNaTroca}
         />

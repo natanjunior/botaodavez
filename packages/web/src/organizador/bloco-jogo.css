@@ -37,22 +37,6 @@
 .jogo-tecla-larga {
   width: 100%;
 }
-/* O lugar do QR enquanto ele não chega ou quando a leitura falhou: o mesmo tamanho do QR. */
-.jogo-qr-espera {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  width: 160px;
-  min-height: 160px;
-  padding: 0.5rem;
-  border: 1px solid var(--rebaixo-borda);
-  border-radius: 2px;
-  background: var(--rebaixo);
-  text-align: center;
-}
 .jogo-link {
   margin: 0;
   overflow-wrap: anywhere;

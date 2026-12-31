@@ -29,14 +29,8 @@ function apiFalsa(parcial: Partial<ApiJogos> = {}): ApiJogos {
     listar: vi.fn(nunca),
     criar: vi.fn(nunca),
     apagar: vi.fn(nunca),
-    linkTelao: vi.fn(async () => ({
-      ok: true as const,
-      valor: { link: LINK, linkJogadores: `${ORIGEM}/K7M4Q` },
-    })),
-    trocarLinkTelao: vi.fn(async () => ({
-      ok: true as const,
-      valor: { link: LINK_NOVO, linkJogadores: `${ORIGEM}/K7M4Q` },
-    })),
+    linkTelao: vi.fn(async () => ({ ok: true as const, valor: LINK })),
+    trocarLinkTelao: vi.fn(async () => ({ ok: true as const, valor: LINK_NOVO })),
     ...parcial,
   };
 }
@@ -49,6 +43,7 @@ async function montar(parcial: Partial<PropsBloco> = {}) {
     nomeInvalido: null,
     semConexao: null,
     rodadaEmAndamento: false,
+    origem: ORIGEM,
     ...parcial,
   };
   const tela = render(<BlocoJogo {...props} />);
@@ -85,23 +80,22 @@ test("CEN-02 · código e QR com o link dos jogadores", async () => {
   expect(qr.querySelector("path")?.getAttribute("d")).toBe(
     esperado.container.querySelector("path")?.getAttribute("d"),
   );
-  expect(screen.getByText("botao.local/K7M4Q")).toBeDefined();
+  expect(screen.getByText(`${ORIGEM}/K7M4Q`)).toBeDefined();
 });
 
-test("T9 · o QR e o COPIAR LINK usam o linkJogadores da API", async () => {
-  const writeText = vi.fn(async () => {});
-  comClipboard(writeText);
-  // a origem desta página não conta: o link vem do URL_WEB do servidor
-  expect(window.location.origin).not.toBe(ORIGEM);
-  await montar();
-  await tocar("COPIAR LINK");
-  expect(writeText).toHaveBeenCalledWith(`${ORIGEM}/K7M4Q`);
-});
-
-test("o link em texto vem sem http", async () => {
-  await montar();
-  expect(screen.getByText("botao.local/K7M4Q")).toBeDefined();
-  expect(screen.queryByText(`${ORIGEM}/K7M4Q`)).toBeNull();
+test("sem origem, o link usa a origem da página", async () => {
+  render(
+    <BlocoJogo
+      retrato={retratoJogo()}
+      api={apiFalsa()}
+      comandar={() => true}
+      nomeInvalido={null}
+      semConexao={null}
+      rodadaEmAndamento={false}
+    />,
+  );
+  await act(async () => {});
+  expect(screen.getByText(`${window.location.origin}/K7M4Q`)).toBeDefined();
 });
 
 test("um código só na coluna", async () => {
@@ -117,39 +111,6 @@ test("COPIAR CÓDIGO copia o código do retrato", async () => {
   await tocar("COPIAR CÓDIGO");
   expect(writeText).toHaveBeenCalledWith("K7M4Q");
   expect(screen.getByText("Código copiado", AVISO)).toBeDefined();
-});
-
-test("GET do telão que falha mostra o erro e TENTAR DE NOVO no lugar do QR e trava as teclas que dependem dele, menos COPIAR CÓDIGO", async () => {
-  await montar({
-    api: apiFalsa({
-      linkTelao: vi.fn(async () => ({ ok: false as const, erro: "rede" as const })),
-    }),
-  });
-  expect(screen.queryByRole("img", { name: "QR para entrar no jogo" })).toBeNull();
-  const texto = screen.getByText("Algo deu errado. Tenta de novo.");
-  expect(tecla("TENTAR DE NOVO")).toBeDefined();
-  for (const nome of [
-    "COPIAR LINK",
-    "BAIXAR QR CODE",
-    "ABRIR TELÃO",
-    "COPIAR LINK DO TELÃO",
-    "TROCAR LINK DO TELÃO",
-  ]) {
-    expect(tecla(nome).getAttribute("aria-disabled")).toBe("true");
-    expect(tecla(nome).getAttribute("aria-describedby")).toBe(texto.id);
-  }
-  expect(tecla("COPIAR CÓDIGO").getAttribute("aria-disabled")).toBeNull();
-});
-
-test("TENTAR DE NOVO relê e mostra o QR", async () => {
-  const linkTelao = vi
-    .fn<ApiJogos["linkTelao"]>()
-    .mockResolvedValueOnce({ ok: false, erro: "rede" })
-    .mockResolvedValue({ ok: true, valor: { link: LINK, linkJogadores: `${ORIGEM}/K7M4Q` } });
-  await montar({ api: apiFalsa({ linkTelao }) });
-  await tocar("TENTAR DE NOVO");
-  expect(screen.getByRole("img", { name: "QR para entrar no jogo" })).toBeDefined();
-  expect(linkTelao).toHaveBeenCalledTimes(2);
 });
 
 test("ENCERRAR JOGO tem a cor perigo e fica depois da divisão", async () => {
@@ -343,8 +304,8 @@ test("TROCAR que falha mostra o erro e relê o link que vale", async () => {
   const abrir = vi.spyOn(window, "open").mockReturnValue(null);
   const linkTelao = vi
     .fn<ApiJogos["linkTelao"]>()
-    .mockResolvedValueOnce({ ok: true, valor: { link: LINK, linkJogadores: `${ORIGEM}/K7M4Q` } })
-    .mockResolvedValue({ ok: true, valor: { link: LINK_NOVO, linkJogadores: `${ORIGEM}/K7M4Q` } });
+    .mockResolvedValueOnce({ ok: true, valor: LINK })
+    .mockResolvedValue({ ok: true, valor: LINK_NOVO });
   await montar({
     api: apiFalsa({
       linkTelao,
