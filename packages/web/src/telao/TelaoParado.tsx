@@ -2,10 +2,10 @@ import type { Retrato } from "@bdv/domain";
 import { DisplayCodigo } from "../componentes/Display.tsx";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
 import { QrCode } from "../componentes/QrCode.tsx";
-import { enderecoVisivel } from "./endereco.ts";
 import { emSegundos } from "../jogador/formato.ts";
 import { JOGADORES, SEM_JOGADORES, SEM_VENCEDOR_AINDA } from "../jogador/textos.ts";
 import { juntarNomes } from "../organizador/formato.ts";
+import { enderecoVisivel } from "./endereco.ts";
 import { APONTE_A_CAMERA, entreEm, qrPara, ULTIMO_VENCEDOR, ULTIMOS_VENCEDORES } from "./textos.ts";
 
 type RetratoJogo = Extract<Retrato, { tipo: "jogo" }>;

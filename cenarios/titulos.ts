@@ -23,12 +23,15 @@ const PRIMEIRO = /^CEN-(\d+)/;
 // depois do primeiro: separador e outro `CEN-NN`, ou um `NN` solto que não abra uma frase
 const SEGUINTE = /^(?:\s*[,·]\s*|\s+e\s+)(?:CEN-(\d+)|(\d{2})(?=$|\s*[,·]|\s+e\s))/;
 
+/** Os ids têm um buraco (não há CEN-67): vale só o que está na lista. */
+const IDS = new Set(CENARIOS.map((c) => c.id));
+
 function idDoNumero(numero: string, segmento: string): string {
-  const n = Number(numero);
-  if (numero.length !== 2 || n < 1 || n > 66) {
-    throw new Error(`CEN fora de 01..66 no título: "${segmento}"`);
+  const id = `CEN-${numero}`;
+  if (!IDS.has(id)) {
+    throw new Error(`CEN fora da lista no título: "${segmento}"`);
   }
-  return `CEN-${numero}`;
+  return id;
 }
 
 /** Os CEN do prefixo de um segmento (`describe` ou `test`), na ordem. */

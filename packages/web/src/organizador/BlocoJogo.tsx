@@ -385,9 +385,7 @@ export function BlocoJogo({
         <p className="jogo-link">{linkJogadores}</p>
         {copiaLink.copiado ? <Aviso tipo="certo" texto={LINK_COPIADO} /> : null}
         {copiaCodigo.copiado ? <Aviso tipo="certo" texto={CODIGO_COPIADO} /> : null}
-        {copiaLink.manual ? (
-          <CampoDoLink rotulo={LINK_PARA_ENTRAR} link={linkJogadores} />
-        ) : null}
+        {copiaLink.manual ? <CampoDoLink rotulo={LINK_PARA_ENTRAR} link={linkJogadores} /> : null}
         {copiaCodigo.manual ? <CampoDoLink rotulo={CODIGO_DO_JOGO} link={codigo} /> : null}
         <Telao
           link={link}
