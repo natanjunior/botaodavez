@@ -1,5 +1,5 @@
 import type { ItemOrdemVisivel, MensagemCliente } from "@bdv/domain";
-import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef } from "react";
 import { Aviso } from "../componentes/Aviso.tsx";
 import { Bloco } from "../componentes/Bloco.tsx";
 import { DisplayLista, type ItemLista } from "../componentes/DisplayLista.tsx";
@@ -65,6 +65,7 @@ export function BlocoRodada({
   comandar,
   escalar,
   aoTrocarJogadores,
+  aoPassarDaTrava,
   teclaJogar,
   teclaParar,
   afundada,
@@ -74,6 +75,8 @@ export function BlocoRodada({
   escalar: Escalacao;
   /** TROCAR JOGADORES: a `TelaMesa` tira o resultado da tela e leva o foco a JOGADORES (N10). */
   aoTrocarJogadores(): void;
+  /** A `vista.travaEm` chegou: a `TelaMesa` redesenha, para oferecer o FECHAR SEM (RN-20). */
+  aoPassarDaTrava(): void;
   teclaJogar: RefObject<HTMLButtonElement | null>;
   teclaParar: RefObject<HTMLButtonElement | null>;
   afundada: Afundada;
@@ -85,6 +88,13 @@ export function BlocoRodada({
   const focado = useRef<Element | null>(null);
   const involucro = useRef<HTMLDivElement>(null);
   const toque = semTeclado();
+
+  // A cada retrato (`vista`), e não só quando `travaEm` muda: um timer adiantado é reagendado.
+  useEffect(() => {
+    if (vista.travaEm === null) return;
+    const espera = setTimeout(aoPassarDaTrava, vista.travaEm - Date.now());
+    return () => clearTimeout(espera);
+  }, [vista, aoPassarDaTrava]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda a cada retrato (`vista`)
   useLayoutEffect(() => {

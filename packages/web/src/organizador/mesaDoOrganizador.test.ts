@@ -8,7 +8,7 @@ import {
   type Retrato,
   reduzir,
 } from "@bdv/domain";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   chaveDaMesa,
   esquecerMemorias,
@@ -240,6 +240,66 @@ describe("mesaDoOrganizador · rodada em andamento", () => {
     expect(retrato.rodada?.escalados).toContain("bia");
     expect(v.escalados.map((e) => e.id)).toEqual(["ana", "pedro"]);
     expect(v.aguardando).toEqual([]);
+  });
+});
+
+describe("mesaDoOrganizador · quem voltou e não respondeu", () => {
+  /** Amarelo de 2400 ms (sorteio 0,45), 10 s de verde e 3 s de folga, de quando a mesa viu. */
+  const TRAVA = NOITE + 15_400;
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOITE);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function pedroVoltou(): void {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    responder("ana", "r1", t(300));
+    cair("pedro");
+    voltar("pedro");
+  }
+
+  it("FECHAR SEM aparece para quem voltou e não respondeu depois da trava", () => {
+    pedroVoltou();
+    const antes = vista({ agora: TRAVA - 1 });
+    expect(antes.aguardando).toEqual([]);
+    expect(antes.travaEm).toBe(TRAVA);
+    expect(antes.apoio).toBeNull();
+
+    const depois = vista({ agora: TRAVA });
+    expect(depois.aguardando).toEqual([{ id: "pedro", nome: "Pedro", tecla: "FECHAR SEM PEDRO" }]);
+    expect(depois.fileira.casa1).toMatchObject({ acao: "fecharSem", ids: ["pedro"] });
+    expect(depois.apoio).toBe("Aguardando Pedro");
+    expect(depois.travaEm).toBeNull();
+  });
+
+  it("o offline continua igual, antes e depois da trava", () => {
+    pedroVoltou();
+    cair("pedro");
+    for (const agora of [TRAVA - 1, TRAVA]) {
+      const v = vista({ agora });
+      expect(v.aguardando.map((a) => a.id)).toEqual(["pedro"]);
+      expect(v.apoio).toBe("Aguardando Pedro (offline)");
+    }
+  });
+
+  it("um retrato novo da mesma rodada não reinicia a contagem", () => {
+    pedroVoltou();
+    vi.setSystemTime(NOITE + 10_000);
+    cair("pedro");
+    voltar("pedro");
+    expect(vista({ agora: TRAVA }).aguardando.map((a) => a.id)).toEqual(["pedro"]);
+  });
+
+  it("fora da rodada não há trava", () => {
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    expect(vista().travaEm).toBeNull();
   });
 });
 

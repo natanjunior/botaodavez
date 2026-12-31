@@ -1,11 +1,12 @@
-import type {
-  DadosAvatar,
-  ItemOrdemVisivel,
-  ItemPlacar,
-  PedidoVisivel,
-  Recusa,
-  Retrato,
-  RodadaVisivel,
+import {
+  CONFIG_JOGO_PADRAO,
+  type DadosAvatar,
+  type ItemOrdemVisivel,
+  type ItemPlacar,
+  type PedidoVisivel,
+  type Recusa,
+  type Retrato,
+  type RodadaVisivel,
 } from "@bdv/domain";
 import type { TomMensagem } from "../componentes/DisplayMensagem.tsx";
 import { emSegundos } from "../jogador/formato.ts";
@@ -14,6 +15,7 @@ import { EMPATE, NINGUEM_VENCEU, RODADA_PARADA, rodadaN, venceu } from "../jogad
 import { juntarNomes, vistoPorUltimo } from "./formato.ts";
 import {
   aguardandoOffline,
+  aguardandoVolta,
   CONSEQUENCIA_EMPATE,
   continuamEmpatados,
   DESEMPATAR,
@@ -118,8 +120,13 @@ export type VistaMesa = {
   pedidos: PedidoVisivel[];
   /** Os da rodada (em andamento) ou da escalação (fora dela), sem id órfão. */
   escalados: EscaladoNaRodada[];
-  /** Escalados sem resposta e offline na rodada em andamento: FECHAR SEM PEDRO (CEN-38). */
+  /**
+   * FECHAR SEM PEDRO na rodada em andamento, para os escalados sem resposta: os offline (CEN-38)
+   * e, passada a trava, os online, que só podem ter voltado de uma queda (RN-20).
+   */
   aguardando: { id: string; nome: string; tecla: string }[];
+  /** `Date.now()` em que a trava passa, para redesenhar a mesa; null sem trava pela frente. */
+  travaEm: number | null;
   resultado: {
     tipo: "vencedor" | "empate" | "ninguem" | "parada";
     /** Vencedor e empate dividido → `vitoria`; empate pendente → `empate`; ninguém → `semVencedor`; parada → `parada`. */
@@ -198,6 +205,9 @@ export function mesaDoOrganizador(e: {
     },
   );
 
+  const fimDaTrava = travaDa(emAndamento, memoria);
+  const passouDaTrava = fimDaTrava !== null && agora >= fimDaTrava;
+
   const vista: Omit<VistaMesa, "fileira" | "apoio"> = {
     fase,
     semConexao,
@@ -218,8 +228,13 @@ export function mesaDoOrganizador(e: {
     pedidos: retrato.pedidos,
     escalados,
     aguardando: escalados
-      .filter((x) => x.sinal === "offline" && emAndamento !== null)
+      .filter(
+        (x) =>
+          emAndamento !== null &&
+          (x.sinal === "offline" || (x.sinal === "aguardando" && passouDaTrava)),
+      )
       .map((x) => ({ id: x.id, nome: x.nome, tecla: fecharSem(x.nome) })),
+    travaEm: passouDaTrava ? null : fimDaTrava,
     resultado:
       (fase === "resultado" || fase === "parada") && rodada !== null ? resultadoDa(rodada) : null,
     empate:
@@ -336,7 +351,9 @@ function apoioDa(
   if (v.semConexao !== null) return v.semConexao;
   if (v.fase === "emAndamento") {
     const [primeiro] = v.aguardando;
-    return primeiro === undefined ? null : aguardandoOffline(primeiro.nome);
+    if (primeiro === undefined) return null;
+    const offline = v.escalados.some((x) => x.id === primeiro.id && x.sinal === "offline");
+    return offline ? aguardandoOffline(primeiro.nome) : aguardandoVolta(primeiro.nome);
   }
   if (v.empate !== null && !v.empate.desempatar.pode) return v.empate.desempatar.motivo;
   if (v.jogar.pode) return null;
@@ -349,6 +366,20 @@ function apoioDa(
     if (ativos.length === ids.length && nomes.length > 0) return escalacaoOffline(nomes);
   }
   return v.jogar.motivo;
+}
+
+/**
+ * Quando o servidor já cortou quem não caiu: amarelo, verde e folga contados de quando a mesa viu
+ * a rodada (nunca antes do começo no servidor). Daí em diante, escalado online sem resposta é
+ * quem voltou de uma queda, que o servidor não corta (RN-20). A mesa não recebe `iniciadaEm` nem
+ * a config do jogo.
+ */
+function travaDa(rodada: RodadaVisivel | null, memoria: MemoriaJogo): number | null {
+  if (rodada === null) return null;
+  const vista = memoria.vistaEm.get(rodada.id);
+  if (vista === undefined) return null;
+  const { limiteVerdeMs, folgaRodadaMs } = CONFIG_JOGO_PADRAO;
+  return vista + rodada.duracaoAmareloMs + limiteVerdeMs + folgaRodadaMs;
 }
 
 function faseDa(retrato: RetratoJogo, memoria: MemoriaJogo): FaseMesa {

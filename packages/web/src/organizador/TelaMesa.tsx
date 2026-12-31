@@ -99,6 +99,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
     setVersao((v) => v + 1);
     focar(document.getElementById(ID_TITULO_JOGADORES));
   }, [codigo, rodadaId]);
+  const redesenhar = useCallback(() => setVersao((v) => v + 1), []);
   const isMobile = useIsMobile();
   const faixa = useRef<HTMLDivElement>(null);
   // Na faixa de uma linha (abaixo de 64rem), o texto inteiro dos avisos fica no `title`.
@@ -108,7 +109,8 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
   });
 
   // A mesa só desenha o rack com a conexão aberta ou reconectando; nas outras situações, nenhum
-  // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha.
+  // atalho. O "visto por último" não precisa de relógio próprio: cada retrato redesenha. A trava
+  // da rodada passa sem retrato novo, e quem agenda o redesenho é o `BlocoRodada`.
   const noRack = situacao === "aberta" || situacao === "reconectando";
   const vista =
     noRack && retrato?.tipo === "jogo"
@@ -211,6 +213,7 @@ export function TelaMesa({ codigo, sessao, api, WebSocket, urlServidor }: PropsM
             comandar={comandar}
             escalar={escalar}
             aoTrocarJogadores={trocarJogadores}
+            aoPassarDaTrava={redesenhar}
             teclaJogar={teclaJogar}
             teclaParar={teclaParar}
             afundada={afundada}

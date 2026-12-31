@@ -104,6 +104,11 @@ export function aguardandoOffline(nome: string): string {
   return `Aguardando ${nome} (offline)`;
 }
 
+/** "Aguardando Pedro": voltou de uma queda e ainda não respondeu (RN-20). */
+export function aguardandoVolta(nome: string): string {
+  return `Aguardando ${nome}`;
+}
+
 /** "ANA E PEDRO VENCERAM!" (empate dividido). */
 export function venceram(nomes: readonly string[]): string {
   return `${maiusculas(juntarNomes(nomes))} VENCERAM!`;

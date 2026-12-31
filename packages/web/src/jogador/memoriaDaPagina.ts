@@ -21,6 +21,8 @@ export type MemoriaJogo = {
   vistasEmAndamento: Map<string, number>;
   /** rodadaId → `meta.chegada` do primeiro retrato em que a página viu essa rodada em andamento. */
   chegadaDaRodada: Map<string, number>;
+  /** rodadaId → `Date.now()` do primeiro retrato em andamento; a mesa conta a trava daí (RN-20). */
+  vistaEm: Map<string, number>;
   respostas: Map<string, RespostaLocal>;
   /** rodadaId → carimbo (performance.now) do primeiro quadro verde: remontar não pinta um verde novo (D-60). */
   inicioVerde: Map<string, number>;
@@ -47,6 +49,7 @@ function memoriaNova(): MemoriaJogo {
     foraDesta: new Set(),
     vistasEmAndamento: new Map(),
     chegadaDaRodada: new Map(),
+    vistaEm: new Map(),
     respostas: new Map(),
     inicioVerde: new Map(),
     escalacaoDoResultado: new Map(),
@@ -125,6 +128,7 @@ export function registrarRetrato(m: MemoriaJogo, r: Retrato, meta: MetaMensagem)
     if (rodada.estado === "emAndamento") {
       if (!m.viuJogo) m.foraDesta.add(id);
       if (!m.chegadaDaRodada.has(id)) m.chegadaDaRodada.set(id, meta.chegada);
+      if (!m.vistaEm.has(id)) m.vistaEm.set(id, Date.now());
       m.vistasEmAndamento.set(id, meta.conexao);
     } else {
       const escalacao = m.escalacaoDoResultado.get(id);

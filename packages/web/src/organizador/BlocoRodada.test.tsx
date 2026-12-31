@@ -23,6 +23,7 @@ import { BlocoRodada } from "./BlocoRodada.tsx";
 import {
   comandos,
   desfazerMesa,
+  jogador as linha,
   montarMesa,
   prepararMesa,
   type RetratoJogo,
@@ -84,8 +85,8 @@ function disputar(rodadaId: string, respostas: Record<string, Resposta>): void {
   for (const [id, resposta] of Object.entries(respostas)) responder(id, rodadaId, resposta);
 }
 
-function vista(conectada = true) {
-  return mesaDoOrganizador({ retrato, memoria, agora: NOITE + 60_000, conectada });
+function vista(conectada = true, agora = NOITE + 60_000) {
+  return mesaDoOrganizador({ retrato, memoria, agora, conectada });
 }
 
 /** O bloco sozinho, com o `useEscalacao` de verdade em volta do mesmo `comandar`. */
@@ -93,11 +94,15 @@ function Bloco({
   comandar,
   conectada,
   aoTrocarJogadores,
+  aoPassarDaTrava = () => {},
+  agora,
   afundada,
 }: {
   comandar(m: MensagemCliente): boolean;
   conectada: boolean;
   aoTrocarJogadores(): void;
+  aoPassarDaTrava?(): void;
+  agora?: number;
   afundada: "jogar" | "parar" | null;
 }) {
   const escalacao: Escalacao = useEscalacao({
@@ -107,10 +112,11 @@ function Bloco({
   });
   return (
     <BlocoRodada
-      vista={vista(conectada)}
+      vista={vista(conectada, agora)}
       comandar={comandar}
       escalar={escalacao}
       aoTrocarJogadores={aoTrocarJogadores}
+      aoPassarDaTrava={aoPassarDaTrava}
       teclaJogar={createRef()}
       teclaParar={createRef()}
       afundada={afundada}
@@ -596,5 +602,79 @@ describe("BlocoRodada · na mesa", () => {
     await tocar("TROCAR JOGADORES");
     expect(comandos(ws)).toEqual([{ tipo: "jogar" }]);
     expect(document.activeElement).toBe(document.getElementById("mesa-titulo-jogadores"));
+  });
+});
+
+describe("BlocoRodada · a trava passa", () => {
+  const RODADA = {
+    id: "r1",
+    numero: 1,
+    estado: "emAndamento" as const,
+    duracaoAmareloMs: 2400,
+    escalados: ["ana", "pedro"],
+    respondeu: ["ana"],
+    respostas: { ana: t(300) },
+    resultado: null,
+    desempateDe: null,
+  };
+  const PARTES = {
+    jogadores: [linha("ana", "Ana"), linha("pedro", "Pedro")],
+    escalacao: ["ana", "pedro"],
+    rodada: RODADA,
+  };
+
+  beforeEach(prepararMesa);
+  afterEach(() => {
+    cleanup();
+    desfazerMesa();
+    vi.useRealTimers();
+  });
+
+  async function montarNoRelogioFalso() {
+    const ws = await montarMesa();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    receberRetrato(ws, PARTES);
+    return ws;
+  }
+
+  const andar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+  test("sem retrato novo, FECHAR SEM aparece quando a trava passa", async () => {
+    const ws = await montarNoRelogioFalso();
+    await andar(15_399);
+    expect(semTecla("FECHAR SEM PEDRO")).toBeNull();
+    await andar(1);
+    expect(screen.getByText("Aguardando Pedro")).toBeDefined();
+    await tocar("FECHAR SEM PEDRO");
+    expect(comandos(ws)).toEqual([{ tipo: "fecharSem", participacaoId: "pedro" }]);
+  });
+
+  test("o agendamento é limpo ao desmontar", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.setSystemTime(NOITE);
+    jogoCom(["ana", "pedro"]);
+    escalar(["ana", "pedro"]);
+    jogar("r1");
+    const aoPassarDaTrava = vi.fn();
+    const montarBloco = () =>
+      render(
+        <Bloco
+          comandar={() => true}
+          conectada
+          aoTrocarJogadores={() => {}}
+          aoPassarDaTrava={aoPassarDaTrava}
+          agora={NOITE}
+          afundada={null}
+        />,
+      );
+    montarBloco().unmount();
+    await andar(60_000);
+    expect(aoPassarDaTrava).not.toHaveBeenCalled();
+
+    // montado antes da trava, chama uma vez quando ela passa
+    vi.setSystemTime(NOITE);
+    montarBloco();
+    await andar(60_000);
+    expect(aoPassarDaTrava).toHaveBeenCalledTimes(1);
   });
 });
