@@ -1,6 +1,7 @@
+import LayoutGrid from "lucide-react/icons/layout-grid";
 import { type CSSProperties, useId } from "react";
 import { Bloco } from "@/componentes/Bloco";
-import { Tecla } from "@/componentes/Tecla";
+import { classesTecla, TampaTecla, Tecla } from "@/componentes/Tecla";
 import { Input } from "@/componentes/ui/input";
 import { Separator } from "@/componentes/ui/separator";
 import {
@@ -16,14 +17,11 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
   SidebarProvider,
 } from "@/componentes/ui/sidebar";
 import { Skeleton } from "@/componentes/ui/skeleton";
+import "../../src/organizador/sidebar-jogos.css";
 
 const CORPOS = [
   { corpo: "bege", nome: "Bege" },
@@ -34,8 +32,6 @@ const LADOS = [
   { lado: "right", rotulo: "ABRIR PELA DIREITA" },
   { lado: "left", rotulo: "ABRIR PELA ESQUERDA" },
 ] as const;
-
-const JOGOS = ["Natal da família", "Aniversário da Ana", "Churrasco de domingo"] as const;
 
 function DemoSheet() {
   return (
@@ -74,27 +70,31 @@ function DemoSidebar() {
         style={{ "--sidebar-width": "min(16rem, 100%)" } as CSSProperties}
       >
         <Sidebar collapsible="none">
-          <SidebarHeader>
-            <p className="font-semibold">Botão da Vez</p>
+          <SidebarHeader className="sidebar-jogos-topo">
+            <p className="sidebar-jogos-produto">Botão da Vez</p>
           </SidebarHeader>
-          <SidebarContent>
-            <SidebarGroup>
-              <SidebarMenu>
-                {JOGOS.map((jogo, i) => (
-                  <SidebarMenuItem key={jogo}>
-                    <SidebarMenuButton
-                      isActive={i === 0}
-                      aria-current={i === 0 ? "true" : undefined}
-                    >
-                      <span>{jogo}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroup>
+          <SidebarContent className="sidebar-jogos-conteudo">
+            <button
+              type="button"
+              aria-pressed="true"
+              className={classesTecla({
+                cor: "cinzaClara",
+                altura: "p",
+                pressionada: true,
+                className: "sidebar-jogos-tecla",
+              })}
+            >
+              <TampaTecla>
+                <LayoutGrid size="1.125rem" aria-hidden="true" />
+                JOGOS
+              </TampaTecla>
+            </button>
           </SidebarContent>
-          <SidebarFooter>
-            <p className="text-sm text-muted-foreground">organizador@exemplo.com</p>
+          <SidebarFooter className="sidebar-jogos-pe">
+            <p className="sidebar-jogos-email">organizador@exemplo.com</p>
+            <Tecla altura="p" cor="cinzaClara" className="sidebar-jogos-tecla">
+              SAIR
+            </Tecla>
           </SidebarFooter>
         </Sidebar>
       </SidebarProvider>

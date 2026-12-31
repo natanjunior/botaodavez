@@ -128,10 +128,9 @@ test("a seção base mostra cada componente de base nos dois corpos", () => {
     expect(corpo.querySelector('[data-slot="separator"]')).not.toBeNull();
     expect(corpo.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2);
     expect(dentro.getByLabelText("Nome do jogo")).toBeTruthy();
-    // a sidebar: cabeçalho, três jogos (um atual) e rodapé, e nenhum main a mais
-    const itens = corpo.querySelectorAll('[data-slot="sidebar-menu-button"]');
-    expect(itens).toHaveLength(3);
-    expect(corpo.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    // a sidebar: cabeçalho, só a tecla JOGOS e o rodapé, e nenhum main a mais
+    expect(dentro.getByRole("button", { name: "JOGOS" }).getAttribute("aria-pressed")).toBe("true");
+    expect(corpo.querySelectorAll('[data-slot="sidebar-menu-button"]')).toHaveLength(0);
     expect(corpo.querySelector('[data-slot="sidebar-header"]')).not.toBeNull();
     expect(corpo.querySelector('[data-slot="sidebar-footer"]')).not.toBeNull();
   }

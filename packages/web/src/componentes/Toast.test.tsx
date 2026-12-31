@@ -74,3 +74,11 @@ test("textos diferentes ficam os dois", () => {
   expect(screen.getByText("Link copiado")).toBeDefined();
   expect(screen.getByText("Código copiado")).toBeDefined();
 });
+
+test("sem atalho: o F8 não leva o foco às placas", () => {
+  montar();
+  tocar("link");
+  act(() => fireEvent.keyDown(document, { key: "F8", code: "F8" }));
+  expect(document.activeElement).toBe(document.body);
+  expect(screen.getByRole("region", { name: "Avisos" })).toBeDefined();
+});

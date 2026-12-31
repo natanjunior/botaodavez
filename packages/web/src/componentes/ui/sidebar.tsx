@@ -38,7 +38,7 @@ const SIDEBAR_WIDTH_ICON = "3rem";
 
 /** O nome que a sidebar tem para o leitor de tela (o título do painel, abaixo de 64rem). */
 const TITULO = "Menu da mesa";
-const DESCRICAO = "Os jogos e a saída da conta.";
+const DESCRICAO = "A tela de jogos e a saída da conta.";
 const ALTERNAR = "Mostrar ou esconder o menu";
 
 type SidebarContextProps = {

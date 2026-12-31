@@ -55,7 +55,8 @@ export function ProvedorToast({ children }: { children: ReactNode }) {
             <Toast.Title className="toast-texto">{placa.texto}</Toast.Title>
           </Toast.Root>
         ))}
-        <Toast.Viewport className="toast-canto" label="Avisos ({hotkey})" />
+        {/* sem o atalho F8 do Radix: a mesa não tem atalhos de teclado (R2 §6.5) */}
+        <Toast.Viewport className="toast-canto" hotkey={[]} label="Avisos" />
       </Toast.Provider>
     </Contexto.Provider>
   );
