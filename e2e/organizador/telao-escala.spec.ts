@@ -43,6 +43,16 @@ const NOMES = [
   "Helena",
 ];
 
+/** O pior caso do domínio: 30 nomes de 20 caracteres, com letras largas. O primeiro vence. */
+const NOMES_LONGOS = [
+  "WAGNER MOURA MMMMMMM",
+  "MMMMMMMMMMMMMMMMMMMM",
+  "Maximiliano Wanderle",
+  "WWWWWWWWWW WWWWWWWWW",
+  "Maria Eduarda Mendes",
+  ...NOMES.slice(5).map((nome, i) => `${nome} ${i % 2 === 0 ? "MOURA" : "Wanderley"} Magalhães`),
+].map((nome) => nome.slice(0, 20).trim().padEnd(20, "m"));
+
 const TELAS = [
   { width: 1920, height: 1080 },
   { width: 1280, height: 720 },
@@ -60,11 +70,11 @@ test.afterEach(() => {
 });
 
 /** Um jogo com `n` jogadores aceitos e o telão aberto; a sonda com a pausa da revelação dada. */
-async function telaoCom(page: Page, n: number, pausaRevelacaoMs = 300) {
+async function telaoCom(page: Page, n: number, pausaRevelacaoMs = 300, nomes = NOMES) {
   const codigo = await criarJogoE2e();
   mesa = await abrirMesa(codigo);
   const robos: Robo[] = [];
-  for (const nome of NOMES.slice(0, n)) {
+  for (const nome of nomes.slice(0, n)) {
     const robo = await criarRobo(codigo, nome);
     await robo.pedir();
     await mesa.esperar((r) => r.pedidos.some((p) => p.nome === nome));
@@ -111,7 +121,11 @@ async function nomesNaAreaSegura(
   // inteiro: nem o nome nem o que vai embaixo dele ganham reticências
   const cortados = await lista
     .locator(".lista-nome, .lista-detalhe")
-    .evaluateAll((es) => es.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    .evaluateAll((es) =>
+      es
+        .filter((e) => e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight)
+        .map((e) => e.textContent),
+    );
   expect(cortados, tela).toEqual([]);
   return menor;
 }
@@ -155,13 +169,22 @@ test("CEN-69 · telão com 16 jogadores em 1920x1080 e 1280x720: todos os nomes 
   }
 });
 
-for (const n of [6, 12, 30]) {
-  test(`${n} jogadores: rodada, resultado e FIM com todos os nomes inteiros na área segura`, async ({
+for (const { n, nomes, quais } of [
+  { n: 6, nomes: NOMES, quais: "jogadores" },
+  { n: 12, nomes: NOMES, quais: "jogadores" },
+  { n: 30, nomes: NOMES, quais: "jogadores" },
+  { n: 6, nomes: NOMES_LONGOS, quais: "nomes de 20 caracteres" },
+  { n: 12, nomes: NOMES_LONGOS, quais: "nomes de 20 caracteres" },
+  { n: 16, nomes: NOMES_LONGOS, quais: "nomes de 20 caracteres" },
+  { n: 24, nomes: NOMES_LONGOS, quais: "nomes de 20 caracteres" },
+  { n: 30, nomes: NOMES_LONGOS, quais: "nomes de 20 caracteres" },
+]) {
+  test(`${n} ${quais}: rodada, resultado e FIM com todos os nomes inteiros na área segura`, async ({
     page,
   }) => {
     test.slow();
     await page.setViewportSize({ width: 1280, height: 720 });
-    const { mesa, robos } = await telaoCom(page, n);
+    const { mesa, robos } = await telaoCom(page, n, 300, nomes);
     const conferir = async (fase: string, rotulo: string) => {
       for (const tela of TELAS) {
         await page.setViewportSize(tela);
@@ -170,13 +193,19 @@ for (const n of [6, 12, 30]) {
     };
     await conferir("parado", "JOGADORES");
 
-    await mesa.escalar(NOMES.slice(0, n));
+    await mesa.escalar(nomes.slice(0, n));
     await mesa.jogar();
     await expect(page.getByText("VALENDO!", { exact: true })).toBeVisible();
     await conferir("rodada", "JOGADORES");
 
     for (const [i, robo] of robos.entries()) await robo.responder({ tipo: "tempo", ms: 300 + i });
-    await expect(page.locator(".mensagem-titulo")).toHaveText("ANA VENCEU!", { timeout: 15_000 });
+    await expect(page.locator(".mensagem-titulo")).toHaveText(
+      `${nomes[0]?.toUpperCase()} VENCEU!`,
+      {
+        ignoreCase: true,
+        timeout: 15_000,
+      },
+    );
     await conferir("resultado", "ORDEM DE CHEGADA");
 
     await mesa.encerrar();
